@@ -283,6 +283,15 @@ public enum SpreadDifficulty: String, Codable, Sendable {
             return LocalizedText(zhCN: "高阶秘仪", zhTW: "高階秘儀", en: "Master")
         }
     }
+
+    /// Beautiful UI-style signal meter bar count (`1...3`).
+    public var signalBars: Int {
+        switch self {
+        case .beginner: return 1
+        case .intermediate: return 2
+        case .master: return 3
+        }
+    }
 }
 
 public struct SpreadPosition: Codable, Sendable, Equatable, Identifiable {

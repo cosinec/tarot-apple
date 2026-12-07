@@ -83,7 +83,15 @@ workflow_files.each do |wf_path|
 end
 
 macos_rel_raw = File.read(File.join(ROOT, '.github/workflows/macos-release.yml'))
+macos_rel_yml = YAML.load_file(File.join(ROOT, '.github/workflows/macos-release.yml'))
+macos_triggers = macos_rel_yml[true] || macos_rel_yml['on']
 assert(!macos_rel_raw.include?('upload_testflight'), 'macos-release.yml must not reference iOS upload_testflight')
+assert(macos_triggers.dig('workflow_run', 'workflows') == ['iOS CI'], 'macos-release.yml must auto-trigger after iOS CI workflow_run')
+assert(macos_triggers.dig('workflow_run', 'branches') == ['main'], 'macos-release.yml workflow_run must target main')
+assert(Array(macos_triggers.dig('push', 'tags')).include?('v*'), 'macos-release.yml must trigger on v* tags')
+assert(Array(macos_triggers.dig('push', 'tags')).include?('macos-v*'), 'macos-release.yml must trigger on macos-v* tags')
+assert(macos_rel_raw.include?('github.event.workflow_run.head_sha'), 'macos-release.yml Checkout must resolve workflow_run.head_sha')
+assert(macos_rel_raw.include?('macos-release-noop-'), 'macos-release.yml must isolate non-successful workflow_run concurrency')
 
 tf_raw = File.read(File.join(ROOT, '.github/workflows/ios-testflight.yml'))
 tf_yml = YAML.load_file(File.join(ROOT, '.github/workflows/ios-testflight.yml'))

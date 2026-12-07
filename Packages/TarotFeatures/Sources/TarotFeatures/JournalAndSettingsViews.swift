@@ -259,42 +259,40 @@ public struct TarotSettingsView: View {
                     }
                 }
 
-                // Trilingual Picker
+                // Trilingual Picker (Beautiful UI gliding capsule segmented control)
                 VStack(alignment: .leading, spacing: TarotSpacing.sm) {
-                    Text(TarotStrings.languageLabel.resolve(store.locale))
-                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                        .foregroundStyle(Color(rgba: palette.accentGold))
+                    TarotCardHeaderBar(
+                        title: TarotStrings.languageLabel.resolve(store.locale),
+                        systemImage: "globe"
+                    )
 
-                    HStack(spacing: 10) {
-                        ForEach(TarotLocale.allCases) { option in
-                            let selected = store.locale == option
-                            Button {
-                                store.setLocale(option)
-                            } label: {
-                                Text(option.displayName)
-                                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                                    .foregroundStyle(selected ? Color(rgba: palette.canvasBottom) : Color(rgba: palette.textPrimary))
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
-                                            .fill(selected ? Color(rgba: palette.accentGold) : Color.white.opacity(0.08))
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
+                    TarotGlideSegmentedControl(
+                        segments: TarotLocale.allCases.map { option in
+                            TarotGlideSegmentedControl.Segment(
+                                value: option,
+                                label: option.displayName
+                            )
+                        },
+                        selection: Binding(
+                            get: { store.locale },
+                            set: { store.setLocale($0) }
+                        )
+                    )
                 }
                 .padding(TarotSpacing.md)
                 .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
 
-                // Liquid Glass Celestial Palette Picker
+                // Liquid Glass Celestial & Studio Slate Palette Picker
                 VStack(alignment: .leading, spacing: TarotSpacing.sm) {
-                    Text(TarotStrings.themePresetLabel.resolve(store.locale))
-                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                        .foregroundStyle(Color(rgba: palette.accentGold))
+                    TarotCardHeaderBar(
+                        title: TarotStrings.themePresetLabel.resolve(store.locale),
+                        systemImage: "paintpalette"
+                    )
 
-                    HStack(spacing: 10) {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 120), spacing: 10)],
+                        spacing: 10
+                    ) {
                         ForEach(CelestialThemePreset.allCases) { preset in
                             let selected = store.preferences.themePreset == preset
                             let sample = CelestialPalette.palette(for: preset)
@@ -314,6 +312,9 @@ public struct TarotSettingsView: View {
                                             )
                                         )
                                         .frame(width: 28, height: 28)
+                                        .overlay(
+                                            Circle().strokeBorder(Color(rgba: sample.hairlineRing), lineWidth: 1)
+                                        )
                                     Text(preset.localizedName.resolve(store.locale))
                                         .font(.system(.caption, design: .rounded).weight(.semibold))
                                         .foregroundStyle(Color(rgba: palette.textPrimary))
@@ -326,8 +327,8 @@ public struct TarotSettingsView: View {
                                         .overlay(
                                             RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
                                                 .strokeBorder(
-                                                    selected ? Color(rgba: palette.accentGold) : Color.clear,
-                                                    lineWidth: 1.5
+                                                    selected ? Color(rgba: palette.accentGold) : Color(rgba: palette.hairlineRing),
+                                                    lineWidth: selected ? 1.5 : 1.0
                                                 )
                                         )
                                 )

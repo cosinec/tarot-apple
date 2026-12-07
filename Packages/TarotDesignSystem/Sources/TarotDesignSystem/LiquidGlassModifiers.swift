@@ -56,11 +56,13 @@ public struct LiquidGlassSurfaceModifier: ViewModifier {
             content
                 .background {
                     shape
-                        .fill(tintColor.opacity(0.26))
+                        .fill(tintColor.opacity(0.28))
                         .glassEffect(.regular, in: shape)
                 }
                 .overlay(specularRimOverlay(shape: shape))
-                .shadow(color: Color.black.opacity(shadowOpacity), radius: shadowRadius, x: 0, y: 8)
+                // Beautiful UI smooth layered shadow stack: tight contact shadow + soft ambient dispersion
+                .shadow(color: Color.black.opacity(contactShadowOpacity), radius: 2, x: 0, y: 1)
+                .shadow(color: Color.black.opacity(shadowOpacity), radius: shadowRadius, x: 0, y: ambientOffsetY)
         } else {
             frostedFallback(content: content, shape: shape, tintColor: tintColor)
         }
@@ -92,22 +94,31 @@ public struct LiquidGlassSurfaceModifier: ViewModifier {
                 }
             }
             .overlay(specularRimOverlay(shape: shape))
-            .shadow(color: Color.black.opacity(shadowOpacity), radius: shadowRadius, x: 0, y: 10)
+            .shadow(color: Color.black.opacity(contactShadowOpacity), radius: 2, x: 0, y: 1)
+            .shadow(color: Color.black.opacity(shadowOpacity), radius: shadowRadius, x: 0, y: ambientOffsetY)
     }
 
     private func specularRimOverlay(shape: RoundedRectangle) -> some View {
-        shape.strokeBorder(
-            LinearGradient(
-                colors: [
-                    Color(rgba: palette.glassSpecularTop),
-                    Color(rgba: palette.accentGold).opacity(style == .hero ? 0.45 : 0.22),
-                    Color(rgba: palette.glassSpecularBottom),
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            lineWidth: style == .hero ? 1.35 : 1.0
-        )
+        ZStack {
+            // Continuous 1px Beautiful UI hairline ring dissolving into the shadow perimeter
+            shape.strokeBorder(
+                Color(rgba: palette.hairlineRing),
+                lineWidth: 1.0
+            )
+            // Subtle top-leading Liquid Glass specular catchlight
+            shape.strokeBorder(
+                LinearGradient(
+                    colors: [
+                        Color(rgba: palette.glassSpecularTop).opacity(0.85),
+                        Color(rgba: palette.accentGold).opacity(style == .hero ? 0.36 : 0.14),
+                        Color.clear,
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: style == .hero ? 1.2 : 0.9
+            )
+        }
     }
 
     private var baseFillToken: RGBAColor {
@@ -119,19 +130,35 @@ public struct LiquidGlassSurfaceModifier: ViewModifier {
         }
     }
 
+    private var contactShadowOpacity: Double {
+        switch style {
+        case .pill: return 0.14
+        case .card: return 0.18
+        case .elevated, .hero: return 0.24
+        }
+    }
+
     private var shadowOpacity: Double {
         switch style {
-        case .pill: return 0.22
-        case .card: return 0.30
-        case .elevated, .hero: return 0.42
+        case .pill: return 0.16
+        case .card: return 0.22
+        case .elevated, .hero: return 0.32
         }
     }
 
     private var shadowRadius: CGFloat {
         switch style {
-        case .pill: return 10
-        case .card: return 16
+        case .pill: return 6
+        case .card: return 14
         case .elevated, .hero: return 24
+        }
+    }
+
+    private var ambientOffsetY: CGFloat {
+        switch style {
+        case .pill: return 2
+        case .card: return 6
+        case .elevated, .hero: return 10
         }
     }
 }

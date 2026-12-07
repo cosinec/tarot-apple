@@ -63,6 +63,15 @@ public struct CelestialPalette: Sendable, Equatable {
     public let textPrimary: RGBAColor
     public let textSecondary: RGBAColor
     public let textMuted: RGBAColor
+    /// Beautiful UI continuous hairline perimeter ring (`0 0 0 1px oklch(1 0 0 / 0.12..0.15)`).
+    public let hairlineRing: RGBAColor
+    /// Beautiful UI crisp internal card header divider (`border-line`).
+    public let cardDivider: RGBAColor
+    /// Recessed inset surface for segmented tracks & search fields.
+    public let insetFieldFill: RGBAColor
+    /// Semantic condiment accents (`Color is a condiment — dots, pills and one primary action`).
+    public let statusPositive: RGBAColor
+    public let statusCaution: RGBAColor
 
     public static func palette(for preset: CelestialThemePreset) -> CelestialPalette {
         switch preset {
@@ -76,14 +85,19 @@ public struct CelestialPalette: Sendable, Equatable {
                 nebulaGlowSecondary: RGBAColor(hex: 0x9C6BFF, alpha: 0.26),
                 glassFill: RGBAColor(hex: 0x1A2454, alpha: 0.36),
                 glassElevatedFill: RGBAColor(hex: 0x24316E, alpha: 0.48),
-                glassSpecularTop: RGBAColor(hex: 0xFFFFFF, alpha: 0.38),
+                glassSpecularTop: RGBAColor(hex: 0xFFFFFF, alpha: 0.34),
                 glassSpecularBottom: RGBAColor(hex: 0x99B4FF, alpha: 0.10),
                 opaqueFallbackSurface: RGBAColor(hex: 0x121936),
                 accentGold: RGBAColor(hex: 0xF5D287),
                 accentSecondary: RGBAColor(hex: 0x8EB8FF),
                 textPrimary: RGBAColor(hex: 0xF7F8FC),
                 textSecondary: RGBAColor(hex: 0xCBD5F0),
-                textMuted: RGBAColor(hex: 0x96A4CC)
+                textMuted: RGBAColor(hex: 0x96A4CC),
+                hairlineRing: RGBAColor(hex: 0xFFFFFF, alpha: 0.13),
+                cardDivider: RGBAColor(hex: 0xFFFFFF, alpha: 0.09),
+                insetFieldFill: RGBAColor(hex: 0x070A1A, alpha: 0.44),
+                statusPositive: RGBAColor(hex: 0x6EE7A8),
+                statusCaution: RGBAColor(hex: 0xFBB063)
             )
         case .nebulaAmethyst:
             return CelestialPalette(
@@ -95,14 +109,19 @@ public struct CelestialPalette: Sendable, Equatable {
                 nebulaGlowSecondary: RGBAColor(hex: 0xFF7EB6, alpha: 0.22),
                 glassFill: RGBAColor(hex: 0x311852, alpha: 0.38),
                 glassElevatedFill: RGBAColor(hex: 0x42206B, alpha: 0.48),
-                glassSpecularTop: RGBAColor(hex: 0xFFFFFF, alpha: 0.38),
+                glassSpecularTop: RGBAColor(hex: 0xFFFFFF, alpha: 0.34),
                 glassSpecularBottom: RGBAColor(hex: 0xE2A8FF, alpha: 0.12),
                 opaqueFallbackSurface: RGBAColor(hex: 0x1C0E30),
                 accentGold: RGBAColor(hex: 0xF8D59B),
                 accentSecondary: RGBAColor(hex: 0xDDA6FF),
                 textPrimary: RGBAColor(hex: 0xFAF6FF),
                 textSecondary: RGBAColor(hex: 0xDEC9F5),
-                textMuted: RGBAColor(hex: 0xAE94CC)
+                textMuted: RGBAColor(hex: 0xAE94CC),
+                hairlineRing: RGBAColor(hex: 0xFFFFFF, alpha: 0.13),
+                cardDivider: RGBAColor(hex: 0xFFFFFF, alpha: 0.09),
+                insetFieldFill: RGBAColor(hex: 0x0B0516, alpha: 0.44),
+                statusPositive: RGBAColor(hex: 0x74E8AE),
+                statusCaution: RGBAColor(hex: 0xFCC078)
             )
         case .lunarObsidian:
             return CelestialPalette(
@@ -114,14 +133,44 @@ public struct CelestialPalette: Sendable, Equatable {
                 nebulaGlowSecondary: RGBAColor(hex: 0xD9C28F, alpha: 0.20),
                 glassFill: RGBAColor(hex: 0x1B2434, alpha: 0.40),
                 glassElevatedFill: RGBAColor(hex: 0x263247, alpha: 0.50),
-                glassSpecularTop: RGBAColor(hex: 0xFFFFFF, alpha: 0.36),
+                glassSpecularTop: RGBAColor(hex: 0xFFFFFF, alpha: 0.32),
                 glassSpecularBottom: RGBAColor(hex: 0xB8D8E8, alpha: 0.10),
                 opaqueFallbackSurface: RGBAColor(hex: 0x131924),
                 accentGold: RGBAColor(hex: 0xEED49F),
                 accentSecondary: RGBAColor(hex: 0x9ADBE8),
                 textPrimary: RGBAColor(hex: 0xF5F8FA),
                 textSecondary: RGBAColor(hex: 0xC6D3DF),
-                textMuted: RGBAColor(hex: 0x8FA0B2)
+                textMuted: RGBAColor(hex: 0x8FA0B2),
+                hairlineRing: RGBAColor(hex: 0xFFFFFF, alpha: 0.12),
+                cardDivider: RGBAColor(hex: 0xFFFFFF, alpha: 0.08),
+                insetFieldFill: RGBAColor(hex: 0x070A10, alpha: 0.46),
+                statusPositive: RGBAColor(hex: 0x6EE7A8),
+                statusCaution: RGBAColor(hex: 0xF8B86E)
+            )
+        case .studioSlate:
+            // Inspired directly by beautifului.dev dark neutral slate + low-alpha light hairline rings
+            return CelestialPalette(
+                preset: .studioSlate,
+                canvasTop: RGBAColor(hex: 0x11141C),
+                canvasMid: RGBAColor(hex: 0x171B26),
+                canvasBottom: RGBAColor(hex: 0x090B10),
+                nebulaGlowPrimary: RGBAColor(hex: 0x5B8CFF, alpha: 0.20),
+                nebulaGlowSecondary: RGBAColor(hex: 0xE8CFA0, alpha: 0.14),
+                glassFill: RGBAColor(hex: 0x202534, alpha: 0.56),
+                glassElevatedFill: RGBAColor(hex: 0x272D3F, alpha: 0.68),
+                glassSpecularTop: RGBAColor(hex: 0xFFFFFF, alpha: 0.24),
+                glassSpecularBottom: RGBAColor(hex: 0xFFFFFF, alpha: 0.07),
+                opaqueFallbackSurface: RGBAColor(hex: 0x151923),
+                accentGold: RGBAColor(hex: 0xF3D8A3),
+                accentSecondary: RGBAColor(hex: 0x87B2FF),
+                textPrimary: RGBAColor(hex: 0xF6F8FC),
+                textSecondary: RGBAColor(hex: 0xC9D2E3),
+                textMuted: RGBAColor(hex: 0x8C97AE),
+                hairlineRing: RGBAColor(hex: 0xFFFFFF, alpha: 0.14),
+                cardDivider: RGBAColor(hex: 0xFFFFFF, alpha: 0.09),
+                insetFieldFill: RGBAColor(hex: 0x0C0F16, alpha: 0.52),
+                statusPositive: RGBAColor(hex: 0x6CE5A6),
+                statusCaution: RGBAColor(hex: 0xF9B469)
             )
         }
     }

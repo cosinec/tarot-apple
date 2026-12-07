@@ -9,6 +9,7 @@ public struct RitualExperienceView: View {
     @Bindable var store: TarotAppStore
     @State private var journalDraftNote: String = ""
     @State private var selectedMood: MoodTag?
+    @Namespace private var ritualStageNamespace
     @Environment(\.tarotPalette) private var palette
 
     public init(store: TarotAppStore) {
@@ -66,33 +67,51 @@ public struct RitualExperienceView: View {
 
             Spacer()
 
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 ForEach(RitualStage.allCases, id: \.rawValue) { step in
                     let active = step == session.stage
                     let completed = step < session.stage
                     Text(step.title.resolve(store.locale))
-                        .font(.system(size: 11, weight: active ? .bold : .medium, design: .rounded))
+                        .font(.system(size: 11.5, weight: .medium, design: .rounded))
                         .foregroundStyle(
                             active
-                                ? Color(rgba: palette.canvasBottom)
+                                ? Color(rgba: palette.textPrimary)
                                 : (completed ? Color(rgba: palette.accentGold) : Color(rgba: palette.textMuted))
                         )
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
                         .background {
                             if active {
-                                Capsule().fill(Color(rgba: palette.accentGold))
-                            } else {
-                                Capsule().fill(Color.white.opacity(0.06))
+                                Capsule(style: .continuous)
+                                    .fill(Color(rgba: palette.glassElevatedFill))
+                                    .overlay(
+                                        Capsule(style: .continuous)
+                                            .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
+                                    )
+                                    .matchedGeometryEffect(id: "tarot.ritual.stage.pill", in: ritualStageNamespace)
                             }
                         }
                 }
             }
+            .padding(3)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(Color(rgba: palette.insetFieldFill))
+                    .overlay(
+                        Capsule(style: .continuous)
+                            .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
+                    )
+            )
 
             Spacer()
 
-            Color.clear.frame(width: 34, height: 34)
+            TarotStatusPill(
+                "\(session.stage.rawValue + 1) / \(RitualStage.allCases.count)",
+                tone: .neutral,
+                showDot: false
+            )
         }
+        .animation(.spring(response: 0.28, dampingFraction: 0.84), value: session.stage)
     }
 
     // MARK: - Stage 1: Intention
@@ -266,12 +285,21 @@ public struct RitualExperienceView: View {
             : nil
 
         return VStack(spacing: TarotSpacing.lg) {
-            VStack(spacing: 8) {
+            VStack(spacing: 10) {
                 if let activePos {
-                    TarotGlassBadge(
-                        text: "\(currentSlotIndex + 1) / \(session.spread.cardCount) · \(activePos.title.resolve(store.locale))",
-                        systemImage: "sparkle"
-                    )
+                    HStack(spacing: 10) {
+                        TarotProgressRing(
+                            progress: Double(currentSlotIndex) / Double(max(1, session.spread.cardCount)),
+                            size: 22,
+                            lineWidth: 2.5,
+                            tint: palette.accentGold
+                        )
+                        TarotStatusPill(
+                            "\(currentSlotIndex + 1) / \(session.spread.cardCount) · \(activePos.title.resolve(store.locale))",
+                            tone: .gold,
+                            showDot: false
+                        )
+                    }
                     Text(activePos.description.resolve(store.locale))
                         .font(.system(.subheadline, design: .rounded))
                         .foregroundStyle(Color(rgba: palette.textSecondary))
@@ -451,16 +479,28 @@ public struct RitualExperienceView: View {
     }
 
     private func yesNoVerdictPanel(verdict: YesNoVerdict) -> some View {
-        VStack(alignment: .leading, spacing: TarotSpacing.sm) {
-            HStack {
-                TarotGlassBadge(
-                    text: verdict.answer.localizedName.resolve(store.locale),
-                    systemImage: "sparkles"
-                )
-                Spacer()
-                Text("\(verdict.confidence)%")
-                    .font(.system(.title3, design: .rounded).weight(.bold))
-                    .foregroundStyle(Color(rgba: palette.accentGold))
+        let tone: TarotPillTone = {
+            switch verdict.answer {
+            case .yes: return .positive
+            case .no: return .caution
+            case .neutral: return .accent
+            }
+        }()
+        let meterBars = verdict.confidence >= 80 ? 3 : (verdict.confidence >= 60 ? 2 : 1)
+
+        return VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+            TarotCardHeaderBar(
+                title: verdict.answer.localizedName.resolve(store.locale),
+                systemImage: "sparkles"
+            ) {
+                HStack(spacing: 8) {
+                    TarotSignalMeter(
+                        filledBars: meterBars,
+                        totalBars: 3,
+                        tint: verdict.answer == .yes ? palette.statusPositive : palette.accentGold
+                    )
+                    TarotStatusPill("\(verdict.confidence)%", tone: tone, showDot: true)
+                }
             }
             Text(verdict.rationale.resolve(store.locale))
                 .font(.system(.subheadline, design: .rounded))
@@ -471,21 +511,26 @@ public struct RitualExperienceView: View {
     }
 
     private func holisticSynthesisPanel(synthesis: SpreadSynthesis) -> some View {
-        VStack(alignment: .leading, spacing: TarotSpacing.md) {
-            HStack {
-                Label(
-                    TarotStrings.synthesisSectionTitle.resolve(store.locale),
-                    systemImage: synthesis.dominantElement.symbolName
-                )
-                .font(.system(.headline, design: .serif).weight(.bold))
-                .foregroundStyle(Color(rgba: palette.accentGold))
+        let elemTint = palette.elementTint(for: synthesis.dominantElement)
+        let energyBars = min(4, max(1, synthesis.energyScore / 24))
 
-                Spacer()
-
-                TarotGlassBadge(
-                    text: "⚡ \(synthesis.energyScore)",
-                    tint: palette.elementTint(for: synthesis.dominantElement)
-                )
+        return VStack(alignment: .leading, spacing: TarotSpacing.md) {
+            TarotCardHeaderBar(
+                title: TarotStrings.synthesisSectionTitle.resolve(store.locale),
+                systemImage: synthesis.dominantElement.symbolName
+            ) {
+                HStack(spacing: 8) {
+                    TarotSignalMeter(
+                        filledBars: energyBars,
+                        totalBars: 4,
+                        tint: elemTint
+                    )
+                    TarotStatusPill(
+                        "⚡ \(synthesis.energyScore)",
+                        tone: .custom(elemTint),
+                        showDot: false
+                    )
+                }
             }
 
             Text(synthesis.headline.resolve(store.locale))

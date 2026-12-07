@@ -1,25 +1,30 @@
 name: macOS Release
 
 on:
+  workflow_run:
+    workflows: ["iOS CI"]
+    types: [completed]
+    branches: ["main"]
   push:
     tags:
+      - "v*"
       - "macos-v*"
   workflow_dispatch:
     inputs:
       version:
-        description: Release version string (e.g. 0.1.0)
+        description: Optional release version override (defaults to MARKETING_VERSION in Config.defaults.xcconfig)
         required: false
         type: string
-        default: "0.1.0"
+        default: ""
       publish_github_release:
-        description: Create/update a GitHub Release with the built DMG & ZIP
+        description: Create or update the rolling macos-latest GitHub Release with the built DMG & ZIP
         required: false
         type: boolean
-        default: false
+        default: true
 
 concurrency:
-  group: macos-release-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('macos-release-noop-{0}', github.run_id) || format('macos-release-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_run' }}
 
 permissions:
   actions: read
@@ -27,16 +32,20 @@ permissions:
 
 jobs:
   pick-runner:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     uses: ./.github/workflows/pick-runner.yml
 
   test-swiftpm:
     name: Verify 4-Layer Swift 6 Packages on macOS
     needs: [pick-runner]
+    if: github.event_name != 'workflow_run'
     runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
     timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
 
       - name: Prepare Apple runner
         uses: ./.github/actions/prepare-apple-runner
@@ -57,13 +66,20 @@ jobs:
         run: rm -rf "${TAROT_RUNNER_ROOT:-}" 2>/dev/null || true
 
   build-macos:
-    name: Archive & Package Aether Tarot for macOS (.dmg + .zip)
+    name: Archive & Publish Aether Tarot for macOS (.dmg + .zip)
     needs: [pick-runner, test-swiftpm]
+    if: >-
+      ${{ !cancelled() && needs.pick-runner.result == 'success' &&
+          (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') &&
+          (needs.test-swiftpm.result == 'success' || needs.test-swiftpm.result == 'skipped') }}
     runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
     timeout-minutes: 45
     steps:
-      - name: Checkout repository
+      - name: Checkout verified commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 0
 
       - name: Prepare Apple runner
         uses: ./.github/actions/prepare-apple-runner
@@ -72,14 +88,21 @@ jobs:
 
       - name: Build Release macOS App Bundle, DMG & ZIP
         env:
-          INPUT_VERSION: ${{ inputs.version || '0.1.0' }}
+          INPUT_VERSION: ${{ inputs.version || '' }}
+          REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           REL_VER="$INPUT_VERSION"
-          if [[ "$REF_NAME" == macos-v* ]]; then
+          if [ -z "$REL_VER" ] && [ "$REF_TYPE" = "tag" ]; then
             REL_VER="${REF_NAME#macos-v}"
+            REL_VER="${REL_VER#v}"
           fi
+          if [ -z "$REL_VER" ]; then
+            REL_VER="$(awk '/^MARKETING_VERSION =/ { print $3; exit }' Config.defaults.xcconfig)"
+          fi
+          BUILD_NUM="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
+          RELEASE_SHA="$(git rev-parse HEAD)"
 
           ruby ci/generate_project.rb
           ARCHIVE_PATH="${TAROT_RUNNER_ROOT}/TarotAppleMac.xcarchive"
@@ -100,7 +123,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="" \
-            MARKETING_VERSION="${REL_VER}"
+            MARKETING_VERSION="${REL_VER}" \
+            CURRENT_PROJECT_VERSION="${BUILD_NUM}"
 
           APP_PATH="$(find "${ARCHIVE_PATH}/Products/Applications" -maxdepth 1 -name '*.app' | head -n 1)"
           if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
@@ -108,43 +132,106 @@ jobs:
             exit 1
           fi
 
-          # Ad-hoc sign so Gatekeeper/local execution works cleanly when unsigned
+          xattr -rc "$APP_PATH" || true
+          # Ad-hoc sign so local execution works cleanly prior to Apple Developer ID notarization
           codesign --force --deep --sign - "$APP_PATH"
 
-          ZIP_PATH="${OUT_DIR}/AetherTarot-macOS-${REL_VER}.zip"
-          DMG_PATH="${OUT_DIR}/AetherTarot-macOS-${REL_VER}.dmg"
+          if [ "$REF_TYPE" = "tag" ]; then
+            ASSET_STEM="AetherTarot-macOS-${REL_VER}-build${BUILD_NUM}"
+          else
+            ASSET_STEM="AetherTarot-macOS-latest"
+          fi
+
+          ZIP_PATH="${OUT_DIR}/${ASSET_STEM}.zip"
+          DMG_PATH="${OUT_DIR}/${ASSET_STEM}.dmg"
 
           ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$ZIP_PATH"
           cp -R "$APP_PATH" "${STAGE_DIR}/"
           ln -s /Applications "${STAGE_DIR}/Applications"
           hdiutil create -volname "Aether Tarot" -srcfolder "$STAGE_DIR" -ov -format UDZO "$DMG_PATH"
 
-          shasum -a 256 "$DMG_PATH" "$ZIP_PATH" > "${OUT_DIR}/SHA256SUMS.txt"
+          (cd "$OUT_DIR" && shasum -a 256 "$(basename "$DMG_PATH")" "$(basename "$ZIP_PATH")" > SHA256SUMS.txt)
           {
             echo "MACOS_DIST_DIR=${OUT_DIR}"
             echo "MACOS_REL_VER=${REL_VER}"
+            echo "MACOS_BUILD_NUM=${BUILD_NUM}"
+            echo "MACOS_RELEASE_SHA=${RELEASE_SHA}"
+            echo "MACOS_DMG_NAME=$(basename "$DMG_PATH")"
+            echo "MACOS_ZIP_NAME=$(basename "$ZIP_PATH")"
           } >> "$GITHUB_ENV"
 
       - name: Upload macOS DMG & ZIP workflow artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: AetherTarot-macOS-${{ env.MACOS_REL_VER }}
+          name: AetherTarot-macOS-${{ env.MACOS_REL_VER }}-build${{ env.MACOS_BUILD_NUM }}
           path: ${{ env.MACOS_DIST_DIR }}/*
           retention-days: 30
 
-      - name: Publish GitHub Release (on macos-v* tag or explicit dispatch)
-        if: startsWith(github.ref, 'refs/tags/macos-v') || inputs.publish_github_release == true
+      - name: Publish GitHub Release (tagged version or rolling macos-latest on main)
+        if: github.event_name == 'workflow_run' || github.ref_type == 'tag' || inputs.publish_github_release == true
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG_REF: ${{ startsWith(github.ref, 'refs/tags/macos-v') && github.ref_name || format('macos-v{0}', env.MACOS_REL_VER) }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          if gh release view "$TAG_REF" >/dev/null 2>&1; then
-            gh release upload "$TAG_REF" "${MACOS_DIST_DIR}"/* --clobber
+          SHORT_SHA="${MACOS_RELEASE_SHA:0:7}"
+          NOTES_FILE="${TAROT_RUNNER_ROOT}/release-notes.md"
+          {
+            echo "## 星璃塔罗 · Aether Tarot for macOS (${MACOS_REL_VER} · Build ${MACOS_BUILD_NUM})"
+            echo ""
+            echo "- **Commit**: \`${SHORT_SHA}\`"
+            echo "- **Install**: Download **\`${MACOS_DMG_NAME}\`**, open the disk image, and drag **Aether Tarot** to **Applications**."
+            echo "- **Gatekeeper Note**: Currently ad-hoc signed prior to Apple Developer ID notarization (on first launch, right-click → **Open** or run \`xattr -cr \"/Applications/TarotAppleMac.app\"\`)."
+          } > "$NOTES_FILE"
+
+          if [ "$REF_TYPE" = "tag" ]; then
+            TARGET_TAG="$REF_NAME"
+            TITLE="星璃塔罗 · Aether Tarot ${MACOS_REL_VER} (Build ${MACOS_BUILD_NUM})"
+            if gh release view "$TARGET_TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+              gh release upload "$TARGET_TAG" "${MACOS_DIST_DIR}"/* --repo "${GITHUB_REPOSITORY}" --clobber
+            else
+              gh release create "$TARGET_TAG" "${MACOS_DIST_DIR}"/* \
+                --repo "${GITHUB_REPOSITORY}" \
+                --title "$TITLE" \
+                --notes-file "$NOTES_FILE" \
+                --verify-tag
+            fi
           else
-            gh release create "$TAG_REF" "${MACOS_DIST_DIR}"/* \
-              --title "星璃塔罗 · Aether Tarot for macOS ${MACOS_REL_VER}" \
-              --generate-notes
+            TARGET_TAG="macos-latest"
+            TITLE="星璃塔罗 · Aether Tarot macOS Preview (${MACOS_REL_VER} · Build ${MACOS_BUILD_NUM})"
+            if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TARGET_TAG}" >/dev/null 2>&1; then
+              gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${TARGET_TAG}" -f sha="${MACOS_RELEASE_SHA}" -F force=true >/dev/null
+            else
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/${TARGET_TAG}" -f sha="${MACOS_RELEASE_SHA}" >/dev/null
+            fi
+
+            if gh release view "$TARGET_TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+              gh release edit "$TARGET_TAG" \
+                --repo "${GITHUB_REPOSITORY}" \
+                --title "$TITLE" \
+                --notes-file "$NOTES_FILE" \
+                --prerelease
+              gh release upload "$TARGET_TAG" "${MACOS_DIST_DIR}"/* --repo "${GITHUB_REPOSITORY}" --clobber
+            else
+              gh release create "$TARGET_TAG" "${MACOS_DIST_DIR}"/* \
+                --repo "${GITHUB_REPOSITORY}" \
+                --title "$TITLE" \
+                --notes-file "$NOTES_FILE" \
+                --verify-tag \
+                --prerelease
+            fi
+          fi
+
+          REL_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TARGET_TAG}"
+          echo "Published GitHub Release: ${REL_URL}"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "### macOS Release Published"
+              echo "- **Release Page**: [${TARGET_TAG}](${REL_URL})"
+              echo "- **DMG**: \`${MACOS_DMG_NAME}\`"
+              echo "- **ZIP**: \`${MACOS_ZIP_NAME}\`"
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Cleanup isolated DerivedData

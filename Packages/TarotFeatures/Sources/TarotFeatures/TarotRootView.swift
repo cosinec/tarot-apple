@@ -73,7 +73,7 @@ public struct TarotRootView: View {
         let moon = store.currentMoonPhase
 
         return HStack(spacing: TarotSpacing.sm) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Image(systemName: "sparkles")
                         .foregroundStyle(Color(rgba: palette.accentGold))
@@ -81,9 +81,11 @@ public struct TarotRootView: View {
                         .font(.system(.title3, design: .serif).weight(.bold))
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                 }
-                Text("\(moon.name.resolve(store.locale)) · \(moon.illuminationPercent)%")
-                    .font(.system(.caption, design: .rounded))
-                    .foregroundStyle(Color(rgba: palette.textSecondary))
+                TarotStatusPill(
+                    "\(moon.name.resolve(store.locale)) · \(moon.illuminationPercent)%",
+                    tone: .gold,
+                    showDot: true
+                )
             }
 
             Spacer()
@@ -145,12 +147,14 @@ public struct TarotRootView: View {
     }
 }
 
-/// Floating Liquid Glass capsule navigation bar.
+/// Floating Liquid Glass capsule navigation bar with a Beautiful UI gliding indicator pill (`GlideMenu`).
 public struct FloatingGlassTabBar: View {
     @Binding var selectedTab: TarotRootTab
     let locale: TarotLocale
 
+    @Namespace private var tabGlideNamespace
     @Environment(\.tarotPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(selectedTab: Binding<TarotRootTab>, locale: TarotLocale) {
         self._selectedTab = selectedTab
@@ -162,35 +166,41 @@ public struct FloatingGlassTabBar: View {
             ForEach(TarotRootTab.allCases) { tab in
                 let isSelected = (tab == selectedTab)
                 Button {
-                    withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
+                    if reduceMotion {
                         selectedTab = tab
+                    } else {
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                            selectedTab = tab
+                        }
                     }
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: tab.systemImage)
-                            .font(.system(size: 16, weight: isSelected ? .bold : .medium))
+                            .font(.system(size: 15.5, weight: isSelected ? .semibold : .medium))
                         Text(tab.title.resolve(locale))
-                            .font(.system(size: 11, weight: isSelected ? .semibold : .regular, design: .rounded))
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
                             .lineLimit(1)
                     }
                     .foregroundStyle(
                         isSelected
                             ? Color(rgba: palette.accentGold)
-                            : Color(rgba: palette.textSecondary)
+                            : Color(rgba: palette.textMuted)
                     )
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
                     .background {
                         if isSelected {
                             Capsule(style: .continuous)
-                                .fill(Color(rgba: palette.accentGold).opacity(0.16))
+                                .fill(Color(rgba: palette.accentGold).opacity(0.15))
                                 .overlay(
                                     Capsule(style: .continuous)
                                         .strokeBorder(
-                                            Color(rgba: palette.accentGold).opacity(0.45),
+                                            Color(rgba: palette.accentGold).opacity(0.42),
                                             lineWidth: 0.9
                                         )
                                 )
+                                .shadow(color: Color.black.opacity(0.18), radius: 3, x: 0, y: 1)
+                                .matchedGeometryEffect(id: "tarot.floating.tab.glide", in: tabGlideNamespace)
                         }
                     }
                     .contentShape(Rectangle())

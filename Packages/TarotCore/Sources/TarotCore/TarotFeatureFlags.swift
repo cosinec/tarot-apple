@@ -54,8 +54,15 @@ public enum CelestialThemePreset: String, Codable, Sendable, CaseIterable, Ident
     case aetherAbyss
     case nebulaAmethyst
     case lunarObsidian
+    case studioSlate
 
     public var id: String { rawValue }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = (try? container.decode(String.self)) ?? Self.aetherAbyss.rawValue
+        self = Self(rawValue: raw) ?? .aetherAbyss
+    }
 
     public var localizedName: LocalizedText {
         switch self {
@@ -65,6 +72,8 @@ public enum CelestialThemePreset: String, Codable, Sendable, CaseIterable, Ident
             return LocalizedText(zhCN: "紫晶星云", zhTW: "紫晶星雲", en: "Nebula Amethyst")
         case .lunarObsidian:
             return LocalizedText(zhCN: "月曜黑金", zhTW: "月曜黑金", en: "Lunar Obsidian")
+        case .studioSlate:
+            return LocalizedText(zhCN: "极简雾曜", zhTW: "極簡霧曜", en: "Studio Slate")
         }
     }
 }

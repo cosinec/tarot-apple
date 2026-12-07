@@ -58,11 +58,12 @@ public struct SanctuaryHomeView: View {
 
         return HStack(spacing: TarotSpacing.md) {
             VStack(alignment: .leading, spacing: TarotSpacing.sm) {
-                TarotGlassBadge(
-                    text: todayCard != nil
+                TarotStatusPill(
+                    todayCard != nil
                         ? TarotStrings.dailyDrawnBadge.resolve(store.locale)
                         : TarotStrings.appSubtitle.resolve(store.locale),
-                    systemImage: "sun.max.fill"
+                    tone: todayCard != nil ? .positive : .gold,
+                    showDot: true
                 )
 
                 if let todayCard, let todayRecord {
@@ -136,10 +137,11 @@ public struct SanctuaryHomeView: View {
     private var statsAndMoonBanner: some View {
         let moon = store.currentMoonPhase
         let unlockedCount = store.collection.unlockedByCardId.count
+        let progressFraction = Double(unlockedCount) / 78.0
 
         return VStack(alignment: .leading, spacing: TarotSpacing.sm) {
             HStack(spacing: TarotSpacing.sm) {
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     Image(systemName: "flame.fill")
                         .foregroundStyle(Color(rgba: palette.accentGold))
                     VStack(alignment: .leading, spacing: 1) {
@@ -147,23 +149,35 @@ public struct SanctuaryHomeView: View {
                             .font(.caption2)
                             .foregroundStyle(Color(rgba: palette.textMuted))
                         Text("\(store.collection.dailyStreak)")
-                            .font(.system(.subheadline, design: .rounded).weight(.bold))
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                            .monospacedDigit()
                             .foregroundStyle(Color(rgba: palette.textPrimary))
                     }
+                    Spacer(minLength: 4)
+                    TarotSignalMeter(
+                        filledBars: min(3, max(1, store.collection.dailyStreak)),
+                        totalBars: 3,
+                        tint: palette.accentGold
+                    )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(TarotSpacing.sm)
                 .tarotGlassSurface(.card, cornerRadius: TarotRadius.sm)
 
-                HStack(spacing: 8) {
-                    Image(systemName: "sparkles.rectangle.stack.fill")
-                        .foregroundStyle(Color(rgba: palette.accentSecondary))
+                HStack(spacing: 10) {
+                    TarotProgressRing(
+                        progress: progressFraction,
+                        size: 24,
+                        lineWidth: 2.6,
+                        tint: palette.accentSecondary
+                    )
                     VStack(alignment: .leading, spacing: 1) {
                         Text(TarotStrings.collectionProgressLabel.resolve(store.locale))
                             .font(.caption2)
                             .foregroundStyle(Color(rgba: palette.textMuted))
                         Text("\(unlockedCount) / 78")
-                            .font(.system(.subheadline, design: .rounded).weight(.bold))
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                            .monospacedDigit()
                             .foregroundStyle(Color(rgba: palette.textPrimary))
                     }
                 }
@@ -263,12 +277,18 @@ private struct SpreadGlassCard: View {
                 Spacer(minLength: 4)
 
                 HStack(spacing: 8) {
-                    TarotGlassBadge(
-                        text: spread.difficulty.localizedName.resolve(locale),
+                    TarotSignalMeter(
+                        filledBars: spread.difficulty.signalBars,
+                        totalBars: 3,
                         tint: palette.accentSecondary
                     )
+                    TarotStatusPill(
+                        spread.difficulty.localizedName.resolve(locale),
+                        tone: .accent,
+                        showDot: false
+                    )
                     Text("~\(spread.estimatedMinutes) min")
-                        .font(.caption2)
+                        .font(.caption2.monospacedDigit())
                         .foregroundStyle(Color(rgba: palette.textMuted))
                     Spacer()
                     Image(systemName: "arrow.up.right.circle.fill")

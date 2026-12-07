@@ -166,14 +166,18 @@ public struct CardDetailSheetView: View {
                     }
                 }
 
-                // Upright / Reversed switcher
-                Picker("", selection: $previewOrientation) {
-                    ForEach(CardOrientation.allCases, id: \.rawValue) { orient in
-                        Text(orient.localizedName.resolve(locale)).tag(orient)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 280)
+                // Upright / Reversed Beautiful UI gliding segmented switcher
+                TarotGlideSegmentedControl(
+                    segments: CardOrientation.allCases.map { orient in
+                        TarotGlideSegmentedControl.Segment(
+                            value: orient,
+                            label: orient.localizedName.resolve(locale),
+                            systemImage: orient == .upright ? "arrow.up.circle" : "arrow.down.circle"
+                        )
+                    },
+                    selection: $previewOrientation
+                )
+                .frame(maxWidth: 300)
 
                 VStack(spacing: 6) {
                     Text(card.name.resolve(locale))
