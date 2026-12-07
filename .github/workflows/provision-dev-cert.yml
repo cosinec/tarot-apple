@@ -1,0 +1,100 @@
+name: Provision Reusable Dev Certificate
+
+on:
+  workflow_dispatch:
+    inputs:
+      recipient_rsa_public_key_pem:
+        description: Caller RSA public key PEM (2048-bit+) used to encrypt the minted .p12 and passphrase with RSA-OAEP-SHA256
+        required: true
+        type: string
+      upload_to_repo_secrets:
+        description: Also store APPLE_DEV_CERT_P12_BASE64 and APPLE_DEV_CERT_PASSWORD directly in repository secrets
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  provision:
+    name: Mint & Encrypt Reusable Apple Development Certificate
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Checkout provisioning script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Mint the certificate
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          RECIPIENT_PUBKEY_PEM: ${{ inputs.recipient_rsa_public_key_pem }}
+          UPLOAD_SECRETS: ${{ inputs.upload_to_repo_secrets && '1' || '0' }}
+          GH_TOKEN: ${{ secrets.REPO_ADMIN_PAT || github.token }}
+          TARGET_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          SAFE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/tarot-provision-XXXXXX")"
+          chmod 700 "$SAFE_DIR"
+          trap 'rm -f "$SAFE_DIR/AuthKey.p8" "$SAFE_DIR/reusable.p12" "$SAFE_DIR/pass.txt" "$SAFE_DIR/aes.key"' EXIT
+
+          printf '%s\n' "$RECIPIENT_PUBKEY_PEM" > "$SAFE_DIR/recipient_pub.pem"
+          openssl pkey -pubin -in "$SAFE_DIR/recipient_pub.pem" -noout
+
+          printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$SAFE_DIR/AuthKey.p8"
+          chmod 600 "$SAFE_DIR/AuthKey.p8"
+          export APP_STORE_CONNECT_KEY_PATH="$SAFE_DIR/AuthKey.p8"
+          export APPLE_DEV_CERT_PASSWORD
+          APPLE_DEV_CERT_PASSWORD="$(openssl rand -base64 24 | tr -d '\n')"
+
+          EXTRA_ARGS=(--out-p12 "$SAFE_DIR/reusable.p12")
+          if [ "$UPLOAD_SECRETS" = "1" ]; then
+            EXTRA_ARGS+=(--upload-github-secrets "$TARGET_REPO")
+          fi
+          ruby ci/provision_reusable_dev_cert.rb "${EXTRA_ARGS[@]}"
+          rm -f "$SAFE_DIR/AuthKey.p8"
+
+          # Hybrid encrypt payload (PKCS#12 + password JSON) with ephemeral AES-256-CBC + HMAC-SHA256 + RSA-OAEP-SHA256
+          BUNDLE_DIR="$SAFE_DIR/encrypted-bundle"
+          mkdir -p "$BUNDLE_DIR"
+          python3 -c '
+          import base64, json, os, sys
+          d = sys.argv[1]
+          with open(os.path.join(d, "reusable.p12"), "rb") as f:
+              p12_b64 = base64.b64encode(f.read()).decode("ascii")
+          payload = json.dumps({
+              "p12_base64": p12_b64,
+              "password": os.environ["APPLE_DEV_CERT_PASSWORD"],
+          }).encode("utf-8")
+          with open(os.path.join(d, "plain.json"), "wb") as out:
+              out.write(payload)
+          ' "$SAFE_DIR"
+
+          AES_HEX="$(openssl rand -hex 32)"
+          HMAC_HEX="$(openssl rand -hex 32)"
+          IV_HEX="$(openssl rand -hex 16)"
+          printf '%s:%s' "$AES_HEX" "$HMAC_HEX" > "$SAFE_DIR/aes.key"
+
+          openssl enc -aes-256-cbc -K "$AES_HEX" -iv "$IV_HEX" \
+            -in "$SAFE_DIR/plain.json" -out "$BUNDLE_DIR/payload.enc"
+          rm -f "$SAFE_DIR/plain.json" "$SAFE_DIR/reusable.p12"
+
+          printf '%s\n' "$IV_HEX" > "$BUNDLE_DIR/iv.hex"
+          openssl dgst -sha256 -mac HMAC -macopt "hexkey:${HMAC_HEX}" -binary "$BUNDLE_DIR/payload.enc" \
+            | base64 > "$BUNDLE_DIR/payload.hmac.b64"
+          openssl pkeyutl -encrypt -pubin -inkey "$SAFE_DIR/recipient_pub.pem" \
+            -in "$SAFE_DIR/aes.key" -out "$BUNDLE_DIR/wrapped_keys.oaep" \
+            -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -pkeyopt rsa_mgf1_md:sha256
+          rm -f "$SAFE_DIR/aes.key"
+
+          echo "ENCRYPTED_BUNDLE_DIR=${BUNDLE_DIR}" >> "$GITHUB_ENV"
+
+      - name: Upload RSA-OAEP encrypted certificate bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: encrypted-tarot-reusable-dev-cert-${{ github.run_id }}
+          path: ${{ env.ENCRYPTED_BUNDLE_DIR }}/*
+          retention-days: 1

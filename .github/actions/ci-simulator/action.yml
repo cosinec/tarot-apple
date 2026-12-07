@@ -1,0 +1,74 @@
+name: Resolve CI iOS Simulator
+description: Resolves an available iPhone and optional iPad Simulator UDID on self-hosted or GitHub-hosted macOS runners.
+inputs:
+  include-ipad:
+    description: Also resolve an available iPad Simulator UDID ("true" or "false")
+    required: false
+    default: "true"
+outputs:
+  iphone-udid:
+    description: Selected iPhone Simulator UDID
+    value: ${{ steps.resolve.outputs.iphone_udid }}
+  ipad-udid:
+    description: Selected iPad Simulator UDID (if available and requested)
+    value: ${{ steps.resolve.outputs.ipad_udid }}
+  persistent:
+    description: '"1" when using persistent named self-hosted simulators (ci-iphone / ci-ipad), else "0"'
+    value: ${{ steps.resolve.outputs.persistent }}
+runs:
+  using: composite
+  steps:
+    - name: Resolve Simulator UDIDs
+      id: resolve
+      shell: bash
+      env:
+        INCLUDE_IPAD: ${{ inputs.include-ipad }}
+      run: |
+        set -euo pipefail
+        JSON_DEVS="$(xcrun simctl list devices available -j)"
+        RESOLVED="$(python3 -c '
+        import json, os, sys
+        data = json.loads(sys.stdin.read())
+        want_ipad = os.environ.get("INCLUDE_IPAD", "true").lower() == "true"
+        iphones, ipads = [], []
+        persistent_iphone, persistent_ipad = "", ""
+        for runtime, devs in data.get("devices", {}).items():
+            if "iOS" not in runtime:
+                continue
+            for d in devs:
+                if not d.get("isAvailable"):
+                    continue
+                name = d.get("name", "")
+                udid = d.get("udid", "")
+                booted = d.get("state") == "Booted"
+                if name == "ci-iphone":
+                    persistent_iphone = udid
+                elif name == "ci-ipad":
+                    persistent_ipad = udid
+                if "iPhone" in name and "Duo" not in name:
+                    iphones.append((runtime, booted, udid, name))
+                elif "iPad" in name:
+                    ipads.append((runtime, booted, udid, name))
+        iphones.sort(key=lambda x: (x[1], x[0]), reverse=True)
+        ipads.sort(key=lambda x: (x[1], x[0]), reverse=True)
+        p_flag = "1" if persistent_iphone else "0"
+        iphone = persistent_iphone or (iphones[0][2] if iphones else "")
+        ipad = ""
+        if want_ipad:
+            ipad = persistent_ipad or (ipads[0][2] if ipads else "")
+        print(f"{iphone}\t{ipad}\t{p_flag}")
+        ' <<< "$JSON_DEVS")"
+
+        IFS=$'\t' read -r IPHONE_UDID IPAD_UDID PERSISTENT <<< "$RESOLVED"
+        if [ -z "$IPHONE_UDID" ]; then
+          echo "::error::No available iPhone Simulator runtime found on this runner." >&2
+          xcrun simctl list devices
+          exit 1
+        fi
+
+        echo "Resolved iPhone Simulator UDID=${IPHONE_UDID}, iPad UDID=${IPAD_UDID:-none} (persistent=${PERSISTENT})"
+        {
+          echo "iphone_udid=${IPHONE_UDID}"
+          echo "ipad_udid=${IPAD_UDID}"
+          echo "persistent=${PERSISTENT}"
+        } >> "$GITHUB_OUTPUT"

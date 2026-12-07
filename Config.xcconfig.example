@@ -1,0 +1,5 @@
+// Copy to Config.xcconfig (gitignored) for local device signing overrides.
+DEVELOPMENT_TEAM = YOUR_APPLE_TEAM_ID
+TAROT_BUNDLE_ID = io.cosine.tarot.ios
+TAROT_MAC_BUNDLE_ID = io.cosine.tarot.macos
+TAROT_APP_GROUP = group.io.cosine.tarot

@@ -1,0 +1,254 @@
+import SwiftUI
+import TarotCore
+import TarotDesignTokens
+import TarotKit
+
+public enum GlassSurfaceStyle: Sendable {
+    case card
+    case elevated
+    case pill
+    case hero
+}
+
+/// Adaptive iOS 26 / macOS 26 Liquid Glass surface modifier with graceful frosted material & high-contrast fallbacks.
+public struct LiquidGlassSurfaceModifier: ViewModifier {
+    private let style: GlassSurfaceStyle
+    private let cornerRadius: CGFloat
+    private let tintOverride: RGBAColor?
+
+    @Environment(\.tarotPalette) private var palette
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    public init(
+        style: GlassSurfaceStyle = .card,
+        cornerRadius: CGFloat = TarotRadius.md,
+        tintOverride: RGBAColor? = nil
+    ) {
+        self.style = style
+        self.cornerRadius = cornerRadius
+        self.tintOverride = tintOverride
+    }
+
+    public func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if reduceTransparency {
+            content
+                .background(shape.fill(Color(rgba: palette.opaqueFallbackSurface)))
+                .overlay(
+                    shape.strokeBorder(
+                        Color(rgba: palette.accentGold).opacity(0.32),
+                        lineWidth: 1
+                    )
+                )
+        } else {
+            applyAdaptiveGlass(to: content, shape: shape)
+        }
+    }
+
+    @ViewBuilder
+    private func applyAdaptiveGlass(
+        to content: Content,
+        shape: RoundedRectangle
+    ) -> some View {
+        let tintColor = Color(rgba: tintOverride ?? baseFillToken)
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, macOS 26.0, *) {
+            content
+                .background {
+                    shape
+                        .fill(tintColor.opacity(0.26))
+                        .glassEffect(.regular, in: shape)
+                }
+                .overlay(specularRimOverlay(shape: shape))
+                .shadow(color: Color.black.opacity(shadowOpacity), radius: shadowRadius, x: 0, y: 8)
+        } else {
+            frostedFallback(content: content, shape: shape, tintColor: tintColor)
+        }
+        #else
+        frostedFallback(content: content, shape: shape, tintColor: tintColor)
+        #endif
+    }
+
+    @ViewBuilder
+    private func frostedFallback(
+        content: Content,
+        shape: RoundedRectangle,
+        tintColor: Color
+    ) -> some View {
+        content
+            .background {
+                ZStack {
+                    shape.fill(.ultraThinMaterial)
+                    shape.fill(
+                        LinearGradient(
+                            colors: [
+                                tintColor.opacity(style == .hero ? 0.56 : 0.42),
+                                Color(rgba: palette.canvasBottom).opacity(0.38),
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                }
+            }
+            .overlay(specularRimOverlay(shape: shape))
+            .shadow(color: Color.black.opacity(shadowOpacity), radius: shadowRadius, x: 0, y: 10)
+    }
+
+    private func specularRimOverlay(shape: RoundedRectangle) -> some View {
+        shape.strokeBorder(
+            LinearGradient(
+                colors: [
+                    Color(rgba: palette.glassSpecularTop),
+                    Color(rgba: palette.accentGold).opacity(style == .hero ? 0.45 : 0.22),
+                    Color(rgba: palette.glassSpecularBottom),
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            lineWidth: style == .hero ? 1.35 : 1.0
+        )
+    }
+
+    private var baseFillToken: RGBAColor {
+        switch style {
+        case .card, .pill:
+            return palette.glassFill
+        case .elevated, .hero:
+            return palette.glassElevatedFill
+        }
+    }
+
+    private var shadowOpacity: Double {
+        switch style {
+        case .pill: return 0.22
+        case .card: return 0.30
+        case .elevated, .hero: return 0.42
+        }
+    }
+
+    private var shadowRadius: CGFloat {
+        switch style {
+        case .pill: return 10
+        case .card: return 16
+        case .elevated, .hero: return 24
+        }
+    }
+}
+
+public extension View {
+    func tarotGlassSurface(
+        _ style: GlassSurfaceStyle = .card,
+        cornerRadius: CGFloat = TarotRadius.md,
+        tint: RGBAColor? = nil
+    ) -> some View {
+        modifier(
+            LiquidGlassSurfaceModifier(
+                style: style,
+                cornerRadius: cornerRadius,
+                tintOverride: tint
+            )
+        )
+    }
+}
+
+/// Luminous tactile button style with subtle scale response and celestial gold rim.
+public struct LiquidGlassPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.tarotPalette) private var palette
+    private let isProminent: Bool
+
+    public init(isProminent: Bool = true) {
+        self.isProminent = isProminent
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+            .foregroundStyle(
+                isProminent
+                    ? Color(rgba: palette.canvasBottom)
+                    : Color(rgba: palette.textPrimary)
+            )
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .background {
+                if isProminent {
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(rgba: palette.accentGold),
+                                    Color(rgba: palette.accentGold).opacity(0.84),
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.45), lineWidth: 1)
+                        )
+                        .shadow(
+                            color: Color(rgba: palette.accentGold).opacity(0.35),
+                            radius: 14,
+                            x: 0,
+                            y: 6
+                        )
+                } else {
+                    Capsule(style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .strokeBorder(
+                                    Color(rgba: palette.glassSpecularTop),
+                                    lineWidth: 1
+                                )
+                        )
+                }
+            }
+            .scaleEffect(configuration.isPressed ? 0.965 : 1.0)
+            .opacity(configuration.isPressed ? 0.92 : 1.0)
+            .animation(.spring(response: 0.24, dampingFraction: 0.78), value: configuration.isPressed)
+    }
+}
+
+/// Compact frosted glass pill badge for elements, orientation, and astrological metadata.
+public struct TarotGlassBadge: View {
+    private let text: String
+    private let systemImage: String?
+    private let tint: RGBAColor?
+
+    @Environment(\.tarotPalette) private var palette
+
+    public init(text: String, systemImage: String? = nil, tint: RGBAColor? = nil) {
+        self.text = text
+        self.systemImage = systemImage
+        self.tint = tint
+    }
+
+    public var body: some View {
+        HStack(spacing: 5) {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .font(.caption2.weight(.semibold))
+            }
+            Text(text)
+                .font(.system(.caption, design: .rounded).weight(.medium))
+                .lineLimit(1)
+        }
+        .foregroundStyle(Color(rgba: tint ?? palette.accentGold))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background {
+            Capsule(style: .continuous)
+                .fill(Color(rgba: tint ?? palette.accentGold).opacity(0.14))
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            Color(rgba: tint ?? palette.accentGold).opacity(0.36),
+                            lineWidth: 0.9
+                        )
+                )
+        }
+    }
+}

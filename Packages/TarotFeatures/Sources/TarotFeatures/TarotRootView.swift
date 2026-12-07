@@ -1,0 +1,208 @@
+import SwiftUI
+import TarotCore
+import TarotDesignSystem
+import TarotDesignTokens
+import TarotKit
+
+/// Root view coordinating the 4 primary tabs, Liquid Glass top bar, floating tab bar, and interactive ritual modal.
+public struct TarotRootView: View {
+    @Bindable var store: TarotAppStore
+    @Environment(\.tarotPalette) private var palette
+
+    public init(store: TarotAppStore) {
+        self.store = store
+    }
+
+    public var body: some View {
+        ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
+                topNavigationHeader
+                    .padding(.horizontal, TarotSpacing.md)
+                    .padding(.top, TarotSpacing.xs)
+                    .padding(.bottom, TarotSpacing.xs)
+
+                ZStack {
+                    switch store.selectedTab {
+                    case .sanctuary:
+                        SanctuaryHomeView(store: store)
+                    case .compendium:
+                        CompendiumView(store: store)
+                    case .playground:
+                        AcademyPlaygroundView(store: store)
+                    case .journal:
+                        ReadingJournalView(store: store)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+
+            if store.activeRitual == nil {
+                FloatingGlassTabBar(
+                    selectedTab: $store.selectedTab,
+                    locale: store.locale
+                )
+                .padding(.horizontal, TarotSpacing.lg)
+                .padding(.bottom, TarotSpacing.sm)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
+            if store.activeRitual != nil {
+                RitualExperienceView(store: store)
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                    .zIndex(10)
+            }
+        }
+        .animation(.spring(response: 0.36, dampingFraction: 0.84), value: store.activeRitual != nil)
+        .sheet(item: $store.inspectedCard) { card in
+            TarotThemeContainer(preferences: store.preferences) {
+                CardDetailSheetView(
+                    card: card,
+                    unlockRecord: store.collection.unlockedByCardId[card.id],
+                    locale: store.locale
+                )
+            }
+        }
+        .sheet(isPresented: $store.isShowingSettingsSheet) {
+            TarotThemeContainer(preferences: store.preferences) {
+                TarotSettingsView(store: store)
+            }
+        }
+    }
+
+    private var topNavigationHeader: some View {
+        let moon = store.currentMoonPhase
+
+        return HStack(spacing: TarotSpacing.sm) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkles")
+                        .foregroundStyle(Color(rgba: palette.accentGold))
+                    Text(TarotStrings.appTitle.resolve(store.locale))
+                        .font(.system(.title3, design: .serif).weight(.bold))
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+                }
+                Text("\(moon.name.resolve(store.locale)) · \(moon.illuminationPercent)%")
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(Color(rgba: palette.textSecondary))
+            }
+
+            Spacer()
+
+            // Dormant Membership entry: strictly omitted from hierarchy when disabled (`shouldShowMembershipUI == false`)
+            if store.shouldShowMembershipUI {
+                Button {
+                    store.isShowingSettingsSheet = true
+                } label: {
+                    TarotGlassBadge(
+                        text: store.entitlementService.currentTier.localizedName.resolve(store.locale),
+                        systemImage: "crown.fill"
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("tarot.membership.entry")
+            }
+
+            // Instant trilingual selector (简体中文 / 繁體中文 / English)
+            Menu {
+                ForEach(TarotLocale.allCases) { option in
+                    Button {
+                        store.setLocale(option)
+                    } label: {
+                        HStack {
+                            Text(option.displayName)
+                            if option == store.locale {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "globe")
+                        .font(.caption.weight(.semibold))
+                    Text(store.locale.shortBadge)
+                        .font(.system(.caption, design: .rounded).weight(.semibold))
+                }
+                .foregroundStyle(Color(rgba: palette.textPrimary))
+                .padding(.horizontal, 11)
+                .padding(.vertical, 7)
+                .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
+            }
+            .accessibilityIdentifier("tarot.locale.switcher")
+
+            Button {
+                store.isShowingSettingsSheet = true
+            } label: {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                    .frame(width: 34, height: 34)
+                    .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("tarot.settings.button")
+        }
+    }
+}
+
+/// Floating Liquid Glass capsule navigation bar.
+public struct FloatingGlassTabBar: View {
+    @Binding var selectedTab: TarotRootTab
+    let locale: TarotLocale
+
+    @Environment(\.tarotPalette) private var palette
+
+    public init(selectedTab: Binding<TarotRootTab>, locale: TarotLocale) {
+        self._selectedTab = selectedTab
+        self.locale = locale
+    }
+
+    public var body: some View {
+        HStack(spacing: 6) {
+            ForEach(TarotRootTab.allCases) { tab in
+                let isSelected = (tab == selectedTab)
+                Button {
+                    withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
+                        selectedTab = tab
+                    }
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: tab.systemImage)
+                            .font(.system(size: 16, weight: isSelected ? .bold : .medium))
+                        Text(tab.title.resolve(locale))
+                            .font(.system(size: 11, weight: isSelected ? .semibold : .regular, design: .rounded))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(
+                        isSelected
+                            ? Color(rgba: palette.accentGold)
+                            : Color(rgba: palette.textSecondary)
+                    )
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background {
+                        if isSelected {
+                            Capsule(style: .continuous)
+                                .fill(Color(rgba: palette.accentGold).opacity(0.16))
+                                .overlay(
+                                    Capsule(style: .continuous)
+                                        .strokeBorder(
+                                            Color(rgba: palette.accentGold).opacity(0.45),
+                                            lineWidth: 0.9
+                                        )
+                                )
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(tab.accessibilityId)
+            }
+        }
+        .padding(6)
+        .frame(maxWidth: 480)
+        .tarotGlassSurface(.elevated, cornerRadius: TarotRadius.pill)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tarot.floating.tabbar")
+    }
+}

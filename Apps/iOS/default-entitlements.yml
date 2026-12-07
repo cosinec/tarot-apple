@@ -1,0 +1,7 @@
+targets:
+  TarotApple:
+    entitlements:
+      path: TarotApple.entitlements
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Apps/iOS/TarotApple.entitlements

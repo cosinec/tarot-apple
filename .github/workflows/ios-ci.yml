@@ -1,0 +1,214 @@
+name: iOS CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ios-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  pick-runner:
+    uses: ./.github/workflows/pick-runner.yml
+    with:
+      allow-self-hosted: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+      not-allowed-reason: Fork pull requests always run on GitHub-hosted runners
+
+  repo-checks:
+    name: Hygiene, Guards & CI Self-Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Verify repository hygiene (no committed secrets, signing certs, or .xcodeproj)
+        run: |
+          set -euo pipefail
+          FORBIDDEN="$(git ls-files | grep -E '(\.xcodeproj/|\.xcworkspace/|\.generated\.entitlements$|\.p8$|\.p12$|\.mobileprovision$|^Config\.xcconfig$|^\.env)' || true)"
+          if [ -n "$FORBIDDEN" ]; then
+            echo "::error::Forbidden build or signing artifacts tracked in git:" >&2
+            printf '%s\n' "$FORBIDDEN" >&2
+            exit 1
+          fi
+          if git grep -nE '(192\.168\.[0-9]+\.[0-9]+|100\.64\.[0-9]+\.[0-9]+|BEGIN (EC |RSA )?PRIVATE KEY)' -- ':!ci/' ':!.github/' >/dev/null 2>&1; then
+            echo "::error::Detected private IP address or private key header in tracked source files." >&2
+            exit 1
+          fi
+
+      - name: Run static engineering & crash-safety guards
+        run: |
+          bash ci/check_engineering_guards.sh
+          bash ci/check_crash_guards.sh
+
+      - name: Verify Liquid Glass UX & Dormant Feature Invisibility Baseline
+        run: |
+          set -euo pipefail
+          grep -q "glassEffect" Packages/TarotDesignSystem/Sources/TarotDesignSystem/LiquidGlassModifiers.swift
+          grep -q "FloatingGlassTabBar" Packages/TarotFeatures/Sources/TarotFeatures/TarotRootView.swift
+          grep -q "compendiumSearchQuery" Packages/TarotFeatures/Sources/TarotFeatures/CompendiumView.swift
+          grep -q "shouldShowAIConsultationEntry" Packages/TarotFeatures/Sources/TarotFeatures/TarotAppStore.swift
+          grep -q "shouldShowMembershipUI" Packages/TarotFeatures/Sources/TarotFeatures/TarotAppStore.swift
+
+      - name: Validate shell, Ruby, Python syntax & run offline CI self-tests
+        run: |
+          set -euo pipefail
+          for f in ci/*.sh ci/self-hosted/*.sh; do bash -n "$f"; done
+          for f in ci/*.rb; do ruby -c "$f" >/dev/null; done
+          python3 -I -m py_compile ci/report_test_failures.py
+
+          bash ci/pick_runner.sh --self-test
+          bash ci/strip_static_embedded_frameworks.sh --self-test
+          ruby ci/asc_jwt.rb --self-test
+          ruby ci/cleanup_ephemeral_dev_certs.rb --self-test
+          ruby ci/provision_reusable_dev_cert.rb --self-test
+          ruby ci/ensure_apple_capabilities.rb --self-test
+          ruby ci/generate_release_notes.rb --self-test
+          python3 -I ci/report_test_failures.py --self-test
+          bash ci/self-hosted/ui-test-lock.sh --self-test
+          bash ci/self-hosted/spm-cache.sh --self-test
+          bash ci/self-hosted/disk-cleanup.sh --self-test
+          bash ci/self-hosted/ephemeral-runner.sh --self-test
+          bash ci/self-hosted/job-started.sh --self-test
+          ruby ci/audit_regression_test.rb
+
+  kit-tests:
+    name: Swift 6 4-Layer Package Tests
+    needs: [pick-runner, repo-checks]
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Prepare Apple runner
+        uses: ./.github/actions/prepare-apple-runner
+
+      - name: Run isolated keychain self-test (hosted runner)
+        if: needs.pick-runner.outputs.kind == 'hosted'
+        run: bash ci/import_signing_cert.sh --self-test
+
+      - name: Test TarotKit, TarotCore, TarotDesignSystem & TarotFeatures (Debug)
+        run: |
+          set -euo pipefail
+          for pkg in TarotKit TarotCore TarotDesignSystem TarotFeatures; do
+            echo "=== swift test (Debug): ${pkg} ==="
+            swift test --package-path "Packages/${pkg}" --scratch-path "${SPM_SCRATCH_ROOT}/${pkg}-debug"
+          done
+
+      - name: Test TarotKit & TarotCore under Release (-O) optimization on push
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          for pkg in TarotKit TarotCore; do
+            echo "=== swift test (Release -O): ${pkg} ==="
+            swift test -c release --package-path "Packages/${pkg}" --scratch-path "${SPM_SCRATCH_ROOT}/${pkg}-release"
+          done
+
+      - name: Cleanup isolated job scratch
+        if: always()
+        run: rm -rf "${TAROT_RUNNER_ROOT:-}" 2>/dev/null || true
+
+  ios-build-and-test:
+    name: iOS & iPadOS Simulator Smoke + Runtime Audit
+    needs: [pick-runner, repo-checks]
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Prepare Apple runner
+        uses: ./.github/actions/prepare-apple-runner
+        with:
+          require-sdk: iphonesimulator
+
+      - name: Audit 16-way XcodeGen capability & dormant-feature matrix
+        run: ruby ci/test_project_capabilities.rb
+
+      - name: Resolve iPhone & iPad Simulators
+        id: sim
+        uses: ./.github/actions/ci-simulator
+        with:
+          include-ipad: "true"
+
+      - name: Run iOS & iPadOS UI Smoke Tests + Runtime Log/Crash Audit
+        env:
+          DERIVED_DATA: ${{ env.TAROT_DERIVED_DATA_ROOT }}
+          SIM_UDID: ${{ steps.sim.outputs.iphone-udid }}
+          EXTRA_SIM_UDIDS: ${{ steps.sim.outputs.ipad-udid }}
+          SIM_PERSISTENT: ${{ steps.sim.outputs.persistent }}
+          TRIM_SIM_DAEMONS: "1"
+          CRASH_REPORT_FILTER_UDID: "1"
+          SHUTDOWN_AFTER_TEST: ${{ needs.pick-runner.outputs.kind == 'hosted' && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          if [ "${TAROT_SELF_HOSTED:-0}" = "1" ]; then
+            bash ci/self-hosted/ui-test-lock.sh bash ci/run_ios_smoke_and_audit.sh
+          else
+            bash ci/run_ios_smoke_and_audit.sh
+          fi
+
+      - name: Save warm SwiftPM cache on self-hosted runner
+        if: needs.pick-runner.outputs.kind == 'self-hosted'
+        run: bash ci/self-hosted/spm-cache.sh save "${CLONED_SOURCE_PACKAGES_DIR}"
+
+      - name: Upload failure xcresult bundles
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ios-ci-xcresults-${{ github.run_id }}
+          path: ${{ env.TAROT_DERIVED_DATA_ROOT }}/Logs/Test/*.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Cleanup isolated DerivedData
+        if: always()
+        run: rm -rf "${TAROT_RUNNER_ROOT:-}" 2>/dev/null || true
+
+  macos-build:
+    name: macOS Native Liquid Glass App Build
+    needs: [pick-runner, repo-checks]
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Prepare Apple runner
+        uses: ./.github/actions/prepare-apple-runner
+        with:
+          require-sdk: macosx
+
+      - name: Generate Xcode project & build TarotAppleMac (Debug)
+        run: |
+          set -euo pipefail
+          ruby ci/generate_project.rb
+          xcodebuild build \
+            -project TarotApple.xcodeproj \
+            -scheme TarotAppleMac \
+            -configuration Debug \
+            -destination "platform=macOS" \
+            -derivedDataPath "${TAROT_DERIVED_DATA_ROOT}" \
+            -clonedSourcePackagesDirPath "${CLONED_SOURCE_PACKAGES_DIR}" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            ONLY_ACTIVE_ARCH=YES \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      - name: Cleanup isolated DerivedData
+        if: always()
+        run: rm -rf "${TAROT_RUNNER_ROOT:-}" 2>/dev/null || true

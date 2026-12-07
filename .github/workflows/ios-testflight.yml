@@ -1,0 +1,276 @@
+name: iOS TestFlight
+
+on:
+  workflow_run:
+    workflows: ["iOS CI"]
+    types: [completed]
+    branches: ["main"]
+  push:
+    tags:
+      - "v*"
+      - "ios-v*"
+  workflow_dispatch:
+    inputs:
+      marketing_version:
+        description: Optional marketing version override (e.g. 0.1.1)
+        required: false
+        type: string
+      build_number:
+        description: Optional monotonic TestFlight build number override
+        required: false
+        type: string
+      skip_batch_wait:
+        description: Skip merge-batch settle window
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('ios-testflight-noop-{0}', github.run_id) || 'ios-testflight-release' }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_run' }}
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  batch:
+    name: Release Gate & Merge Window
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ready: ${{ steps.gate.outputs.ready }}
+    steps:
+      - name: Check App Store Connect credentials & settle merge burst
+        id: gate
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BATCH_SECONDS: ${{ vars.TESTFLIGHT_BATCH_WINDOW_SECONDS || '0' }}
+          EVENT_NAME: ${{ github.event_name }}
+          SKIP_WAIT: ${{ inputs.skip_batch_wait && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_PRIVATE_KEY" ] || [ -z "$APPLE_TEAM_ID" ]; then
+            echo "App Store Connect secrets are not configured yet; skipping TestFlight archive & upload gracefully."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              {
+                echo "### TestFlight Skipped (Credentials Not Yet Configured)"
+                echo ""
+                echo "Configure \`APP_STORE_CONNECT_KEY_ID\`, \`APP_STORE_CONNECT_ISSUER_ID\`, \`APP_STORE_CONNECT_PRIVATE_KEY\`, and \`APPLE_TEAM_ID\` in repository secrets to enable automated TestFlight delivery."
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 0
+          fi
+
+          if [ "$EVENT_NAME" = "workflow_run" ] && [ "$SKIP_WAIT" != "1" ]; then
+            case "$BATCH_SECONDS" in ''|*[!0-9]*) BATCH_SECONDS=0 ;; esac
+            if [ "$BATCH_SECONDS" -gt 300 ]; then BATCH_SECONDS=300; fi
+            if [ "$BATCH_SECONDS" -gt 0 ]; then
+              echo "Waiting ${BATCH_SECONDS}s merge-batch window..."
+              sleep "$BATCH_SECONDS"
+            fi
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+  pick-runner:
+    needs: [batch]
+    if: needs.batch.outputs.ready == 'true'
+    uses: ./.github/workflows/pick-runner.yml
+    with:
+      allow-self-hosted: ${{ vars.TESTFLIGHT_SELF_HOSTED == 'true' }}
+      not-allowed-reason: TestFlight signing runs on clean GitHub-hosted runners unless TESTFLIGHT_SELF_HOSTED=true
+
+  testflight:
+    name: Archive, Sign & Upload to TestFlight
+    needs: [batch, pick-runner]
+    if: needs.batch.outputs.ready == 'true'
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
+    timeout-minutes: 60
+    steps:
+      - name: Checkout target commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 0
+
+      - name: Run static engineering & crash guards
+        run: |
+          bash ci/check_engineering_guards.sh
+          bash ci/check_crash_guards.sh
+
+      - name: Prepare Apple runner
+        uses: ./.github/actions/prepare-apple-runner
+        with:
+          require-sdk: iphoneos
+
+      - name: Run Simulator Smoke Gate (tag / manual dispatch)
+        if: github.event_name != 'workflow_run'
+        run: |
+          set -euo pipefail
+          DERIVED_DATA="${TAROT_DERIVED_DATA_ROOT}/smoke" SHUTDOWN_AFTER_TEST=1 TRIM_SIM_DAEMONS=1 bash ci/run_ios_smoke_and_audit.sh
+
+      - name: Stage App Store Connect API Key & Signing Identity
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          APPLE_DEV_CERT_P12_BASE64: ${{ secrets.APPLE_DEV_CERT_P12_BASE64 }}
+          APPLE_DEV_CERT_PASSWORD: ${{ secrets.APPLE_DEV_CERT_PASSWORD }}
+          APPLE_DIST_CERT_P12_BASE64: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
+          APPLE_DIST_CERT_PASSWORD: ${{ secrets.APPLE_DIST_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEY_DIR="${TAROT_RUNNER_ROOT}/private_keys"
+          mkdir -p "$KEY_DIR"
+          chmod 700 "$KEY_DIR"
+          KEY_PATH="${KEY_DIR}/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+          {
+            echo "ASC_KEY_DIR=${KEY_DIR}"
+            echo "APP_STORE_CONNECT_KEY_PATH=${KEY_PATH}"
+          } >> "$GITHUB_ENV"
+
+          SIGN_KC="${TAROT_RUNNER_ROOT}/tarot-signing-${GITHUB_RUN_ID}.keychain-db"
+          if [ -n "$APPLE_DEV_CERT_P12_BASE64" ]; then
+            bash ci/import_signing_cert.sh APPLE_DEV_CERT_P12_BASE64 APPLE_DEV_CERT_PASSWORD "$SIGN_KC"
+            echo "USING_FIXED_DEV_CERT=true" >> "$GITHUB_ENV"
+          fi
+          if [ -n "$APPLE_DIST_CERT_P12_BASE64" ]; then
+            bash ci/import_signing_cert.sh APPLE_DIST_CERT_P12_BASE64 APPLE_DIST_CERT_PASSWORD "$SIGN_KC"
+          fi
+
+      - name: Ensure App Store Connect Bundle ID & Capabilities
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          BUNDLE_ID: ${{ vars.TAROT_BUNDLE_ID || 'io.cosine.tarot.ios' }}
+          TAROT_ICLOUD_KVS: ${{ vars.TAROT_ICLOUD_KVS || 'NO' }}
+          TAROT_APNS: ${{ vars.TAROT_APNS || 'NO' }}
+          TAROT_APP_GROUP_ENABLED: ${{ vars.TAROT_APP_GROUP_ENABLED || '' }}
+          STRICT_ICLOUD_KVS: ${{ vars.STRICT_ICLOUD_KVS || '0' }}
+          STRICT_APNS: ${{ vars.STRICT_APNS || '0' }}
+          STRICT_APP_GROUPS: ${{ vars.STRICT_APP_GROUPS || '0' }}
+        run: ruby ci/ensure_apple_capabilities.rb --github-env
+
+      - name: Select Monotonic TestFlight Build Number
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          BUNDLE_ID: ${{ vars.TAROT_BUNDLE_ID || 'io.cosine.tarot.ios' }}
+          REQUESTED_MARKETING_VERSION: ${{ inputs.marketing_version }}
+          REQUESTED_BUILD_NUMBER: ${{ inputs.build_number }}
+          AUTO_ADVANCE_CLOSED_TRAIN: "1"
+        run: ruby ci/select_testflight_build_number.rb --github-env
+
+      - name: Generate Xcode Project, Archive & Export Signed IPA
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          BUNDLE_ID: ${{ vars.TAROT_BUNDLE_ID || 'io.cosine.tarot.ios' }}
+          TAROT_AI_CHAT: ${{ vars.TAROT_AI_CHAT || 'NO' }}
+          TAROT_MEMBERSHIP: ${{ vars.TAROT_MEMBERSHIP || 'NO' }}
+        run: |
+          set -euo pipefail
+          cat > Config.xcconfig <<EOF
+          DEVELOPMENT_TEAM = ${APPLE_TEAM_ID}
+          TAROT_BUNDLE_ID = ${BUNDLE_ID}
+          MARKETING_VERSION = ${MARKETING_VERSION}
+          CURRENT_PROJECT_VERSION = ${BUILD_NUMBER}
+          EOF
+
+          ruby ci/generate_project.rb
+
+          ARCHIVE_PATH="${TAROT_RUNNER_ROOT}/TarotApple.xcarchive"
+          EXPORT_DIR="${TAROT_RUNNER_ROOT}/export"
+
+          AUTH_ARGS=(
+            -allowProvisioningUpdates
+            -authenticationKeyPath "${APP_STORE_CONNECT_KEY_PATH}"
+            -authenticationKeyID "${APP_STORE_CONNECT_KEY_ID}"
+            -authenticationKeyIssuerID "${APP_STORE_CONNECT_ISSUER_ID}"
+          )
+
+          xcodebuild archive \
+            -project TarotApple.xcodeproj \
+            -scheme TarotApple \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$ARCHIVE_PATH" \
+            -derivedDataPath "${TAROT_DERIVED_DATA_ROOT}" \
+            -clonedSourcePackagesDirPath "${CLONED_SOURCE_PACKAGES_DIR}" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            "${AUTH_ARGS[@]}" \
+            DEVELOPMENT_TEAM="${APPLE_TEAM_ID}" \
+            MARKETING_VERSION="${MARKETING_VERSION}" \
+            CURRENT_PROJECT_VERSION="${BUILD_NUMBER}"
+
+          bash ci/strip_static_embedded_frameworks.sh "${ARCHIVE_PATH}/Products/Applications/TarotApple.app"
+
+          EXPORT_PLIST="${TAROT_RUNNER_ROOT}/ExportOptions.plist"
+          cp ci/ExportOptions.plist "$EXPORT_PLIST"
+          /usr/libexec/PlistBuddy -c "Add :teamID string ${APPLE_TEAM_ID}" "$EXPORT_PLIST" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Set :teamID ${APPLE_TEAM_ID}" "$EXPORT_PLIST"
+
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportOptionsPlist "$EXPORT_PLIST" \
+            -exportPath "$EXPORT_DIR" \
+            "${AUTH_ARGS[@]}"
+
+          IPA_PATH="$(find "$EXPORT_DIR" -maxdepth 1 -name '*.ipa' | head -n 1)"
+          if [ -z "$IPA_PATH" ] || [ ! -f "$IPA_PATH" ]; then
+            echo "::error::xcodebuild -exportArchive did not produce an .ipa file." >&2
+            exit 1
+          fi
+          echo "EXPORTED_IPA_PATH=${IPA_PATH}" >> "$GITHUB_ENV"
+
+      - name: Upload IPA to App Store Connect TestFlight
+        uses: apple-actions/upload-testflight-build@665328adbecbc3ad929d3da710696d928b8a7ba9
+        with:
+          app-path: ${{ env.EXPORTED_IPA_PATH }}
+          issuer-id: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          api-key-id: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          api-private-key: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+
+      - name: Generate Release Notes, Tag Build & Sync TestFlight Metadata
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          BUNDLE_ID: ${{ vars.TAROT_BUNDLE_ID || 'io.cosine.tarot.ios' }}
+          TESTFLIGHT_GROUPS: ${{ vars.TESTFLIGHT_GROUPS }}
+          TESTFLIGHT_EXTERNAL_GROUPS: ${{ vars.TESTFLIGHT_EXTERNAL_GROUPS }}
+        run: |
+          set -euo pipefail
+          export RELEASE_NOTES_ZH_FILE="${TAROT_RUNNER_ROOT}/whatsnew-zh.txt"
+          export RELEASE_NOTES_EN_FILE="${TAROT_RUNNER_ROOT}/whatsnew-en.txt"
+          ruby ci/generate_release_notes.rb
+
+          TAG_NAME="testflight/${BUILD_NUMBER}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$TAG_NAME" HEAD
+          git push origin "refs/tags/${TAG_NAME}" --force || echo "::warning::Could not push tag ${TAG_NAME}"
+
+          ruby ci/sync_testflight_localizations.rb || echo "::warning::TestFlight localization sync deferred"
+          ruby ci/attach_testflight_groups.rb || echo "::warning::TestFlight beta group attachment deferred"
+
+      - name: Cleanup Ephemeral Dev Certs, Temporary Keychain & Secrets
+        if: always()
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APPLE_DEV_CERT_P12_BASE64: ${{ secrets.APPLE_DEV_CERT_P12_BASE64 }}
+        run: |
+          if [ -n "${APP_STORE_CONNECT_KEY_PATH:-}" ] && [ -f "${APP_STORE_CONNECT_KEY_PATH}" ]; then
+            ruby ci/cleanup_ephemeral_dev_certs.rb || true
+          fi
+          bash ci/import_signing_cert.sh --cleanup "${TAROT_SIGNING_KEYCHAIN:-}" || true
+          rm -f Config.xcconfig
+          rm -rf "${TAROT_RUNNER_ROOT:-}" 2>/dev/null || true

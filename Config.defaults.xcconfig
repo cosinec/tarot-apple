@@ -1,0 +1,14 @@
+// Project defaults; local settings in Config.xcconfig override these for signed builds.
+TAROT_BUNDLE_ID = io.cosine.tarot.ios
+TAROT_MAC_BUNDLE_ID = io.cosine.tarot.macos
+TAROT_APP_GROUP = group.io.cosine.tarot
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+#include? "Config.xcconfig"
+
+// Opt-in capability & feature flags (default NO for unsigned simulator builds and dormant features).
+TAROT_ICLOUD_KVS_ENABLED = NO
+TAROT_APNS_ENABLED = NO
+TAROT_AI_CHAT_ENABLED = NO
+TAROT_MEMBERSHIP_ENABLED = NO
+TAROT_SHARED_APP_GROUP =

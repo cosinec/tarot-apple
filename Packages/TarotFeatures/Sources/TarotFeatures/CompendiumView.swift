@@ -1,0 +1,234 @@
+import SwiftUI
+import TarotCore
+import TarotDesignSystem
+import TarotDesignTokens
+import TarotKit
+
+/// Complete 78-Card Rider-Waite-Smith Compendium with suit filters, trilingual keyword search, and deep study sheet.
+public struct CompendiumView: View {
+    @Bindable var store: TarotAppStore
+    @Environment(\.tarotPalette) private var palette
+
+    public init(store: TarotAppStore) {
+        self.store = store
+    }
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: TarotSpacing.md) {
+                // Search & Suit Filter Bar
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(Color(rgba: palette.accentGold))
+                    TextField(
+                        TarotStrings.searchCardsPlaceholder.resolve(store.locale),
+                        text: $store.compendiumSearchQuery
+                    )
+                    .textFieldStyle(.plain)
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                    if !store.compendiumSearchQuery.isEmpty {
+                        Button {
+                            store.compendiumSearchQuery = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(Color(rgba: palette.textMuted))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(TarotSpacing.sm)
+                .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        suitPill(suit: nil, label: TarotStrings.allSuitsFilter.resolve(store.locale))
+                        ForEach(TarotSuit.allCases) { suit in
+                            suitPill(suit: suit, label: suit.localizedName.resolve(store.locale))
+                        }
+                    }
+                }
+
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 112), spacing: TarotSpacing.sm)],
+                    spacing: TarotSpacing.md
+                ) {
+                    ForEach(store.filteredCompendiumCards) { card in
+                        let unlock = store.collection.unlockedByCardId[card.id]
+                        Button {
+                            store.inspectedCard = card
+                        } label: {
+                            VStack(spacing: 6) {
+                                ZStack(alignment: .topTrailing) {
+                                    ProceduralTarotCardFaceView(
+                                        card: card,
+                                        orientation: .upright,
+                                        locale: store.locale,
+                                        compact: true
+                                    )
+                                    .aspectRatio(TarotMetrics.cardAspectRatio, contentMode: .fit)
+
+                                    if let unlock {
+                                        Text("×\(unlock.drawCount)")
+                                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                                            .foregroundStyle(Color(rgba: palette.canvasBottom))
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(Capsule().fill(Color(rgba: palette.accentGold)))
+                                            .padding(6)
+                                    }
+                                }
+
+                                Text(card.name.resolve(store.locale))
+                                    .font(.system(.caption, design: .serif).weight(.semibold))
+                                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                                    .lineLimit(1)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(.horizontal, TarotSpacing.md)
+            .padding(.top, TarotSpacing.xs)
+            .padding(.bottom, 110)
+            .frame(maxWidth: 1120)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func suitPill(suit: TarotSuit?, label: String) -> some View {
+        let selected = store.compendiumSuitFilter == suit
+        return Button {
+            store.compendiumSuitFilter = suit
+        } label: {
+            Text(label)
+                .font(.system(.caption, design: .rounded).weight(.semibold))
+                .foregroundStyle(selected ? Color(rgba: palette.canvasBottom) : Color(rgba: palette.textPrimary))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .background(
+                    Capsule().fill(selected ? Color(rgba: palette.accentGold) : Color.white.opacity(0.08))
+                )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Deep 5-dimension Tarot card archetype study modal with Upright/Reversed toggle.
+public struct CardDetailSheetView: View {
+    public let card: TarotCard
+    public let unlockRecord: CardUnlockRecord?
+    public let locale: TarotLocale
+
+    @State private var previewOrientation: CardOrientation = .upright
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.tarotPalette) private var palette
+
+    public init(card: TarotCard, unlockRecord: CardUnlockRecord?, locale: TarotLocale) {
+        self.card = card
+        self.unlockRecord = unlockRecord
+        self.locale = locale
+    }
+
+    public var body: some View {
+        let meaning = card.meaning(for: previewOrientation)
+        let keywords = card.keywords(for: previewOrientation).resolve(locale)
+
+        ScrollView {
+            VStack(spacing: TarotSpacing.lg) {
+                HStack {
+                    TarotGlassBadge(
+                        text: "\(card.suit.localizedName.resolve(locale)) · \(card.roman)",
+                        systemImage: card.element.symbolName,
+                        tint: palette.elementTint(for: card.element)
+                    )
+                    Spacer()
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(Color(rgba: palette.textSecondary))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                ProceduralTarotCardFaceView(
+                    card: card,
+                    orientation: previewOrientation,
+                    locale: locale,
+                    compact: false
+                )
+                .frame(width: 190, height: 314)
+                .onTapGesture {
+                    withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) {
+                        previewOrientation = (previewOrientation == .upright) ? .reversed : .upright
+                    }
+                }
+
+                // Upright / Reversed switcher
+                Picker("", selection: $previewOrientation) {
+                    ForEach(CardOrientation.allCases, id: \.rawValue) { orient in
+                        Text(orient.localizedName.resolve(locale)).tag(orient)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 280)
+
+                VStack(spacing: 6) {
+                    Text(card.name.resolve(locale))
+                        .font(.system(.title, design: .serif).weight(.bold))
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+                    Text("\(card.element.localizedName.resolve(locale)) · \(card.astrology.resolve(locale))")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundStyle(Color(rgba: palette.accentGold))
+                }
+
+                HStack(spacing: 8) {
+                    ForEach(keywords, id: \.self) { kw in
+                        TarotGlassBadge(text: kw, tint: palette.elementTint(for: card.element))
+                    }
+                }
+
+                // 5 Dimensions
+                VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+                    dimensionBlock(icon: "sparkles", title: ReadingTopic.general.localizedName.resolve(locale), body: meaning.summary.resolve(locale))
+                    dimensionBlock(icon: "heart.fill", title: ReadingTopic.love.localizedName.resolve(locale), body: meaning.love.resolve(locale))
+                    dimensionBlock(icon: "briefcase.fill", title: ReadingTopic.career.localizedName.resolve(locale), body: meaning.career.resolve(locale))
+                    dimensionBlock(icon: "diamond.fill", title: ReadingTopic.wealth.localizedName.resolve(locale), body: meaning.wealth.resolve(locale))
+                    dimensionBlock(icon: "moon.stars.fill", title: TarotStrings.actionAdviceTitle.resolve(locale), body: meaning.advice.resolve(locale))
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(TarotStrings.affirmationTitle.resolve(locale))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Color(rgba: palette.accentGold))
+                    Text("“\(card.affirmation.resolve(locale))”")
+                        .font(.system(.body, design: .serif).italic())
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+                }
+                .padding(TarotSpacing.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .tarotGlassSurface(.hero, cornerRadius: TarotRadius.md)
+            }
+            .padding(TarotSpacing.lg)
+            .frame(maxWidth: 680)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func dimensionBlock(icon: String, title: String, body: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Label(title, systemImage: icon)
+                .font(.system(.caption, design: .rounded).weight(.bold))
+                .foregroundStyle(Color(rgba: palette.accentGold))
+            Text(body)
+                .font(.system(.subheadline, design: .rounded))
+                .foregroundStyle(Color(rgba: palette.textPrimary))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(TarotSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+    }
+}

@@ -1,0 +1,80 @@
+name: Prepare Apple Runner
+description: Selects Xcode 26/27+, ensures XcodeGen, configures isolated DerivedData/SwiftPM caches for TarotApple.
+inputs:
+  require-sdk:
+    description: Optional regex of required SDK (e.g. iphoneos or macosx) verified via xcodebuild -showsdks
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Select Xcode & prepare isolated build paths
+      shell: bash
+      env:
+        REQUIRE_SDK: ${{ inputs.require-sdk }}
+      run: |
+        set -euo pipefail
+        SELECTED=""
+        for candidate in \
+          /Applications/Xcode_27.2.app \
+          /Applications/Xcode_27.1.app \
+          /Applications/Xcode_27.0.app \
+          /Applications/Xcode_26.2.app \
+          /Applications/Xcode_26.1.app \
+          /Applications/Xcode_26.0.app \
+          /Applications/Xcode.app; do
+          if [ -d "$candidate/Contents/Developer" ]; then
+            SELECTED="$candidate"
+            break
+          fi
+        done
+        if [ -n "$SELECTED" ] && [ "$(xcode-select -p 2>/dev/null || true)" != "$SELECTED/Contents/Developer" ]; then
+          sudo -n xcode-select -s "$SELECTED/Contents/Developer" 2>/dev/null || export DEVELOPER_DIR="$SELECTED/Contents/Developer"
+          echo "DEVELOPER_DIR=$SELECTED/Contents/Developer" >> "$GITHUB_ENV"
+        fi
+
+        xcodebuild -version
+        swift --version
+
+        if [ -n "$REQUIRE_SDK" ]; then
+          SDKS="$(xcodebuild -showsdks)"
+          printf '%s\n' "$SDKS"
+          if ! printf '%s\n' "$SDKS" | grep -Eq "$REQUIRE_SDK"; then
+            echo "::error::Required Apple SDK matching '$REQUIRE_SDK' is not installed on this runner." >&2
+            exit 1
+          fi
+        fi
+
+        IS_SELF_HOSTED="0"
+        if [ "${RUNNER_ENVIRONMENT:-}" = "self-hosted" ] || [ -d "$HOME/actions-runner-tarot-apple" ]; then
+          IS_SELF_HOSTED="1"
+        fi
+
+        JOB_ROOT="${RUNNER_TEMP}/tarot-build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+        DERIVED_ROOT="${JOB_ROOT}/DerivedData"
+        SPM_CLONED="${JOB_ROOT}/SourcePackages"
+        SPM_SCRATCH="${JOB_ROOT}/spm-scratch"
+        mkdir -p "$DERIVED_ROOT" "$SPM_SCRATCH"
+
+        if [ "$IS_SELF_HOSTED" = "1" ] && [ -f "ci/self-hosted/spm-cache.sh" ]; then
+          bash ci/self-hosted/spm-cache.sh seed "$SPM_CLONED"
+        else
+          mkdir -p "$SPM_CLONED"
+        fi
+
+        {
+          echo "TAROT_SELF_HOSTED=${IS_SELF_HOSTED}"
+          echo "TAROT_RUNNER_ROOT=${JOB_ROOT}"
+          echo "TAROT_DERIVED_DATA_ROOT=${DERIVED_ROOT}"
+          echo "CLONED_SOURCE_PACKAGES_DIR=${SPM_CLONED}"
+          echo "SPM_SCRATCH_ROOT=${SPM_SCRATCH}"
+        } >> "$GITHUB_ENV"
+
+    - name: Ensure XcodeGen is installed
+      shell: bash
+      run: |
+        set -euo pipefail
+        if ! command -v xcodegen >/dev/null 2>&1; then
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+        fi
+        xcodegen --version

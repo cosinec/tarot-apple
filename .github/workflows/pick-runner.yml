@@ -1,0 +1,58 @@
+name: Pick Apple Runner
+
+on:
+  workflow_call:
+    inputs:
+      allow-self-hosted:
+        description: Whether the calling workflow permits routing to tarot-apple-mini
+        required: false
+        type: boolean
+        default: true
+      not-allowed-reason:
+        description: Human-readable reason logged when allow-self-hosted is false
+        required: false
+        type: string
+        default: Self-hosted runner disabled for this workflow
+    outputs:
+      runner:
+        description: JSON runner label expression for runs-on (fromJSON)
+        value: ${{ jobs.decide.outputs.runner }}
+      kind:
+        description: '"self-hosted" or "hosted"'
+        value: ${{ jobs.decide.outputs.kind }}
+      reason:
+        description: Human-readable selection explanation
+        value: ${{ jobs.decide.outputs.reason }}
+
+jobs:
+  decide:
+    name: Select macOS Runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      runner: ${{ steps.pick.outputs.runner }}
+      kind: ${{ steps.pick.outputs.kind }}
+      reason: ${{ steps.pick.outputs.reason }}
+    steps:
+      - name: Checkout ci/pick_runner.sh
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: |
+            ci/pick_runner.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Decide runner target
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAROT_RUNNER_PREFERENCE: ${{ vars.RUNNER_PREFERENCE || 'auto' }}
+          SELF_HOSTED_ALLOWED: ${{ inputs.allow-self-hosted && '1' || '0' }}
+          NOT_ALLOWED_REASON: ${{ inputs.not-allowed-reason }}
+          TAROT_MINI_RUNNER: ${{ vars.TAROT_MINI_RUNNER }}
+          ACTOR: ${{ github.actor }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          TRUSTED_ACTORS: ${{ vars.TAROT_MINI_TRUSTED_ACTORS || github.repository_owner }}
+        run: bash ci/pick_runner.sh

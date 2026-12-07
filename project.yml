@@ -1,0 +1,165 @@
+# Canonical project generation entry point: `ruby ci/generate_project.rb`
+# Synthesizes `Apps/iOS/TarotApple.generated.entitlements` and injects capability build settings.
+name: TarotApple
+include:
+  - path: Apps/iOS/default-entitlements.yml
+options:
+  bundleIdPrefix: io.cosine.tarot
+  deploymentTarget:
+    iOS: "18.0"
+    macOS: "15.0"
+  developmentLanguage: zh-Hans
+  createIntermediateGroups: true
+  defaultConfig: Debug
+
+configFiles:
+  Debug: Config.defaults.xcconfig
+  Release: Config.defaults.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    GENERATE_INFOPLIST_FILE: NO
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+packages:
+  TarotKit:
+    path: Packages/TarotKit
+  TarotCore:
+    path: Packages/TarotCore
+  TarotDesignSystem:
+    path: Packages/TarotDesignSystem
+  TarotFeatures:
+    path: Packages/TarotFeatures
+
+targets:
+  TarotApple:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: Apps/Shared
+      - path: Apps/iOS/Sources
+      - path: Apps/iOS/Assets.xcassets
+    dependencies:
+      - package: TarotKit
+      - package: TarotCore
+      - package: TarotDesignSystem
+        products:
+          - TarotDesignTokens
+          - TarotDesignSystem
+      - package: TarotFeatures
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        INFOPLIST_FILE: Apps/iOS/Info.plist
+        PRODUCT_NAME: TarotApple
+        PRODUCT_BUNDLE_IDENTIFIER: $(TAROT_BUNDLE_ID)
+        INFOPLIST_KEY_CFBundleDisplayName: 星璃塔罗
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  TarotAppleTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: Apps/iOS/Tests
+    dependencies:
+      - target: TarotApple
+      - package: TarotKit
+      - package: TarotCore
+      - package: TarotDesignSystem
+        products:
+          - TarotDesignTokens
+      - package: TarotFeatures
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        PRODUCT_BUNDLE_IDENTIFIER: $(TAROT_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/TarotApple.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TarotApple"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+  TarotAppleUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: Apps/iOS/UITests
+    dependencies:
+      - target: TarotApple
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        PRODUCT_BUNDLE_IDENTIFIER: $(TAROT_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: TarotApple
+
+  TarotAppleMac:
+    type: application
+    platform: macOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Apps/Shared
+      - path: Apps/macOS/Sources
+      - path: Apps/iOS/Assets.xcassets
+    entitlements:
+      path: Apps/macOS/TarotAppleMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.files.user-selected.read-write: true
+    dependencies:
+      - package: TarotKit
+      - package: TarotCore
+      - package: TarotDesignSystem
+        products:
+          - TarotDesignTokens
+          - TarotDesignSystem
+      - package: TarotFeatures
+    settings:
+      base:
+        INFOPLIST_FILE: Apps/macOS/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Apps/macOS/TarotAppleMac.entitlements
+        PRODUCT_NAME: TarotApple
+        PRODUCT_BUNDLE_IDENTIFIER: $(TAROT_MAC_BUNDLE_ID)
+        INFOPLIST_KEY_CFBundleDisplayName: 星璃塔罗
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+schemes:
+  TarotApple:
+    build:
+      targets:
+        TarotApple: all
+        TarotAppleTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - TarotAppleTests
+        - TarotAppleUITests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+
+  TarotAppleMac:
+    build:
+      targets:
+        TarotAppleMac: all
+    run:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
