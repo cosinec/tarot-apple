@@ -82,17 +82,19 @@ jobs:
           bash ci/self-hosted/job-started.sh --self-test
           ruby ci/audit_regression_test.rb
 
-  kit-tests:
-    name: Swift 6 4-Layer Package Tests
+  kit-and-macos:
+    name: Swift 6 4-Layer Package Tests & macOS Liquid Glass Build
     needs: [pick-runner, repo-checks]
     runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Prepare Apple runner
         uses: ./.github/actions/prepare-apple-runner
+        with:
+          require-sdk: macosx
 
       - name: Run isolated keychain self-test (hosted runner)
         if: needs.pick-runner.outputs.kind == 'hosted'
@@ -115,7 +117,26 @@ jobs:
             swift test -c release --package-path "Packages/${pkg}" --scratch-path "${SPM_SCRATCH_ROOT}/${pkg}-release"
           done
 
-      - name: Cleanup isolated job scratch
+      - name: Generate Xcode project & build TarotAppleMac (Debug)
+        run: |
+          set -euo pipefail
+          ruby ci/generate_project.rb
+          xcodebuild build \
+            -project TarotApple.xcodeproj \
+            -scheme TarotAppleMac \
+            -configuration Debug \
+            -destination "platform=macOS" \
+            -derivedDataPath "${TAROT_DERIVED_DATA_ROOT}" \
+            -clonedSourcePackagesDirPath "${CLONED_SOURCE_PACKAGES_DIR}" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            ONLY_ACTIVE_ARCH=YES \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      - name: Cleanup isolated job scratch & DerivedData
         if: always()
         run: rm -rf "${TAROT_RUNNER_ROOT:-}" 2>/dev/null || true
 
@@ -176,39 +197,3 @@ jobs:
         if: always()
         run: rm -rf "${TAROT_RUNNER_ROOT:-}" 2>/dev/null || true
 
-  macos-build:
-    name: macOS Native Liquid Glass App Build
-    needs: [pick-runner, repo-checks]
-    runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
-    timeout-minutes: 30
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Prepare Apple runner
-        uses: ./.github/actions/prepare-apple-runner
-        with:
-          require-sdk: macosx
-
-      - name: Generate Xcode project & build TarotAppleMac (Debug)
-        run: |
-          set -euo pipefail
-          ruby ci/generate_project.rb
-          xcodebuild build \
-            -project TarotApple.xcodeproj \
-            -scheme TarotAppleMac \
-            -configuration Debug \
-            -destination "platform=macOS" \
-            -derivedDataPath "${TAROT_DERIVED_DATA_ROOT}" \
-            -clonedSourcePackagesDirPath "${CLONED_SOURCE_PACKAGES_DIR}" \
-            -skipPackagePluginValidation \
-            -skipMacroValidation \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" \
-            ONLY_ACTIVE_ARCH=YES \
-            COMPILER_INDEX_STORE_ENABLE=NO
-
-      - name: Cleanup isolated DerivedData
-        if: always()
-        run: rm -rf "${TAROT_RUNNER_ROOT:-}" 2>/dev/null || true

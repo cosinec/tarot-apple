@@ -35,43 +35,12 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     uses: ./.github/workflows/pick-runner.yml
 
-  test-swiftpm:
-    name: Verify 4-Layer Swift 6 Packages on macOS
-    needs: [pick-runner]
-    if: github.event_name != 'workflow_run'
-    runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
-    timeout-minutes: 25
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-
-      - name: Prepare Apple runner
-        uses: ./.github/actions/prepare-apple-runner
-        with:
-          require-sdk: macosx
-
-      - name: Run guards & SwiftPM tests
-        run: |
-          set -euo pipefail
-          bash ci/check_engineering_guards.sh
-          bash ci/check_crash_guards.sh
-          for pkg in TarotKit TarotCore TarotDesignSystem TarotFeatures; do
-            swift test --package-path "Packages/${pkg}" --scratch-path "${SPM_SCRATCH_ROOT}/${pkg}"
-          done
-
-      - name: Cleanup isolated scratch
-        if: always()
-        run: rm -rf "${TAROT_RUNNER_ROOT:-}" 2>/dev/null || true
-
   build-macos:
     name: Archive & Publish Aether Tarot for macOS (.dmg + .zip)
-    needs: [pick-runner, test-swiftpm]
+    needs: [pick-runner]
     if: >-
       ${{ !cancelled() && needs.pick-runner.result == 'success' &&
-          (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') &&
-          (needs.test-swiftpm.result == 'success' || needs.test-swiftpm.result == 'skipped') }}
+          (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
     timeout-minutes: 45
     steps:
@@ -85,6 +54,16 @@ jobs:
         uses: ./.github/actions/prepare-apple-runner
         with:
           require-sdk: macosx
+
+      - name: Run guards & 4-layer Swift 6 package tests (direct tag/manual trigger)
+        if: github.event_name != 'workflow_run'
+        run: |
+          set -euo pipefail
+          bash ci/check_engineering_guards.sh
+          bash ci/check_crash_guards.sh
+          for pkg in TarotKit TarotCore TarotDesignSystem TarotFeatures; do
+            swift test --package-path "Packages/${pkg}" --scratch-path "${SPM_SCRATCH_ROOT}/${pkg}"
+          done
 
       - name: Build Release macOS App Bundle, DMG & ZIP
         env:

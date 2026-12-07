@@ -94,6 +94,11 @@ assert(Array(macos_triggers.dig('push', 'tags')).include?('v*'), 'macos-release.
 assert(Array(macos_triggers.dig('push', 'tags')).include?('macos-v*'), 'macos-release.yml must trigger on macos-v* tags')
 assert(macos_rel_raw.include?('github.event.workflow_run.head_sha'), 'macos-release.yml Checkout must resolve workflow_run.head_sha')
 assert(macos_rel_raw.include?('macos-release-noop-'), 'macos-release.yml must isolate non-successful workflow_run concurrency')
+macos_rel_runner_jobs = (macos_rel_yml['jobs'] || {}).values.count { |j| j.is_a?(Hash) && j['runs-on'].to_s.include?('pick-runner') }
+assert(macos_rel_runner_jobs == 1, "macos-release.yml must allocate exactly 1 macOS VM job (got #{macos_rel_runner_jobs})")
+ios_ci_yml = YAML.load_file(File.join(ROOT, '.github/workflows/ios-ci.yml'))
+ios_ci_runner_jobs = (ios_ci_yml['jobs'] || {}).values.count { |j| j.is_a?(Hash) && j['runs-on'].to_s.include?('pick-runner') }
+assert(ios_ci_runner_jobs <= 2, "ios-ci.yml must allocate <= 2 concurrent macOS VM jobs to avoid hosted arm64 starvation (got #{ios_ci_runner_jobs})")
 
 tf_raw = File.read(File.join(ROOT, '.github/workflows/ios-testflight.yml'))
 tf_yml = YAML.load_file(File.join(ROOT, '.github/workflows/ios-testflight.yml'))
