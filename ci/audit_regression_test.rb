@@ -83,6 +83,8 @@ workflow_files.each do |wf_path|
 end
 
 macos_rel_raw = File.read(File.join(ROOT, '.github/workflows/macos-release.yml'))
+pick_runner_raw = File.read(File.join(ROOT, 'ci/pick_runner.sh'))
+assert(pick_runner_raw.include?('TAROT_HOSTED_RUNNER:-macos-26'), 'ci/pick_runner.sh must default hosted fallback to GA macos-26 pool')
 macos_rel_yml = YAML.load_file(File.join(ROOT, '.github/workflows/macos-release.yml'))
 macos_triggers = macos_rel_yml[true] || macos_rel_yml['on']
 assert(!macos_rel_raw.include?('upload_testflight'), 'macos-release.yml must not reference iOS upload_testflight')

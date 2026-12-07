@@ -5,7 +5,7 @@ Optional self-hosted Apple Silicon runner kit for `cosinec/tarot-apple`, mirrori
 ## How Dynamic Runner Selection Works
 
 1. Every Apple workflow calls `.github/workflows/pick-runner.yml` (`ci/pick_runner.sh`) first.
-2. When no self-hosted Mac is online (the default out of the box), `pick-runner.sh` automatically selects GitHub-hosted **`"xcode-27"`** — zero setup or secrets required.
+2. When no self-hosted Mac is online (the default out of the box), `pick-runner.sh` automatically selects GitHub-hosted **`"macos-26"`** (Apple Silicon macOS 26 Tahoe + Xcode 26.6, overridable via the `HOSTED_RUNNER` repository variable) — zero setup or secrets required.
 3. If you register an Apple Silicon Mac mini with the label **`tarot-apple-mini`** and enable `ci/self-hosted/heartbeat.sh` (updating the repository variable `TAROT_MINI_RUNNER` every 60s), `pick-runner.sh` routes trusted builds to `["self-hosted","tarot-apple-mini"]` whenever it is online, idle, has sufficient free disk, and has no queued jobs.
 
 ## Security & Isolation Controls

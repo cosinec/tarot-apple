@@ -49,6 +49,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAROT_RUNNER_PREFERENCE: ${{ vars.RUNNER_PREFERENCE || 'auto' }}
+          TAROT_HOSTED_RUNNER: ${{ vars.HOSTED_RUNNER || 'macos-26' }}
           SELF_HOSTED_ALLOWED: ${{ inputs.allow-self-hosted && '1' || '0' }}
           NOT_ALLOWED_REASON: ${{ inputs.not-allowed-reason }}
           TAROT_MINI_RUNNER: ${{ vars.TAROT_MINI_RUNNER }}

@@ -15,19 +15,18 @@ runs:
       run: |
         set -euo pipefail
         SELECTED=""
-        for candidate in \
-          /Applications/Xcode_27.2.app \
-          /Applications/Xcode_27.1.app \
-          /Applications/Xcode_27.0.app \
-          /Applications/Xcode_26.2.app \
-          /Applications/Xcode_26.1.app \
-          /Applications/Xcode_26.0.app \
-          /Applications/Xcode.app; do
+        while IFS= read -r candidate; do
+          [ -n "$candidate" ] || continue
           if [ -d "$candidate/Contents/Developer" ]; then
             SELECTED="$candidate"
             break
           fi
-        done
+        done < <(
+          for p in /Applications/Xcode_*.app; do
+            [ -d "$p" ] && printf '%s\n' "$p"
+          done | sort -rV
+          printf '%s\n' "/Applications/Xcode.app"
+        )
         if [ -n "$SELECTED" ] && [ "$(xcode-select -p 2>/dev/null || true)" != "$SELECTED/Contents/Developer" ]; then
           sudo -n xcode-select -s "$SELECTED/Contents/Developer" 2>/dev/null || export DEVELOPER_DIR="$SELECTED/Contents/Developer"
           echo "DEVELOPER_DIR=$SELECTED/Contents/Developer" >> "$GITHUB_ENV"

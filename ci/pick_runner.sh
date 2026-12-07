@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Chooses where the Apple build jobs run: the self-hosted Mac runner when its heartbeat says it is
 # online and idle, nothing is already queued for it and the actor is trusted; otherwise the
-# GitHub-hosted `xcode-27` runner. Needs no secrets.
+# GitHub-hosted `macos-26` (Apple Silicon macOS 26 Tahoe + Xcode 26.6) runner. Needs no secrets.
 set -euo pipefail
 
 LABEL="${SELF_HOSTED_LABEL:-tarot-apple-mini}"
-HOSTED_RUNNER='"xcode-27"'
+HOSTED_LABEL="${TAROT_HOSTED_RUNNER:-macos-26}"
+HOSTED_RUNNER="\"${HOSTED_LABEL}\""
 SELF_HOSTED_RUNNER="[\"self-hosted\",\"${LABEL}\"]"
 API="${GITHUB_API_URL:-https://api.github.com}"
 MAX_AGE="${HEARTBEAT_MAX_AGE:-120}"
