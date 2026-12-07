@@ -20,11 +20,14 @@ jobs:
   provision:
     name: Mint & Encrypt Reusable Apple Development Certificate
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-15
+    runs-on: ubuntu-latest
+    environment: ios-testflight
     timeout-minutes: 15
     steps:
       - name: Checkout provisioning script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Mint the certificate
         env:
@@ -35,6 +38,7 @@ jobs:
           UPLOAD_SECRETS: ${{ inputs.upload_to_repo_secrets && '1' || '0' }}
           GH_TOKEN: ${{ secrets.REPO_ADMIN_PAT || github.token }}
           TARGET_REPO: ${{ github.repository }}
+          TARGET_SECRET_ENV: ios-testflight
         run: |
           set -euo pipefail
           SAFE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/tarot-provision-XXXXXX")"
@@ -44,7 +48,11 @@ jobs:
           printf '%s\n' "$RECIPIENT_PUBKEY_PEM" > "$SAFE_DIR/recipient_pub.pem"
           openssl pkey -pubin -in "$SAFE_DIR/recipient_pub.pem" -noout
 
-          printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$SAFE_DIR/AuthKey.p8"
+          if [[ "${APP_STORE_CONNECT_PRIVATE_KEY}" == *"\\n"* ]]; then
+            printf '%s' "${APP_STORE_CONNECT_PRIVATE_KEY}" | perl -pe 's/\\n/\n/g' > "$SAFE_DIR/AuthKey.p8"
+          else
+            printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$SAFE_DIR/AuthKey.p8"
+          fi
           chmod 600 "$SAFE_DIR/AuthKey.p8"
           export APP_STORE_CONNECT_KEY_PATH="$SAFE_DIR/AuthKey.p8"
           export APPLE_DEV_CERT_PASSWORD

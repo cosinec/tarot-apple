@@ -184,11 +184,13 @@ if $PROGRAM_NAME == __FILE__
 
     if upload_gh_repo && !upload_gh_repo.empty?
       b64 = Base64.strict_encode64(File.binread(out_p12))
-      _, err1, st1 = Open3.capture3('gh', 'secret', 'set', 'APPLE_DEV_CERT_P12_BASE64', '--repo', upload_gh_repo, stdin_data: b64)
+      secret_env = ENV['TARGET_SECRET_ENV'].to_s.strip
+      env_args = secret_env.empty? ? [] : ['--env', secret_env]
+      _, err1, st1 = Open3.capture3('gh', 'secret', 'set', 'APPLE_DEV_CERT_P12_BASE64', '--repo', upload_gh_repo, *env_args, stdin_data: b64)
       abort "Failed setting APPLE_DEV_CERT_P12_BASE64: #{err1}" unless st1.success?
-      _, err2, st2 = Open3.capture3('gh', 'secret', 'set', 'APPLE_DEV_CERT_PASSWORD', '--repo', upload_gh_repo, stdin_data: password)
+      _, err2, st2 = Open3.capture3('gh', 'secret', 'set', 'APPLE_DEV_CERT_PASSWORD', '--repo', upload_gh_repo, *env_args, stdin_data: password)
       abort "Failed setting APPLE_DEV_CERT_PASSWORD: #{err2}" unless st2.success?
-      puts "Uploaded APPLE_DEV_CERT_P12_BASE64 & APPLE_DEV_CERT_PASSWORD to #{upload_gh_repo}."
+      puts "Uploaded APPLE_DEV_CERT_P12_BASE64 & APPLE_DEV_CERT_PASSWORD to #{upload_gh_repo}#{secret_env.empty? ? '' : " (env=#{secret_env})"}."
     end
   end
 end

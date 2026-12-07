@@ -1,13 +1,8 @@
-name: macOS Release
+name: macOS Release (Optional / Manual)
 
 on:
-  workflow_run:
-    workflows: ["iOS CI"]
-    types: [completed]
-    branches: ["main"]
   push:
     tags:
-      - "v*"
       - "macos-v*"
   workflow_dispatch:
     inputs:
@@ -17,14 +12,14 @@ on:
         type: string
         default: ""
       publish_github_release:
-        description: Create or update the rolling macos-latest GitHub Release with the built DMG & ZIP
+        description: Publish built macOS DMG & ZIP to GitHub Releases
         required: false
         type: boolean
-        default: true
+        default: false
 
 concurrency:
-  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('macos-release-noop-{0}', github.run_id) || format('macos-release-{0}', github.ref) }}
-  cancel-in-progress: ${{ github.event_name == 'workflow_run' }}
+  group: ${{ format('macos-release-{0}', github.ref) }}
+  cancel-in-progress: false
 
 permissions:
   actions: read
@@ -32,22 +27,18 @@ permissions:
 
 jobs:
   pick-runner:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     uses: ./.github/workflows/pick-runner.yml
 
   build-macos:
     name: Archive & Publish Aether Tarot for macOS (.dmg + .zip)
     needs: [pick-runner]
-    if: >-
-      ${{ !cancelled() && needs.pick-runner.result == 'success' &&
-          (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ !cancelled() && needs.pick-runner.result == 'success' }}
     runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
     timeout-minutes: 45
     steps:
       - name: Checkout verified commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.ref }}
           fetch-depth: 0
 
       - name: Prepare Apple runner
@@ -55,8 +46,7 @@ jobs:
         with:
           require-sdk: macosx
 
-      - name: Run guards & 4-layer Swift 6 package tests (direct tag/manual trigger)
-        if: github.event_name != 'workflow_run'
+      - name: Run guards & 4-layer Swift 6 package tests
         run: |
           set -euo pipefail
           bash ci/check_engineering_guards.sh
@@ -146,8 +136,8 @@ jobs:
           path: ${{ env.MACOS_DIST_DIR }}/*
           retention-days: 30
 
-      - name: Publish GitHub Release (tagged version or rolling macos-latest on main)
-        if: github.event_name == 'workflow_run' || github.ref_type == 'tag' || inputs.publish_github_release == true
+      - name: Publish GitHub Release (tagged macos-v* or explicit manual request)
+        if: github.ref_type == 'tag' || inputs.publish_github_release == true
         env:
           GH_TOKEN: ${{ github.token }}
           REF_TYPE: ${{ github.ref_type }}
