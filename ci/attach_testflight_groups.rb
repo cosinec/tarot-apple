@@ -38,6 +38,60 @@ def parse_csv_names(raw)
   raw.to_s.split(',').map(&:strip).reject(&:empty?).uniq
 end
 
+def ensure_internal_group_and_testers(app_id, group_name, existing_group, jwt)
+  group = existing_group
+  unless group
+    create_res = asc_request(
+      :post,
+      '/v1/betaGroups',
+      jwt,
+      body: {
+        data: {
+          type: 'betaGroups',
+          attributes: {
+            name: group_name,
+            isInternalGroup: true,
+            hasAccessToAllBuilds: true
+          },
+          relationships: {
+            app: { data: { type: 'apps', id: app_id } }
+          }
+        }
+      }
+    )
+    if create_res.code.to_i.between?(200, 299)
+      group = JSON.parse(create_res.body)['data']
+      puts "Created internal TestFlight group '#{group_name}' (#{group && group['id']})."
+    else
+      warn "Could not auto-create internal beta group '#{group_name}' (#{create_res.code}): #{create_res.body.to_s[0, 300]}"
+      return nil
+    end
+  end
+
+  gid = group && group['id']
+  return group unless gid
+
+  begin
+    testers_res = asc_request(:get, '/v1/betaTesters?limit=50', jwt)
+    if testers_res.is_a?(Net::HTTPSuccess)
+      tester_ids = Array(JSON.parse(testers_res.body)['data']).map { |t| t['id'] }.compact.uniq
+      unless tester_ids.empty?
+        add_res = asc_request(
+          :post,
+          "/v1/betaGroups/#{URI.encode_www_form_component(gid)}/relationships/betaTesters",
+          jwt,
+          body: { data: tester_ids.map { |tid| { type: 'betaTesters', id: tid } } }
+        )
+        puts "Synced #{tester_ids.size} team internal tester(s) to '#{group_name}' (HTTP #{add_res.code})."
+      end
+    end
+  rescue StandardError => e
+    warn "Non-fatal error syncing internal testers to '#{group_name}': #{e.message}"
+  end
+
+  group
+end
+
 if $PROGRAM_NAME == __FILE__
   internal_names = parse_csv_names(ENV['TESTFLIGHT_GROUPS'])
   external_names = parse_csv_names(ENV['TESTFLIGHT_EXTERNAL_GROUPS'])
@@ -94,11 +148,19 @@ if $PROGRAM_NAME == __FILE__
   attached_external = false
   (internal_names + external_names).uniq.each do |group_name|
     group = groups_by_name[group_name]
+    if internal_names.include?(group_name)
+      group = ensure_internal_group_and_testers(app_id, group_name, group, jwt)
+      groups_by_name[group_name] = group if group
+    end
     unless group
       warn "Beta group '#{group_name}' not found on #{bundle_id}; skipping."
       next
     end
     gid = group.fetch('id')
+    if group.dig('attributes', 'hasAccessToAllBuilds') == true
+      puts "Internal beta group '#{group_name}' (#{gid}) already has access to all builds."
+      next
+    end
     res = asc_request(
       :post,
       "/v1/betaGroups/#{URI.encode_www_form_component(gid)}/relationships/builds",

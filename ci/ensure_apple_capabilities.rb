@@ -142,7 +142,7 @@ class AppleCapabilityProvisioner
   end
 
   def list_capabilities(bundle_resource_id)
-    next_url = "/v1/bundleIds/#{URI.encode_www_form_component(bundle_resource_id)}/bundleIdCapabilities?limit=200"
+    next_url = "/v1/bundleIds/#{URI.encode_www_form_component(bundle_resource_id)}/bundleIdCapabilities"
     caps = []
     pages = 0
     while next_url && pages < 20
