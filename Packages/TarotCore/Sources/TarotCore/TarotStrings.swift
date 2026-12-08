@@ -370,4 +370,192 @@ public enum TarotStrings {
         zhTW: "洗牌與翻牌觸感回饋",
         en: "Ritual Haptic Feedback"
     )
+
+    // MARK: - Authentication & Account Center (Sign in with Apple + Phone OTP)
+    public static let loginPillGuestLabel = LocalizedText(
+        zhCN: "登录",
+        zhTW: "登入",
+        en: "Sign In"
+    )
+    public static let authWelcomeBadge = LocalizedText(
+        zhCN: "账号与星轨守护",
+        zhTW: "帳號與星軌守護",
+        en: "Account & Constellation Sync"
+    )
+    public static let authWelcomeTitle = LocalizedText(
+        zhCN: "登录星璃塔罗",
+        zhTW: "登入星璃塔羅",
+        en: "Sign in to Aether Tarot"
+    )
+    public static let authWelcomeSubtitle = LocalizedText(
+        zhCN: "绑定专属账号以跨会话守护你的提问手札、已点亮阿卡纳图鉴与连续占卜记录。",
+        zhTW: "綁定專屬帳號以跨會話守護你的提問手札、已點亮阿爾克那圖鑑與連續占卜記錄。",
+        en: "Bind your personal account to safeguard your question journal, unlocked Arcana collection, and reading streak."
+    )
+    public static let signInWithAppleButton = LocalizedText(
+        zhCN: "通过 Apple 登录",
+        zhTW: "透過 Apple 登入",
+        en: "Sign in with Apple"
+    )
+    public static let authOrPhoneDivider = LocalizedText(
+        zhCN: "或使用手机号验证码登录",
+        zhTW: "或使用手機號驗證碼登入",
+        en: "Or continue with mobile verification"
+    )
+    public static let phoneInputPlaceholder = LocalizedText(
+        zhCN: "输入手机号码",
+        zhTW: "輸入手機號碼",
+        en: "Mobile phone number"
+    )
+    public static let otpInputPlaceholder = LocalizedText(
+        zhCN: "输入 6 位短信验证码",
+        zhTW: "輸入 6 位簡訊驗證碼",
+        en: "6-digit verification code"
+    )
+    public static let sendOTPButton = LocalizedText(
+        zhCN: "获取验证码",
+        zhTW: "獲取驗證碼",
+        en: "Get Code"
+    )
+    public static func resendOTPCountdown(_ seconds: Int) -> LocalizedText {
+        LocalizedText(
+            zhCN: "\(seconds)s 后重发",
+            zhTW: "\(seconds)s 後重發",
+            en: "Resend in \(seconds)s"
+        )
+    }
+    public static func otpSentToPhoneHint(_ maskedPhone: String) -> LocalizedText {
+        LocalizedText(
+            zhCN: "验证码已发送至 \(maskedPhone)（5 分钟内有效）",
+            zhTW: "驗證碼已發送至 \(maskedPhone)（5 分鐘內有效）",
+            en: "Verification code sent to \(maskedPhone) (valid for 5 min)"
+        )
+    }
+    public static func betaLocalOTPPreviewHint(_ code: String) -> LocalizedText {
+        LocalizedText(
+            zhCN: "内测直连验证码：\(code)（接入短信网关后自动切换运营商下发）",
+            zhTW: "內測直連驗證碼：\(code)（接入簡訊網關後自動切換電信商下發）",
+            en: "Beta instant OTP: \(code) (switches to carrier SMS once gateway URL is set)"
+        )
+    }
+    public static let autofillPreviewOTPButton = LocalizedText(
+        zhCN: "一键填入",
+        zhTW: "一鍵填入",
+        en: "Autofill"
+    )
+    public static let verifyPhoneSignInButton = LocalizedText(
+        zhCN: "手机号登录 / 注册",
+        zhTW: "手機號登入 / 註冊",
+        en: "Verify & Sign In"
+    )
+    public static let agreementCheckboxPrefix = LocalizedText(
+        zhCN: "我已阅读并同意",
+        zhTW: "我已閱讀並同意",
+        en: "I have read and agree to the "
+    )
+    public static let termsOfServiceTitle = LocalizedText(
+        zhCN: "《用户服务协议》",
+        zhTW: "《用戶服務協議》",
+        en: "Terms of Service"
+    )
+    public static let privacyNoticeTitle = LocalizedText(
+        zhCN: "《隐私保护指引》",
+        zhTW: "《隱私保護指引》",
+        en: "Privacy Notice"
+    )
+    public static let continueAsGuestButton = LocalizedText(
+        zhCN: "暂不登录，先以游客体验",
+        zhTW: "暫不登入，先以訪客體驗",
+        en: "Continue as Guest for Now"
+    )
+    public static let accountCenterTitle = LocalizedText(
+        zhCN: "个人账号中心",
+        zhTW: "個人帳號中心",
+        en: "Account Center"
+    )
+    public static let accountSectionInSettingsTitle = LocalizedText(
+        zhCN: "账号与数据守护",
+        zhTW: "帳號與資料守護",
+        en: "Account & Data Protection"
+    )
+    public static let guestModeCardTitle = LocalizedText(
+        zhCN: "当前为游客体验模式",
+        zhTW: "當前為訪客體驗模式",
+        en: "Currently in Guest Mode"
+    )
+    public static let guestModeCardSubtitle = LocalizedText(
+        zhCN: "登录 Apple 账号或手机号后，当前游客下的占卜记录将自动合并绑定至你的个人账号。",
+        zhTW: "登入 Apple 帳號或手機號後，當前訪客下的占卜記錄將自動合併綁定至你的個人帳號。",
+        en: "Sign in with Apple or phone to automatically bind your guest readings to your account."
+    )
+    public static let accountBoundStatusBadge = LocalizedText(
+        zhCN: "已登录 · 数据已绑定守护",
+        zhTW: "已登入 · 資料已綁定守護",
+        en: "Signed In · Bound & Protected"
+    )
+    public static let accountDisplayNameLabel = LocalizedText(
+        zhCN: "星殿昵称",
+        zhTW: "星殿暱稱",
+        en: "Display Name"
+    )
+    public static let saveDisplayNameButton = LocalizedText(
+        zhCN: "保存昵称",
+        zhTW: "儲存暱稱",
+        en: "Save"
+    )
+    public static let accountStatsReadingsLabel = LocalizedText(
+        zhCN: "已存问答",
+        zhTW: "已存問答",
+        en: "Readings"
+    )
+    public static let accountStatsUnlockedLabel = LocalizedText(
+        zhCN: "点亮星牌",
+        zhTW: "點亮星牌",
+        en: "Unlocked"
+    )
+    public static let accountStatsStreakLabel = LocalizedText(
+        zhCN: "连续天数",
+        zhTW: "連續天數",
+        en: "Day Streak"
+    )
+    public static let signOutButton = LocalizedText(
+        zhCN: "退出当前登录",
+        zhTW: "登出當前帳號",
+        en: "Sign Out"
+    )
+    public static let deleteAccountButton = LocalizedText(
+        zhCN: "注销并永久删除账号数据",
+        zhTW: "註銷並永久刪除帳號資料",
+        en: "Delete Account & Erase Data"
+    )
+    public static let deleteAccountConfirmTitle = LocalizedText(
+        zhCN: "确认永久注销并删除账号？",
+        zhTW: "確認永久註銷並刪除帳號？",
+        en: "Permanently Delete Account?"
+    )
+    public static let deleteAccountConfirmMessage = LocalizedText(
+        zhCN: "注销后将立即清除该账号在本机的登录凭证、全部提问占卜手札与图鉴统计记录，且不可恢复。",
+        zhTW: "註銷後將立即清除該帳號在本機的登入憑證、全部提問占卜手札與圖鑑統計記錄，且不可恢復。",
+        en: "This permanently erases your sign-in credentials, saved question readings, and unlocked Arcana stats on this device."
+    )
+    public static let confirmDeleteActionLabel = LocalizedText(
+        zhCN: "确认永久注销",
+        zhTW: "確認永久註銷",
+        en: "Delete Permanently"
+    )
+    public static let cancelActionLabel = LocalizedText(
+        zhCN: "取消",
+        zhTW: "取消",
+        en: "Cancel"
+    )
+    public static let legalTermsBody = LocalizedText(
+        zhCN: "星璃塔罗为您提供日常提问启发、情绪梳理与塔罗文化探索服务。占卜与牌面解读仅供个人生活反思与娱乐参考，不构成医疗、法律、金融投资等专业意见。未满 18 周岁请在监护人指导下使用。",
+        zhTW: "星璃塔羅為您提供日常提問啟發、情緒梳理與塔羅文化探索服務。占卜與牌面解讀僅供個人生活反思與娛樂參考，不構成醫療、法律、金融投資等專業意見。未滿 18 週歲請在監護人指導下使用。",
+        en: "Aether Tarot provides reflective life guidance, mindfulness prompts, and Tarot exploration. Readings are for personal reflection and entertainment only, and do not constitute medical, legal, or financial advice."
+    )
+    public static let legalPrivacyBody = LocalizedText(
+        zhCN: "我们严格遵循最小必要原则保护您的隐私：Apple 登录与手机号仅用于识别账号身份及绑定您的占卜手札；凭证加密保存在系统钥匙串（Keychain）中。您可随时在「个人账号中心」退出登录，或点击「注销并永久删除账号数据」一键彻底清除全部个人数据。",
+        zhTW: "我們嚴格遵循最小必要原則保護您的隱私：Apple 登入與手機號僅用於識別帳號身份及綁定您的占卜手札；憑證加密保存在系統鑰匙圈（Keychain）中。您可隨時在「個人帳號中心」登出，或點擊「註銷並永久刪除帳號資料」一鍵徹底清除全部個人資料。",
+        en: "We minimize data collection strictly: Sign in with Apple and phone verification are used solely to identify your account and bind your reading journal. Credentials are stored in the system Keychain, and you can permanently delete your account and data anytime from Account Center."
+    )
 }

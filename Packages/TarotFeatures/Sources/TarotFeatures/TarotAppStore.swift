@@ -143,12 +143,29 @@ public final class TarotAppStore {
     public var compendiumSuitFilter: TarotSuit?
     public var compendiumSearchQuery: String = ""
 
+    // Authentication & Account Center state (Sign in with Apple + Phone OTP)
+    public let authService: any TarotAuthenticationServing
+    public private(set) var currentAccount: TarotUserAccount?
+    public var isShowingAuthOverlay: Bool
+    public var isShowingAccountCenterOverlay: Bool = false
+    public var authPhoneRegion: PhoneCountryDialCode = .cnMainland
+    public var authPhoneInput: String = ""
+    public var authOTPInput: String = ""
+    public var authHasAcceptedAgreement: Bool = false
+    public private(set) var authActiveChallenge: PhoneOTPChallengeResult?
+    public private(set) var authResendCountdownSeconds: Int = 0
+    public private(set) var authIsBusy: Bool = false
+    public var authErrorBannerMessage: String?
+    public var isShowingDeleteAccountConfirm: Bool = false
+    public var accountNicknameDraft: String = ""
+
     // Dormant AI & Membership service ports
     public let aiService: any TarotAIConsultationService
     public let entitlementService: any EntitlementEvaluating
 
     private let persistence: TarotPersistenceStore
     private var rng: any TarotRandomSource
+    private var otpCountdownTask: Task<Void, Never>?
 
     public var locale: TarotLocale {
         preferences.locale
@@ -204,6 +221,7 @@ public final class TarotAppStore {
     public init(
         userDefaults: UserDefaults = .standard,
         featureFlags: TarotFeatureFlags = .fromBundle(),
+        authService: (any TarotAuthenticationServing)? = nil,
         aiService: (any TarotAIConsultationService)? = nil,
         entitlementService: (any EntitlementEvaluating)? = nil,
         randomSource: (any TarotRandomSource)? = nil
@@ -214,9 +232,24 @@ public final class TarotAppStore {
         self.deck = TarotDeckCatalog.allCards
         self.spreads = TarotSpreadsRegistry.allSpreads
         self.preferences = store.loadPreferences()
-        self.readings = store.loadReadings()
-        self.collection = store.loadCollection()
-        self.quizProgress = store.loadQuizProgress()
+
+        let resolvedAuth: any TarotAuthenticationServing = authService ?? DefaultTarotAuthService(
+            vault: TarotSecureAccountVault(
+                userDefaults: userDefaults,
+                preferKeychain: userDefaults === UserDefaults.standard
+            ),
+            randomSource: randomSource
+        )
+        self.authService = resolvedAuth
+        let initialAccount = resolvedAuth.currentAccount
+        self.currentAccount = initialAccount
+        self.accountNicknameDraft = initialAccount?.displayName ?? ""
+        self.isShowingAuthOverlay = (initialAccount == nil && !store.hasHandledWelcomeAuthPrompt())
+
+        let activeAccountId = initialAccount?.userId
+        self.readings = store.loadReadings(accountId: activeAccountId)
+        self.collection = store.loadCollection(accountId: activeAccountId)
+        self.quizProgress = store.loadQuizProgress(accountId: activeAccountId)
 
         self.aiService = aiService ?? DormantNoOpAIService()
         self.entitlementService = entitlementService ?? DefaultEntitlementService(
@@ -228,6 +261,14 @@ public final class TarotAppStore {
         var initialRng = randomSource ?? SystemTarotRandomSource()
         self.currentQuiz = Self.makeNextQuestion(deck: TarotDeckCatalog.allCards, rng: &initialRng)
         self.rng = initialRng
+    }
+
+    public var isSignedIn: Bool {
+        currentAccount != nil
+    }
+
+    private var activeAccountId: String? {
+        currentAccount?.userId
     }
 
     private static func makeNextQuestion(
@@ -570,7 +611,7 @@ public final class TarotAppStore {
         {
             if !note.isEmpty { readings[rIdx].journalNote = note }
             if let mood { readings[rIdx].mood = mood }
-            persistence.saveReadings(readings)
+            persistence.saveReadings(readings, accountId: activeAccountId)
             return readings[rIdx]
         }
 
@@ -584,10 +625,10 @@ public final class TarotAppStore {
             mood: mood
         )
         readings.insert(record, at: 0)
-        persistence.saveReadings(readings)
+        persistence.saveReadings(readings, accountId: activeAccountId)
 
         TarotPersistenceStore.applyReading(record, to: &collection)
-        persistence.saveCollection(collection)
+        persistence.saveCollection(collection, accountId: activeAccountId)
 
         session.savedReadingId = record.id
         activeRitual = session
@@ -604,13 +645,13 @@ public final class TarotAppStore {
         guard let idx = readings.firstIndex(where: { $0.id == id }) else { return }
         readings[idx].journalNote = note
         readings[idx].mood = mood
-        persistence.saveReadings(readings)
+        persistence.saveReadings(readings, accountId: activeAccountId)
         triggerSoftHaptic()
     }
 
     public func deleteReading(id: String) {
         readings.removeAll { $0.id == id }
-        persistence.saveReadings(readings)
+        persistence.saveReadings(readings, accountId: activeAccountId)
     }
 
     // MARK: - Intuition Quiz
@@ -621,13 +662,221 @@ public final class TarotAppStore {
         selectedQuizOptionIndex = optionIndex
         let isCorrect = optionIndex == currentQuiz.correctOptionIndex
         IntuitionQuizEngine.recordAnswer(isCorrect: isCorrect, into: &quizProgress)
-        persistence.saveQuizProgress(quizProgress)
+        persistence.saveQuizProgress(quizProgress, accountId: activeAccountId)
         triggerSoftHaptic()
     }
 
     public func nextQuizQuestion() {
         selectedQuizOptionIndex = nil
         currentQuiz = Self.makeNextQuestion(deck: deck, rng: &rng)
+    }
+
+    // MARK: - Authentication & Account Center (Sign in with Apple + Phone OTP)
+
+    public func handleTopAccountPillTap() {
+        authErrorBannerMessage = nil
+        if let currentAccount {
+            accountNicknameDraft = currentAccount.displayName
+            isShowingDeleteAccountConfirm = false
+            isShowingAccountCenterOverlay = true
+        } else {
+            isShowingAuthOverlay = true
+        }
+        triggerSoftHaptic()
+    }
+
+    public func presentAuthOverlay() {
+        authErrorBannerMessage = nil
+        isShowingAccountCenterOverlay = false
+        isShowingSettingsSheet = false
+        isShowingAuthOverlay = true
+        triggerSoftHaptic()
+    }
+
+    public func continueAsGuest() {
+        authErrorBannerMessage = nil
+        persistence.setHasHandledWelcomeAuthPrompt(true)
+        isShowingAuthOverlay = false
+        triggerSoftHaptic()
+    }
+
+    public func dismissAccountCenterOverlay() {
+        isShowingDeleteAccountConfirm = false
+        isShowingAccountCenterOverlay = false
+    }
+
+    public func toggleAuthAgreement() {
+        authHasAcceptedAgreement.toggle()
+        if authHasAcceptedAgreement {
+            authErrorBannerMessage = nil
+        }
+        triggerSoftHaptic()
+    }
+
+    public func sendPhoneVerificationCode() async {
+        authErrorBannerMessage = nil
+        guard authHasAcceptedAgreement else {
+            authErrorBannerMessage = TarotAuthError.agreementRequired.localizedMessage(for: locale)
+            return
+        }
+        guard !authIsBusy else { return }
+
+        authIsBusy = true
+        defer { authIsBusy = false }
+
+        do {
+            let challenge = try await authService.sendPhoneOTP(
+                region: authPhoneRegion,
+                rawPhone: authPhoneInput
+            )
+            authActiveChallenge = challenge
+            startOTPCountdown(seconds: challenge.cooldownSeconds)
+            triggerSoftHaptic()
+        } catch let authErr as TarotAuthError {
+            authErrorBannerMessage = authErr.localizedMessage(for: locale)
+        } catch {
+            authErrorBannerMessage = TarotAuthError.remoteGatewayFailed(error.localizedDescription)
+                .localizedMessage(for: locale)
+        }
+    }
+
+    public func autofillBetaPreviewOTP() {
+        guard let code = authActiveChallenge?.previewCodeIfLocal else { return }
+        authOTPInput = code
+        authErrorBannerMessage = nil
+        triggerSoftHaptic()
+    }
+
+    public func verifyPhoneAndSignIn() async {
+        authErrorBannerMessage = nil
+        guard authHasAcceptedAgreement else {
+            authErrorBannerMessage = TarotAuthError.agreementRequired.localizedMessage(for: locale)
+            return
+        }
+        guard !authIsBusy else { return }
+
+        authIsBusy = true
+        defer { authIsBusy = false }
+
+        do {
+            let signedInAccount = try await authService.verifyPhoneOTP(
+                region: authPhoneRegion,
+                rawPhone: authPhoneInput,
+                code: authOTPInput
+            )
+            activateSignedInAccount(signedInAccount)
+        } catch let authErr as TarotAuthError {
+            authErrorBannerMessage = authErr.localizedMessage(for: locale)
+        } catch {
+            authErrorBannerMessage = TarotAuthError.remoteGatewayFailed(error.localizedDescription)
+                .localizedMessage(for: locale)
+        }
+    }
+
+    public func ensureAgreementBeforeAppleSignIn() -> Bool {
+        if !authHasAcceptedAgreement {
+            authErrorBannerMessage = TarotAuthError.agreementRequired.localizedMessage(for: locale)
+            return false
+        }
+        authErrorBannerMessage = nil
+        return true
+    }
+
+    public func completeSignInWithApple(credential: AppleSignInCredentialPayload) async {
+        authErrorBannerMessage = nil
+        guard !authIsBusy else { return }
+
+        authIsBusy = true
+        defer { authIsBusy = false }
+
+        do {
+            let signedInAccount = try await authService.signInWithApple(credential: credential)
+            activateSignedInAccount(signedInAccount)
+        } catch let authErr as TarotAuthError {
+            authErrorBannerMessage = authErr.localizedMessage(for: locale)
+        } catch {
+            authErrorBannerMessage = TarotAuthError.appleAuthorizationFailed(error.localizedDescription)
+                .localizedMessage(for: locale)
+        }
+    }
+
+    public func handleAppleSignInError(_ authError: TarotAuthError) {
+        if case .appleAuthorizationCancelled = authError {
+            // Silent or gentle notice without alarming error state when user taps Cancel on system Apple sheet
+            authErrorBannerMessage = nil
+            return
+        }
+        authErrorBannerMessage = authError.localizedMessage(for: locale)
+    }
+
+    private func activateSignedInAccount(_ account: TarotUserAccount) {
+        otpCountdownTask?.cancel()
+        otpCountdownTask = nil
+        authResendCountdownSeconds = 0
+        authActiveChallenge = nil
+        authOTPInput = ""
+        authErrorBannerMessage = nil
+
+        persistence.setHasHandledWelcomeAuthPrompt(true)
+        let merged = persistence.mergeGuestDataIntoAccount(accountId: account.userId)
+        currentAccount = account
+        accountNicknameDraft = account.displayName
+        readings = merged.readings
+        collection = merged.collection
+        quizProgress = merged.quizProgress
+        isShowingAuthOverlay = false
+        triggerMediumHaptic()
+    }
+
+    public func saveAccountDisplayName() {
+        guard let updated = try? authService.updateDisplayName(accountNicknameDraft) else { return }
+        currentAccount = updated
+        accountNicknameDraft = updated.displayName
+        triggerSoftHaptic()
+    }
+
+    public func signOutCurrentAccount() {
+        authService.signOut()
+        currentAccount = nil
+        accountNicknameDraft = ""
+        isShowingDeleteAccountConfirm = false
+        isShowingAccountCenterOverlay = false
+        readings = persistence.loadReadings(accountId: nil)
+        collection = persistence.loadCollection(accountId: nil)
+        quizProgress = persistence.loadQuizProgress(accountId: nil)
+        triggerSoftHaptic()
+    }
+
+    public func deleteCurrentAccountPermanently() {
+        if let deletedUserId = authService.deleteCurrentAccount() {
+            persistence.purgeAccountData(accountId: deletedUserId)
+        }
+        currentAccount = nil
+        accountNicknameDraft = ""
+        isShowingDeleteAccountConfirm = false
+        isShowingAccountCenterOverlay = false
+        readings = persistence.loadReadings(accountId: nil)
+        collection = persistence.loadCollection(accountId: nil)
+        quizProgress = persistence.loadQuizProgress(accountId: nil)
+        triggerMediumHaptic()
+    }
+
+    private func startOTPCountdown(seconds: Int) {
+        otpCountdownTask?.cancel()
+        guard seconds > 0 else {
+            authResendCountdownSeconds = 0
+            return
+        }
+        authResendCountdownSeconds = seconds
+        otpCountdownTask = Task { [weak self] in
+            var remaining = seconds
+            while remaining > 0 && !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, let self else { return }
+                remaining -= 1
+                self.authResendCountdownSeconds = max(0, remaining)
+            }
+        }
     }
 
     // MARK: - Haptics

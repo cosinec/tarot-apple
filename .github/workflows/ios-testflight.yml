@@ -215,9 +215,11 @@ jobs:
           BUNDLE_ID: ${{ env.IOS_BUNDLE_ID }}
           TAROT_ICLOUD_KVS: ${{ (vars.ENABLE_ICLOUD_KVS || vars.TAROT_ICLOUD_KVS) == 'NO' && 'NO' || 'YES' }}
           TAROT_APNS: ${{ (vars.ENABLE_APNS || vars.TAROT_APNS) == 'NO' && 'NO' || 'YES' }}
+          TAROT_APPLE_SIGNIN: ${{ (vars.ENABLE_APPLE_SIGNIN || vars.TAROT_APPLE_SIGNIN) == 'NO' && 'NO' || 'YES' }}
           TAROT_APP_GROUP_ENABLED: ${{ (vars.ENABLE_APP_GROUP == 'YES' || vars.TAROT_APP_GROUP_ENABLED == 'YES') && 'YES' || '' }}
           STRICT_ICLOUD_KVS: ${{ (vars.STRICT_CAPABILITIES == 'YES' || vars.STRICT_ICLOUD_KVS == '1') && '1' || '0' }}
           STRICT_APNS: ${{ (vars.STRICT_CAPABILITIES == 'YES' || vars.STRICT_APNS == '1') && '1' || '0' }}
+          STRICT_APPLE_SIGNIN: ${{ (vars.STRICT_CAPABILITIES == 'YES' || vars.STRICT_APPLE_SIGNIN == '1') && '1' || '0' }}
           STRICT_APP_GROUPS: ${{ (vars.STRICT_CAPABILITIES == 'YES' || vars.STRICT_APP_GROUPS == '1') && '1' || '0' }}
         run: ruby ci/ensure_apple_capabilities.rb --github-env
 
@@ -267,9 +269,10 @@ jobs:
         env:
           TAROT_AI_CHAT: ${{ vars.TAROT_AI_CHAT || 'NO' }}
           TAROT_MEMBERSHIP: ${{ vars.TAROT_MEMBERSHIP || 'NO' }}
+          TAROT_AUTH_API_BASE_URL: ${{ vars.TAROT_AUTH_API_BASE_URL || '' }}
         run: |
           set -euo pipefail
-          echo "Resolved signing capabilities: APNS=${TAROT_APNS:-} ICLOUD_KVS=${TAROT_ICLOUD_KVS:-} APP_GROUP=${TAROT_APP_GROUP_ENABLED:-}"
+          echo "Resolved signing capabilities: APNS=${TAROT_APNS:-} ICLOUD_KVS=${TAROT_ICLOUD_KVS:-} APPLE_SIGNIN=${TAROT_APPLE_SIGNIN:-} APP_GROUP=${TAROT_APP_GROUP_ENABLED:-}"
           ruby ci/generate_project.rb
 
           ARCHIVE_PATH="${TAROT_RUNNER_ROOT}/TarotApple.xcarchive"

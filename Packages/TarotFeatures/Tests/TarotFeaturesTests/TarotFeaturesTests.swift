@@ -178,6 +178,97 @@ struct TarotFeaturesTests {
         #expect(store.readings.count == 1)
     }
 
+    @MainActor
+    @Test("Apple & Phone OTP authentication, Guest-to-Account reading merge, nickname update & permanent account deletion")
+    func appleAndPhoneAuthStoreFlowAndAccountLifecycle() async throws {
+        let suiteName = "io.cosine.tarot.authstoreflow.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let vault = TarotSecureAccountVault(
+            serviceIdentifier: "io.cosine.tarot.authstoreflow.\(UUID().uuidString)",
+            userDefaults: defaults,
+            preferKeychain: false
+        )
+        let authService = DefaultTarotAuthService(
+            vault: vault,
+            remoteBaseURL: nil,
+            cooldownSeconds: 0,
+            randomSource: SeededSplitMix64RandomSource(seed: 9191)
+        )
+        let store = TarotAppStore(
+            userDefaults: defaults,
+            featureFlags: .default,
+            authService: authService,
+            randomSource: SeededSplitMix64RandomSource(seed: 5151)
+        )
+        store.setLocale(.zhCN)
+
+        // Fresh launch opens Welcome Auth Overlay
+        #expect(store.isShowingAuthOverlay == true)
+        #expect(store.isSignedIn == false)
+
+        // Attempting OTP send before accepting Terms & Privacy shows localized reminder
+        store.authPhoneRegion = .cnMainland
+        store.authPhoneInput = "13912345678"
+        await store.sendPhoneVerificationCode()
+        #expect(store.authErrorBannerMessage != nil)
+        #expect(store.authActiveChallenge == nil)
+
+        // Accept Terms & Privacy, request OTP, autofill preview code, and verify sign-in
+        store.toggleAuthAgreement()
+        #expect(store.authHasAcceptedAgreement == true)
+        await store.sendPhoneVerificationCode()
+        #expect(store.authErrorBannerMessage == nil)
+        #expect(store.authActiveChallenge?.previewCodeIfLocal?.count == 6)
+
+        store.autofillBetaPreviewOTP()
+        #expect(store.authOTPInput.count == 6)
+
+        await store.verifyPhoneAndSignIn()
+        #expect(store.isSignedIn == true)
+        #expect(store.isShowingAuthOverlay == false)
+        #expect(store.currentAccount?.provider == .phone)
+        #expect(store.currentAccount?.maskedPhone == "+86 139****5678")
+
+        // Update nickname in Account Center and sign out
+        store.handleTopAccountPillTap()
+        #expect(store.isShowingAccountCenterOverlay == true)
+        store.accountNicknameDraft = "星穹旅人"
+        store.saveAccountDisplayName()
+        #expect(store.currentAccount?.displayName == "星穹旅人")
+
+        store.signOutCurrentAccount()
+        #expect(store.isSignedIn == false)
+        #expect(store.isShowingAccountCenterOverlay == false)
+
+        // Perform a reading as Guest, then Sign in with Apple and verify Guest reading merges automatically
+        store.startDailyQuickDraw()
+        store.dismissRitual()
+        #expect(store.readings.count == 1)
+
+        store.presentAuthOverlay()
+        #expect(store.isShowingAuthOverlay == true)
+        await store.completeSignInWithApple(
+            credential: AppleSignInCredentialPayload(
+                appleUserIdentifier: "001892.apple.test.7788",
+                fullName: "Aether Seeker",
+                email: "aether@privaterelay.appleid.com"
+            )
+        )
+        #expect(store.isSignedIn == true)
+        #expect(store.isShowingAuthOverlay == false)
+        #expect(store.currentAccount?.provider == .apple)
+        #expect(store.readings.count == 1)
+
+        // Permanent account deletion purges account readings & credentials
+        store.handleTopAccountPillTap()
+        store.isShowingDeleteAccountConfirm = true
+        store.deleteCurrentAccountPermanently()
+        #expect(store.isSignedIn == false)
+        #expect(store.readings.isEmpty)
+    }
+
     #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(UniformTypeIdentifiers)
     @MainActor
     private func renderSnapshot(
@@ -240,8 +331,8 @@ struct TarotFeaturesTests {
     }
 
     @MainActor
-    @Test("All redesigned Question-First screens lay out and rasterize cleanly at iPhone 393pt viewport")
-    func visualRasterAuditAcrossQuestionFirstScreens() throws {
+    @Test("All redesigned Question-First & Auth screens lay out and rasterize cleanly at iPhone 393pt viewport")
+    func visualRasterAuditAcrossQuestionFirstScreens() async throws {
         let suiteName = "io.cosine.tarot.visualaudit.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName) ?? .standard
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -249,14 +340,39 @@ struct TarotFeaturesTests {
         let exportDir = ProcessInfo.processInfo.environment["TAROT_SNAPSHOT_OUT_DIR"]
             .map { URL(fileURLWithPath: $0, isDirectory: true) }
 
+        let vault = TarotSecureAccountVault(
+            serviceIdentifier: "io.cosine.tarot.visualaudit.\(UUID().uuidString)",
+            userDefaults: defaults,
+            preferKeychain: false
+        )
+        let authService = DefaultTarotAuthService(
+            vault: vault,
+            remoteBaseURL: nil,
+            cooldownSeconds: 60,
+            randomSource: SeededSplitMix64RandomSource(seed: 20261208)
+        )
         let store = TarotAppStore(
             userDefaults: defaults,
             featureFlags: .default,
+            authService: authService,
             randomSource: SeededSplitMix64RandomSource(seed: 20261208)
         )
         store.setLocale(.zhCN)
 
-        // 1. Home Question Console (default General topic)
+        // 0a. Welcome Auth Gate (Sign in with Apple + Phone OTP + Guest escape)
+        _ = try renderSnapshot(of: store, height: 880, fileName: "00a_welcome_auth_gate.png", exportDir: exportDir)
+
+        // 0b. Welcome Auth Gate after requesting 6-digit OTP (Beta instant OTP banner + Autofill)
+        store.toggleAuthAgreement()
+        store.authPhoneInput = "13800138899"
+        await store.sendPhoneVerificationCode()
+        store.autofillBetaPreviewOTP()
+        _ = try renderSnapshot(of: store, height: 940, fileName: "00b_welcome_auth_otp_preview.png", exportDir: exportDir)
+
+        // Sign in with verified phone OTP so top bar shows signed-in pill
+        await store.verifyPhoneAndSignIn()
+
+        // 1. Home Question Console (default General topic, Signed In)
         _ = try renderSnapshot(of: store, height: 1180, fileName: "01_home_general.png", exportDir: exportDir)
 
         // 2. Home Question Console after tapping Love topic + preset question
@@ -286,6 +402,14 @@ struct TarotFeaturesTests {
         store.dismissRitual()
         store.selectedTab = .journal
         _ = try renderSnapshot(of: store, height: 900, fileName: "06_question_journal.png", exportDir: exportDir)
+
+        // 7. Personal Account Center (Signed-in profile, constellation stats, nickname editor, Sign Out & Delete Account)
+        store.handleTopAccountPillTap()
+        _ = try renderSnapshot(of: store, height: 880, fileName: "07_account_center_signed_in.png", exportDir: exportDir)
+
+        // 8. Personal Account Center with inline Guideline 5.1.1(v) Delete Account confirmation expanded
+        store.isShowingDeleteAccountConfirm = true
+        _ = try renderSnapshot(of: store, height: 960, fileName: "08_account_delete_confirm.png", exportDir: exportDir)
     }
     #endif
 }

@@ -226,4 +226,111 @@ struct TarotCoreTests {
         #expect(resolvedFallback.displayQuestion.zhCN == "他会联系我吗？")
         #expect(!resolvedFallback.directAnswer.zhCN.isEmpty)
     }
+
+    @Test("Sign in with Apple, Phone OTP verification, Keychain vault fallback, Guest reading merge & Account deletion")
+    func appleAndPhoneAuthenticationAndAccountMigration() async throws {
+        // 1. Phone number regional validation & masking
+        #expect(PhoneNumberValidator.validate(rawNumber: "12345", region: .cnMainland) == nil)
+        let cnValid = try #require(PhoneNumberValidator.validate(rawNumber: "138 0013 8899", region: .cnMainland))
+        #expect(cnValid.e164 == "+8613800138899")
+        #expect(cnValid.maskedDisplay == "+86 138****8899")
+
+        let twValid = try #require(PhoneNumberValidator.validate(rawNumber: "0912-345-678", region: .taiwan))
+        #expect(twValid.e164 == "+886912345678")
+
+        let suiteName = "io.cosine.tarot.authtests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let vault = TarotSecureAccountVault(
+            serviceIdentifier: "io.cosine.tarot.authtests.\(UUID().uuidString)",
+            userDefaults: defaults,
+            preferKeychain: false
+        )
+        let auth = DefaultTarotAuthService(
+            vault: vault,
+            remoteBaseURL: nil,
+            cooldownSeconds: 0,
+            codeTTLSeconds: 300,
+            maxFailedAttempts: 3,
+            randomSource: SeededSplitMix64RandomSource(seed: 4242)
+        )
+
+        #expect(auth.currentAccount == nil)
+        #expect(auth.isRemoteSMSGatewayConfigured == false)
+
+        // 2. Phone OTP send, wrong-code rejection, and verified sign-in
+        let challenge = try await auth.sendPhoneOTP(region: .cnMainland, rawPhone: "13800138899")
+        let previewCode = try #require(challenge.previewCodeIfLocal)
+        #expect(previewCode.count == 6)
+
+        await #expect(throws: TarotAuthError.invalidVerificationCode) {
+            _ = try await auth.verifyPhoneOTP(region: .cnMainland, rawPhone: "13800138899", code: "000000")
+        }
+
+        let phoneAccount = try await auth.verifyPhoneOTP(
+            region: .cnMainland,
+            rawPhone: "13800138899",
+            code: previewCode
+        )
+        #expect(phoneAccount.provider == .phone)
+        #expect(phoneAccount.maskedPhone == "+86 138****8899")
+        #expect(auth.currentAccount?.userId == phoneAccount.userId)
+
+        let renamed = try auth.updateDisplayName("星河旅人")
+        #expect(renamed.displayName == "星河旅人")
+        auth.signOut()
+        #expect(auth.currentAccount == nil)
+
+        // 3. Sign in with Apple caches first-time fullName/email across subsequent repeat sign-ins
+        let firstApple = try await auth.signInWithApple(
+            credential: AppleSignInCredentialPayload(
+                appleUserIdentifier: "001892.abcdef123456.0924",
+                fullName: "Cosine Seeker",
+                email: "seeker@privaterelay.appleid.com"
+            )
+        )
+        #expect(firstApple.provider == .apple)
+        #expect(firstApple.displayName == "Cosine Seeker")
+        #expect(firstApple.email == "seeker@privaterelay.appleid.com")
+
+        auth.signOut()
+        let repeatApple = try await auth.signInWithApple(
+            credential: AppleSignInCredentialPayload(
+                appleUserIdentifier: "001892.abcdef123456.0924",
+                fullName: nil,
+                email: nil
+            )
+        )
+        #expect(repeatApple.displayName == "Cosine Seeker")
+        #expect(repeatApple.email == "seeker@privaterelay.appleid.com")
+
+        // 4. Guest reading merges into bound account & purges cleanly on account deletion
+        let persistence = TarotPersistenceStore(userDefaults: defaults)
+        let sampleDrawn = [DrawnCard(positionIndex: 0, cardId: "major-17", orientation: .upright, isRevealed: true)]
+        let guestRecord = ReadingRecord(
+            spreadId: .daily,
+            topic: .general,
+            question: "今天的星象指引？",
+            drawnCards: sampleDrawn,
+            synthesis: SpreadSynthesisEngine.synthesize(
+                spread: TarotSpreadsRegistry.dailySpread,
+                topic: .general,
+                drawnCards: sampleDrawn,
+                question: "今天的星象指引？"
+            )
+        )
+        persistence.saveReadings([guestRecord], accountId: nil)
+        #expect(persistence.loadReadings(accountId: nil).count == 1)
+
+        let merged = persistence.mergeGuestDataIntoAccount(accountId: repeatApple.userId)
+        #expect(merged.readings.count == 1)
+        #expect(persistence.loadReadings(accountId: nil).isEmpty)
+        #expect(persistence.loadReadings(accountId: repeatApple.userId).count == 1)
+
+        let deletedId = try #require(auth.deleteCurrentAccount())
+        persistence.purgeAccountData(accountId: deletedId)
+        #expect(auth.currentAccount == nil)
+        #expect(persistence.loadReadings(accountId: deletedId).isEmpty)
+    }
 }

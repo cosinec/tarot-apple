@@ -27,13 +27,24 @@ final class TarotAppleSmokeUITests: XCTestCase {
     }
 
     @MainActor
+    private func dismissWelcomeAuthGateAsGuestIfPresent(in app: XCUIApplication) {
+        let guestBtn = app.buttons["tarot.auth.continueAsGuest"]
+        if guestBtn.waitForExistence(timeout: 6) {
+            scrollToElementIfNeeded(guestBtn, in: app, maxSwipes: 3)
+            guestBtn.tap()
+        }
+    }
+
+    @MainActor
     func testQuestionFirstDivinationTopicChipsGuidedCardDrawAndDirectAnswerEndToEnd() throws {
         let app = XCUIApplication()
         app.launchArguments.append("--ui-testing")
         app.launch()
 
+        dismissWelcomeAuthGateAsGuestIfPresent(in: app)
+
         let rootTabBar = app.descendants(matching: .any)["tarot.floating.tabbar"].firstMatch
-        XCTAssertTrue(rootTabBar.waitForExistence(timeout: 15), "Floating Liquid Glass tab bar must appear on launch")
+        XCTAssertTrue(rootTabBar.waitForExistence(timeout: 15), "Floating Liquid Glass tab bar must appear after dismissing Welcome Auth Gate")
 
         // 1. Dormant AI & Membership entries must remain strictly invisible
         XCTAssertFalse(app.buttons["tarot.ai.chat.entry"].exists, "Dormant AI entry must never be visible when disabled")
@@ -169,6 +180,8 @@ final class TarotAppleSmokeUITests: XCTestCase {
         app.launchArguments.append("--ui-testing")
         app.launch()
 
+        dismissWelcomeAuthGateAsGuestIfPresent(in: app)
+
         let rootTabBar = app.descendants(matching: .any)["tarot.floating.tabbar"].firstMatch
         XCTAssertTrue(rootTabBar.waitForExistence(timeout: 15))
 
@@ -213,5 +226,117 @@ final class TarotAppleSmokeUITests: XCTestCase {
 
         app.buttons["tarot.tab.sanctuary"].tap()
         XCTAssertTrue(app.buttons["tarot.home.startQuestionDraw"].waitForExistence(timeout: 6))
+    }
+
+    @MainActor
+    func testAppleAndPhoneAuthenticationGuestMergeAndAccountDeletionEndToEnd() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append(contentsOf: ["--ui-testing", "--ui-testing-mock-apple-auth"])
+        app.launch()
+
+        // 1. Verify first-launch Welcome Auth Gate presents Sign in with Apple + Phone OTP + Guest escape
+        let authOverlay = app.descendants(matching: .any)["tarot.auth.overlay"].firstMatch
+        XCTAssertTrue(authOverlay.waitForExistence(timeout: 15), "Welcome Auth Gate must appear on fresh launch")
+        XCTAssertTrue(app.buttons["tarot.auth.appleSignIn"].exists, "Sign in with Apple CTA must be visible")
+        XCTAssertTrue(app.textFields["tarot.auth.phoneField"].exists, "Phone number input must be visible")
+        XCTAssertTrue(app.buttons["tarot.auth.continueAsGuest"].exists, "Continue as Guest option must be visible")
+
+        attachScreenshot(named: "06-Auth-WelcomeGate")
+
+        // 2. Open Terms of Service reader & accept agreement
+        let termsBtn = app.buttons["tarot.auth.termsButton"]
+        scrollToElementIfNeeded(termsBtn, in: app, maxSwipes: 3)
+        XCTAssertTrue(termsBtn.waitForExistence(timeout: 5))
+        termsBtn.tap()
+
+        let legalAcceptBtn = app.buttons["tarot.auth.legalAccept"]
+        XCTAssertTrue(legalAcceptBtn.waitForExistence(timeout: 5), "Legal Terms reader sheet must appear")
+        legalAcceptBtn.tap()
+
+        // 3. Complete Phone Number Verification Code (OTP) login
+        let phoneField = app.textFields["tarot.auth.phoneField"]
+        XCTAssertTrue(phoneField.waitForExistence(timeout: 5))
+        phoneField.tap()
+        phoneField.typeText("13800138899")
+
+        let sendOTPBtn = app.buttons["tarot.auth.sendOTP"]
+        scrollToElementIfNeeded(sendOTPBtn, in: app, maxSwipes: 2)
+        XCTAssertTrue(sendOTPBtn.waitForExistence(timeout: 5))
+        sendOTPBtn.tap()
+
+        let autofillOTPBtn = app.buttons["tarot.auth.autofillOTP"]
+        scrollToElementIfNeeded(autofillOTPBtn, in: app, maxSwipes: 2)
+        XCTAssertTrue(autofillOTPBtn.waitForExistence(timeout: 6), "Beta instant OTP autofill pill must appear")
+        attachScreenshot(named: "07-Auth-PhoneOTP-Preview")
+        autofillOTPBtn.tap()
+
+        let verifyPhoneBtn = app.buttons["tarot.auth.verifyPhoneSignIn"]
+        scrollToElementIfNeeded(verifyPhoneBtn, in: app, maxSwipes: 2)
+        verifyPhoneBtn.tap()
+
+        let rootTabBar = app.descendants(matching: .any)["tarot.floating.tabbar"].firstMatch
+        XCTAssertTrue(rootTabBar.waitForExistence(timeout: 10), "Home tab bar must appear after Phone OTP sign-in")
+
+        // 4. Open Personal Account Center & Sign Out back to Guest mode
+        let accountPill = app.buttons["tarot.account.button"]
+        XCTAssertTrue(accountPill.waitForExistence(timeout: 5))
+        accountPill.tap()
+
+        let accountCenter = app.descendants(matching: .any)["tarot.account.centerOverlay"].firstMatch
+        XCTAssertTrue(accountCenter.waitForExistence(timeout: 6), "Account Center overlay must open for signed-in user")
+        attachScreenshot(named: "08-AccountCenter-PhoneSignedIn")
+
+        let signOutBtn = app.buttons["tarot.account.signOut"]
+        scrollToElementIfNeeded(signOutBtn, in: app, maxSwipes: 3)
+        XCTAssertTrue(signOutBtn.waitForExistence(timeout: 5))
+        signOutBtn.tap()
+
+        // 5. Perform a Daily Quick Draw as Guest, then Sign in with Apple and verify Guest reading merges automatically
+        let dailyDrawBtn = app.buttons["tarot.daily.quickdraw"]
+        scrollToElementIfNeeded(dailyDrawBtn, in: app, maxSwipes: 6)
+        XCTAssertTrue(dailyDrawBtn.waitForExistence(timeout: 6))
+        dailyDrawBtn.tap()
+
+        let closeRitualBtn = app.buttons["tarot.ritual.close"]
+        XCTAssertTrue(closeRitualBtn.waitForExistence(timeout: 8))
+        closeRitualBtn.tap()
+
+        XCTAssertTrue(accountPill.waitForExistence(timeout: 6))
+        accountPill.tap()
+
+        let agreementBtn = app.buttons["tarot.auth.agreementToggle"]
+        XCTAssertTrue(agreementBtn.waitForExistence(timeout: 6))
+        if (agreementBtn.value as? String) != "1" {
+            agreementBtn.tap()
+        }
+
+        let appleSignInBtn = app.buttons["tarot.auth.appleSignIn"]
+        XCTAssertTrue(appleSignInBtn.waitForExistence(timeout: 5))
+        appleSignInBtn.tap()
+
+        let journalTab = app.buttons["tarot.tab.journal"]
+        XCTAssertTrue(journalTab.waitForExistence(timeout: 8), "Sign in with Apple must return cleanly to main tabs")
+        journalTab.tap()
+        XCTAssertFalse(
+            app.descendants(matching: .any)["tarot.journal.empty"].firstMatch.exists,
+            "Guest reading must automatically merge into newly signed-in Apple account"
+        )
+
+        // 6. Verify Guideline 5.1.1(v) two-step permanent Account Deletion purges account readings
+        accountPill.tap()
+        let deleteReqBtn = app.buttons["tarot.account.deleteRequest"]
+        scrollToElementIfNeeded(deleteReqBtn, in: app, maxSwipes: 4)
+        XCTAssertTrue(deleteReqBtn.waitForExistence(timeout: 5))
+        deleteReqBtn.tap()
+
+        let confirmDeleteBtn = app.buttons["tarot.account.confirmDelete"]
+        scrollToElementIfNeeded(confirmDeleteBtn, in: app, maxSwipes: 3)
+        XCTAssertTrue(confirmDeleteBtn.waitForExistence(timeout: 5), "Two-step permanent delete confirmation button must appear")
+        confirmDeleteBtn.tap()
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)["tarot.journal.empty"].firstMatch.waitForExistence(timeout: 6),
+            "Permanent account deletion must purge all readings for the deleted account"
+        )
     }
 }

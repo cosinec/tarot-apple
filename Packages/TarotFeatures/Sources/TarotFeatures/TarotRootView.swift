@@ -36,7 +36,7 @@ public struct TarotRootView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
-            if store.activeRitual == nil {
+            if store.activeRitual == nil && !store.isShowingAuthOverlay && !store.isShowingAccountCenterOverlay {
                 FloatingGlassTabBar(
                     selectedTab: $store.selectedTab,
                     locale: store.locale
@@ -51,8 +51,22 @@ public struct TarotRootView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
                     .zIndex(10)
             }
+
+            if store.isShowingAccountCenterOverlay {
+                TarotAccountCenterOverlayView(store: store)
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                    .zIndex(15)
+            }
+
+            if store.isShowingAuthOverlay {
+                TarotAuthOverlayView(store: store)
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                    .zIndex(20)
+            }
         }
         .animation(.spring(response: 0.36, dampingFraction: 0.84), value: store.activeRitual != nil)
+        .animation(.spring(response: 0.34, dampingFraction: 0.86), value: store.isShowingAuthOverlay)
+        .animation(.spring(response: 0.34, dampingFraction: 0.86), value: store.isShowingAccountCenterOverlay)
         .sheet(item: $store.inspectedCard) { card in
             TarotThemeContainer(preferences: store.preferences) {
                 CardDetailSheetView(
@@ -72,7 +86,7 @@ public struct TarotRootView: View {
     private var topNavigationHeader: some View {
         let moon = store.currentMoonPhase
 
-        return HStack(spacing: TarotSpacing.sm) {
+        return HStack(spacing: 6) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Image(systemName: "sparkles")
@@ -80,6 +94,7 @@ public struct TarotRootView: View {
                     Text(TarotStrings.appTitle.resolve(store.locale))
                         .font(.system(.title3, design: .serif).weight(.bold))
                         .foregroundStyle(Color(rgba: palette.textPrimary))
+                        .lineLimit(1)
                 }
                 TarotStatusPill(
                     "\(moon.name.resolve(store.locale)) · \(moon.illuminationPercent)%",
@@ -87,8 +102,9 @@ public struct TarotRootView: View {
                     showDot: true
                 )
             }
+            .fixedSize(horizontal: true, vertical: false)
 
-            Spacer()
+            Spacer(minLength: 4)
 
             // Dormant Membership entry: strictly omitted from hierarchy when disabled (`shouldShowMembershipUI == false`)
             if store.shouldShowMembershipUI {
@@ -103,6 +119,33 @@ public struct TarotRootView: View {
                 .buttonStyle(LiquidGlassInteractiveButtonStyle())
                 .accessibilityIdentifier("tarot.membership.entry")
             }
+
+            // Account entry pill (Sign In when Guest; Account Center when Signed In)
+            Button {
+                store.handleTopAccountPillTap()
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: store.currentAccount?.provider.systemImage ?? "person.crop.circle")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(
+                            store.isSignedIn
+                                ? Color(rgba: palette.accentGold)
+                                : Color(rgba: palette.textPrimary)
+                        )
+                    Text(
+                        store.currentAccount.map { String($0.compactBadgeLabel.prefix(9)) }
+                            ?? TarotStrings.loginPillGuestLabel.resolve(store.locale)
+                    )
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                    .lineLimit(1)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
+            }
+            .buttonStyle(LiquidGlassInteractiveButtonStyle())
+            .accessibilityIdentifier("tarot.account.button")
 
             // Instant trilingual selector (简体中文 / 繁體中文 / English)
             Menu {
@@ -126,10 +169,15 @@ public struct TarotRootView: View {
                         .font(.system(.caption, design: .rounded).weight(.semibold))
                 }
                 .foregroundStyle(Color(rgba: palette.textPrimary))
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
             }
+            #if os(macOS)
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            #endif
             .accessibilityIdentifier("tarot.locale.switcher")
 
             Button {

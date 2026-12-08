@@ -280,6 +280,72 @@ public struct TarotSettingsView: View {
                     }
                 }
 
+                // Account & Data Protection Card (Sign in with Apple / Phone OTP / Account Center)
+                VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+                    TarotCardHeaderBar(
+                        title: TarotStrings.accountSectionInSettingsTitle.resolve(store.locale),
+                        systemImage: "person.crop.circle.badge.checkmark"
+                    )
+
+                    if let account = store.currentAccount {
+                        HStack(spacing: TarotSpacing.sm) {
+                            Image(systemName: account.provider.systemImage)
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(Color(rgba: palette.accentGold))
+                                .frame(width: 40, height: 40)
+                                .background(
+                                    Circle()
+                                        .fill(Color(rgba: palette.accentGold).opacity(0.14))
+                                )
+
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(account.compactBadgeLabel)
+                                    .font(.system(.subheadline, design: .serif).weight(.bold))
+                                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                                Text(account.maskedPhone ?? account.email ?? account.provider.localizedName.resolve(store.locale))
+                                    .font(.system(.caption, design: .rounded).monospacedDigit())
+                                    .foregroundStyle(Color(rgba: palette.textSecondary))
+                            }
+
+                            Spacer()
+
+                            Button {
+                                dismiss()
+                                store.handleTopAccountPillTap()
+                            } label: {
+                                Text(TarotStrings.accountCenterTitle.resolve(store.locale))
+                                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                                    .foregroundStyle(Color(rgba: palette.accentGold))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
+                            }
+                            .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                            .accessibilityIdentifier("tarot.settings.accountEntry")
+                        }
+                    } else {
+                        Text(TarotStrings.guestModeCardSubtitle.resolve(store.locale))
+                            .font(.system(.caption, design: .rounded))
+                            .foregroundStyle(Color(rgba: palette.textSecondary))
+                            .lineSpacing(2)
+
+                        Button {
+                            dismiss()
+                            store.presentAuthOverlay()
+                        } label: {
+                            Label(
+                                TarotStrings.authWelcomeTitle.resolve(store.locale),
+                                systemImage: "person.badge.key.fill"
+                            )
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(LiquidGlassPrimaryButtonStyle(isProminent: true))
+                        .accessibilityIdentifier("tarot.settings.accountEntry")
+                    }
+                }
+                .padding(TarotSpacing.md)
+                .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+
                 // Trilingual Picker (Beautiful UI gliding capsule segmented control)
                 VStack(alignment: .leading, spacing: TarotSpacing.sm) {
                     TarotCardHeaderBar(

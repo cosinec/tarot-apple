@@ -194,15 +194,18 @@ class AppleCapabilityProvisioner
     bundle_id = (env['BUNDLE_ID'] || 'io.cosine.tarot.ios').strip
     want_apns = env['TAROT_APNS'] == 'YES'
     want_icloud = env['TAROT_ICLOUD_KVS'] == 'YES'
+    want_apple_signin = env['TAROT_APPLE_SIGNIN'] == 'YES'
     want_app_group = env['TAROT_APP_GROUP_ENABLED'] == 'YES'
 
     strict_apns = env['STRICT_APNS'] == '1'
     strict_icloud = env['STRICT_ICLOUD_KVS'] == '1'
+    strict_apple_signin = env['STRICT_APPLE_SIGNIN'] == '1'
     strict_app_groups = env['STRICT_APP_GROUPS'] == '1'
 
     resolved = {
       'TAROT_APNS' => want_apns ? 'YES' : 'NO',
       'TAROT_ICLOUD_KVS' => want_icloud ? 'YES' : 'NO',
+      'TAROT_APPLE_SIGNIN' => want_apple_signin ? 'YES' : 'NO',
       'TAROT_APP_GROUP_ENABLED' => want_app_group ? 'YES' : ''
     }
     rows = []
@@ -239,6 +242,21 @@ class AppleCapabilityProvisioner
       end
     else
       rows << ['ICLOUD', 'NO', 'NO', 'not_requested']
+    end
+
+    if want_apple_signin
+      begin
+        state = enable_capability!(bundle_res_id, 'APPLE_ID_AUTH')
+        rows << ['APPLE_ID_AUTH', 'YES', 'YES', state.to_s]
+      rescue ProvisionError => e
+        raise if strict_apple_signin
+
+        resolved['TAROT_APPLE_SIGNIN'] = 'NO'
+        warnings << "Downgraded TAROT_APPLE_SIGNIN to NO: #{e.message}"
+        rows << ['APPLE_ID_AUTH', 'YES', 'NO', 'downgraded']
+      end
+    else
+      rows << ['APPLE_ID_AUTH', 'NO', 'NO', 'not_requested']
     end
 
     if want_app_group
@@ -372,6 +390,8 @@ def run_capability_self_test!
           [201, JSON.generate({ data: { id: 'CAP_PUSH' } }), {}]
         when 'ICLOUD'
           [409, '{"errors":[{"code":"CONFLICT"}]}', {}]
+        when 'APPLE_ID_AUTH'
+          [201, JSON.generate({ data: { id: 'CAP_SIWA' } }), {}]
         when 'APP_GROUPS'
           [403, '{"errors":[{"detail":"team lacks capability"}]}', {}]
         else
@@ -387,11 +407,13 @@ def run_capability_self_test!
     'BUNDLE_ID' => 'io.cosine.tarot.ios',
     'TAROT_APNS' => 'YES',
     'TAROT_ICLOUD_KVS' => 'YES',
+    'TAROT_APPLE_SIGNIN' => 'YES',
     'TAROT_APP_GROUP_ENABLED' => 'YES'
   })
   raise "Unexpected resolved flags: #{res[:resolved]}" unless res[:resolved] == {
     'TAROT_APNS' => 'YES',
     'TAROT_ICLOUD_KVS' => 'YES',
+    'TAROT_APPLE_SIGNIN' => 'YES',
     'TAROT_APP_GROUP_ENABLED' => ''
   }
 

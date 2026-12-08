@@ -6,6 +6,8 @@
     <string>$(TAROT_AI_CHAT_ENABLED)</string>
     <key>TarotMembershipEnabled</key>
     <string>$(TAROT_MEMBERSHIP_ENABLED)</string>
+    <key>TAROT_AUTH_API_BASE_URL</key>
+    <string>$(TAROT_AUTH_API_BASE_URL)</string>
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
