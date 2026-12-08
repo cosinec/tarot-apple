@@ -4,7 +4,7 @@ import TarotDesignSystem
 import TarotDesignTokens
 import TarotKit
 
-/// Personal Reading Journal timeline with reflection notes, mood tags, and trilingual spread recall.
+/// Personal Reading Journal timeline showcasing each question asked, its direct plain-language answer, drawn cards, and personal notes.
 public struct ReadingJournalView: View {
     @Bindable var store: TarotAppStore
     @State private var editingRecord: ReadingRecord?
@@ -34,6 +34,8 @@ public struct ReadingJournalView: View {
                     .padding(TarotSpacing.xxl)
                     .frame(maxWidth: .infinity)
                     .tarotGlassSurface(.hero, cornerRadius: TarotRadius.lg)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("tarot.journal.empty")
                 } else {
                     ForEach(store.readings) { record in
                         journalCard(record: record)
@@ -42,7 +44,7 @@ public struct ReadingJournalView: View {
             }
             .padding(.horizontal, TarotSpacing.md)
             .padding(.top, TarotSpacing.xs)
-            .padding(.bottom, 110)
+            .padding(.bottom, 118)
             .frame(maxWidth: 960)
             .frame(maxWidth: .infinity)
         }
@@ -54,17 +56,21 @@ public struct ReadingJournalView: View {
     }
 
     private func journalCard(record: ReadingRecord) -> some View {
-        let spread = TarotSpreadsRegistry.spread(for: record.spreadId)
+        let answer = SpreadSynthesisEngine.resolveQuestionAnswer(for: record)
+        let verdictTone: TarotPillTone = {
+            switch answer.tone {
+            case .favorable: return .positive
+            case .cautious: return .caution
+            case .conditional, .balancedPaths: return .gold
+            case .optionA, .optionB: return .accent
+            }
+        }()
 
         return VStack(alignment: .leading, spacing: TarotSpacing.sm) {
-            HStack {
-                TarotGlassBadge(
-                    text: spread.name.resolve(store.locale),
-                    systemImage: spread.systemImage
-                )
+            HStack(spacing: 8) {
                 TarotGlassBadge(
                     text: record.topic.localizedName.resolve(store.locale),
-                    tint: palette.accentSecondary
+                    systemImage: record.topic.systemImage
                 )
                 if let mood = record.mood {
                     Text("\(mood.emoji) \(mood.localizedName.resolve(store.locale))")
@@ -77,11 +83,20 @@ public struct ReadingJournalView: View {
                     .foregroundStyle(Color(rgba: palette.textMuted))
             }
 
-            if !record.question.isEmpty {
-                Text("“\(record.question)”")
-                    .font(.system(.subheadline, design: .serif).italic())
-                    .foregroundStyle(Color(rgba: palette.textPrimary))
-            }
+            TarotStatusPill(
+                answer.conclusionBadge.resolve(store.locale),
+                tone: verdictTone,
+                showDot: true
+            )
+
+            Text("“\(answer.displayQuestion.resolve(store.locale))”")
+                .font(.system(.headline, design: .serif).weight(.bold))
+                .foregroundStyle(Color(rgba: palette.textPrimary))
+
+            Text(answer.directAnswer.resolve(store.locale))
+                .font(.system(.subheadline, design: .rounded))
+                .foregroundStyle(Color(rgba: palette.textSecondary))
+                .fixedSize(horizontal: false, vertical: true)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
@@ -97,22 +112,18 @@ public struct ReadingJournalView: View {
                                         locale: store.locale,
                                         compact: true
                                     )
-                                    .frame(width: 56, height: 92)
+                                    .frame(width: 58, height: 95)
                                     Text(card.name.resolve(store.locale))
-                                        .font(.system(size: 10, weight: .medium, design: .serif))
+                                        .font(.system(size: 10.5, weight: .medium, design: .serif))
                                         .foregroundStyle(Color(rgba: palette.textSecondary))
                                         .lineLimit(1)
                                 }
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(LiquidGlassInteractiveButtonStyle())
                         }
                     }
                 }
             }
-
-            Text(record.synthesis.actionGuidance.resolve(store.locale))
-                .font(.system(.caption, design: .rounded))
-                .foregroundStyle(Color(rgba: palette.textSecondary))
 
             if !record.journalNote.isEmpty {
                 Text(record.journalNote)
@@ -134,8 +145,9 @@ public struct ReadingJournalView: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Color(rgba: palette.accentGold))
                         .lineLimit(1)
+                        .padding(.vertical, 4)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidGlassInteractiveButtonStyle())
 
                 Spacer()
 
@@ -143,14 +155,18 @@ public struct ReadingJournalView: View {
                     store.deleteReading(id: record.id)
                 } label: {
                     Image(systemName: "trash")
-                        .font(.caption)
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(Color(rgba: palette.textMuted))
+                        .frame(width: 32, height: 32)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                .accessibilityIdentifier("tarot.journal.delete.\(record.id)")
             }
         }
         .padding(TarotSpacing.md)
         .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tarot.journal.card.\(record.id)")
     }
 }
 
@@ -182,24 +198,27 @@ private struct JournalNoteEditorSheet: View {
                     Image(systemName: "xmark.circle.fill")
                         .font(.title2)
                         .foregroundStyle(Color(rgba: palette.textSecondary))
+                        .frame(width: 36, height: 36)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidGlassInteractiveButtonStyle())
             }
 
-            HStack(spacing: 8) {
-                ForEach(MoodTag.allCases) { item in
-                    let active = mood == item
-                    Button {
-                        mood = item
-                    } label: {
-                        Text("\(item.emoji) \(item.localizedName.resolve(store.locale))")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(active ? Color(rgba: palette.canvasBottom) : Color(rgba: palette.textPrimary))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(active ? Color(rgba: palette.accentGold) : Color.white.opacity(0.08)))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(MoodTag.allCases) { item in
+                        let active = mood == item
+                        Button {
+                            mood = item
+                        } label: {
+                            Text("\(item.emoji) \(item.localizedName.resolve(store.locale))")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(active ? Color(rgba: palette.canvasBottom) : Color(rgba: palette.textPrimary))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(Capsule().fill(active ? Color(rgba: palette.accentGold) : Color.white.opacity(0.08)))
+                        }
+                        .buttonStyle(LiquidGlassInteractiveButtonStyle())
                     }
-                    .buttonStyle(.plain)
                 }
             }
 
@@ -254,8 +273,10 @@ public struct TarotSettingsView: View {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.title2)
                                 .foregroundStyle(Color(rgba: palette.textSecondary))
+                                .frame(width: 38, height: 38)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                        .accessibilityIdentifier("tarot.settings.close")
                     }
                 }
 
@@ -333,7 +354,8 @@ public struct TarotSettingsView: View {
                                         )
                                 )
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                            .accessibilityIdentifier("tarot.settings.theme.\(preset.rawValue)")
                         }
                     }
                 }

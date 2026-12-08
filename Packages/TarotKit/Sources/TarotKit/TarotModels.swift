@@ -94,6 +94,7 @@ public enum ReadingTopic: String, Codable, Sendable, CaseIterable, Identifiable 
     case love
     case career
     case wealth
+    case decision
     case growth
 
     public var id: String { rawValue }
@@ -108,8 +109,92 @@ public enum ReadingTopic: String, Codable, Sendable, CaseIterable, Identifiable 
             return LocalizedText(zhCN: "事业学业", zhTW: "事業學業", en: "Career")
         case .wealth:
             return LocalizedText(zhCN: "财富机遇", zhTW: "財富機遇", en: "Wealth")
+        case .decision:
+            return LocalizedText(zhCN: "二选一抉择", zhTW: "二選一抉擇", en: "Crossroads")
         case .growth:
             return LocalizedText(zhCN: "内在成长", zhTW: "內在成長", en: "Growth")
+        }
+    }
+
+    public var beginnerSubtitle: LocalizedText {
+        switch self {
+        case .general:
+            return LocalizedText(
+                zhCN: "近期运势走向 · 心中拿不准的事 · 获取清晰方向",
+                zhTW: "近期運勢走向 · 心中拿不準的事 · 獲取清晰方向",
+                en: "Near-term direction · Anything on your mind · Clear next steps"
+            )
+        case .love:
+            return LocalizedText(
+                zhCN: "暗恋暧昧 · 对方真实心意 · 感情发展与复合契机",
+                zhTW: "暗戀曖昧 · 對方真實心意 · 感情發展與復合契機",
+                en: "Mutual feelings · Relationship trajectory · Crush or reconnection"
+            )
+        case .career:
+            return LocalizedText(
+                zhCN: "工作瓶颈突破 · 面试考试结果 · 跳槽晋升与项目推进",
+                zhTW: "工作瓶頸突破 · 面試考試結果 · 跳槽晉升與項目推進",
+                en: "Career growth · Interviews & exams · Job moves & project breakthroughs"
+            )
+        case .wealth:
+            return LocalizedText(
+                zhCN: "正财副业机遇 · 投资消费取舍 · 改善财务卡点",
+                zhTW: "正財副業機遇 · 投資消費取捨 · 改善財務卡點",
+                en: "Income opportunities · Spending & investing · Removing money blocks"
+            )
+        case .decision:
+            return LocalizedText(
+                zhCN: "去或留 · 选 A 还是选 B · 看清两条路的真实得失",
+                zhTW: "去或留 · 選 A 還是選 B · 看清兩條路的真實得失",
+                en: "Stay or go · Option A vs Option B · Compare outcomes before choosing"
+            )
+        case .growth:
+            return LocalizedText(
+                zhCN: "缓解焦虑内耗 · 厘清情绪卡点 · 找回内心平静与力量",
+                zhTW: "緩解焦慮內耗 · 釐清情緒卡點 · 找回內心平靜與力量",
+                en: "Ease overthinking · Untangle emotional blocks · Restore inner calm"
+            )
+        }
+    }
+
+    public var questionInputPlaceholder: LocalizedText {
+        switch self {
+        case .general:
+            return LocalizedText(
+                zhCN: "写下你此刻最想问的一件事（如：我担心的这件事能顺利解决吗？）",
+                zhTW: "寫下你此刻最想問的一件事（如：我擔心的這件事能順利解決嗎？）",
+                en: "Type what you want answered (e.g., Will the issue on my mind work out smoothly?)"
+            )
+        case .love:
+            return LocalizedText(
+                zhCN: "写下你的感情问题（如：TA心里是怎么看我的？我们接下来会如何发展？）",
+                zhTW: "寫下你的感情問題（如：TA心裡是怎麼看我的？我們接下來會如何發展？）",
+                en: "Ask your relationship question (e.g., How do they truly feel about me right now?)"
+            )
+        case .career:
+            return LocalizedText(
+                zhCN: "写下职场或学业问题（如：这次面试能过吗？现在该跳槽还是留下来？）",
+                zhTW: "寫下職場或學業問題（如：這次面試能過嗎？現在該跳槽還是留下來？）",
+                en: "Ask about work or study (e.g., Will this interview succeed, or should I take the new offer?)"
+            )
+        case .wealth:
+            return LocalizedText(
+                zhCN: "写下财务或合作问题（如：这笔钱值得投吗？近期如何提升收入？）",
+                zhTW: "寫下財務或合作問題（如：這筆錢值得投嗎？近期如何提升收入？）",
+                en: "Ask a financial question (e.g., Is this commitment worth it, or how can I grow my income?)"
+            )
+        case .decision:
+            return LocalizedText(
+                zhCN: "写下你纠结的两个选择（如：选方案 A 还是方案 B 更适合我？）",
+                zhTW: "寫下你糾結的兩個選擇（如：選方案 A 還是方案 B 更適合我？）",
+                en: "Describe the two choices you are weighing (e.g., Path A or Path B—which suits me better?)"
+            )
+        case .growth:
+            return LocalizedText(
+                zhCN: "写下你的情绪或困惑（如：我最近为什么这么焦虑，该如何调整出来？）",
+                zhTW: "寫下你的情緒或困惑（如：我最近為什麼這麼焦慮，該如何調整出來？）",
+                en: "Share what feels heavy inside (e.g., Why do I feel stuck, and how can I regain peace?)"
+            )
         }
     }
 
@@ -119,6 +204,7 @@ public enum ReadingTopic: String, Codable, Sendable, CaseIterable, Identifiable 
         case .love: return "heart.fill"
         case .career: return "briefcase.fill"
         case .wealth: return "diamond.fill"
+        case .decision: return "arrow.triangle.branch"
         case .growth: return "moon.stars.fill"
         }
     }
@@ -188,6 +274,12 @@ public struct CardDimensionMeaning: Codable, Sendable, Equatable {
         case .love: return love
         case .career: return career
         case .wealth: return wealth
+        case .decision:
+            return LocalizedText(
+                zhCN: "\(summary.zhCN) \(advice.zhCN)",
+                zhTW: "\(summary.zhTW) \(advice.zhTW)",
+                en: "\(summary.en) \(advice.en)"
+            )
         case .growth: return advice
         }
     }
@@ -419,6 +511,142 @@ public struct YesNoVerdict: Codable, Sendable, Equatable {
     }
 }
 
+/// Beginner-friendly reading depth selector so zero-experience users never need to memorize esoteric spread names.
+public enum ReadingDepthMode: String, Codable, Sendable, CaseIterable, Identifiable {
+    case quickOne = "quick-one"
+    case storyThree = "story-three"
+    case deepFive = "deep-five"
+
+    public var id: String { rawValue }
+
+    public var cardCountLabel: LocalizedText {
+        switch self {
+        case .quickOne:
+            return LocalizedText(zhCN: "1张 · 直觉速答", zhTW: "1張 · 直覺速答", en: "1 Card · Direct")
+        case .storyThree:
+            return LocalizedText(zhCN: "3张 · 来龙去脉", zhTW: "3張 · 來龍去脈", en: "3 Cards · Full Story")
+        case .deepFive:
+            return LocalizedText(zhCN: "5张 · 深度剖析", zhTW: "5張 · 深度剖析", en: "5 Cards · Deep Dive")
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .quickOne: return "sparkle"
+        case .storyThree: return "rectangle.split.3x1.fill"
+        case .deepFive: return "sparkles.rectangle.stack.fill"
+        }
+    }
+}
+
+public enum QuestionAnswerTone: String, Codable, Sendable, Equatable {
+    case favorable
+    case conditional
+    case cautious
+    case optionA
+    case optionB
+    case balancedPaths
+
+    public var systemImage: String {
+        switch self {
+        case .favorable: return "checkmark.seal.fill"
+        case .conditional: return "compass.drawing"
+        case .cautious: return "exclamationmark.shield.fill"
+        case .optionA, .optionB, .balancedPaths: return "arrow.triangle.branch"
+        }
+    }
+}
+
+public struct TwoPathComparisonSummary: Codable, Sendable, Equatable {
+    public let pathATitle: LocalizedText
+    public let pathAScore: Int
+    public let pathASummary: LocalizedText
+    public let pathBTitle: LocalizedText
+    public let pathBScore: Int
+    public let pathBSummary: LocalizedText
+    public let recommendation: LocalizedText
+
+    public init(
+        pathATitle: LocalizedText,
+        pathAScore: Int,
+        pathASummary: LocalizedText,
+        pathBTitle: LocalizedText,
+        pathBScore: Int,
+        pathBSummary: LocalizedText,
+        recommendation: LocalizedText
+    ) {
+        self.pathATitle = pathATitle
+        self.pathAScore = pathAScore
+        self.pathASummary = pathASummary
+        self.pathBTitle = pathBTitle
+        self.pathBScore = pathBScore
+        self.pathBSummary = pathBSummary
+        self.recommendation = recommendation
+    }
+}
+
+public struct CardSlotPlainInsight: Codable, Sendable, Equatable, Identifiable {
+    public let positionIndex: Int
+    public let plainRoleTitle: LocalizedText
+    public let directMeaning: LocalizedText
+    public let practicalTip: LocalizedText
+
+    public var id: Int { positionIndex }
+
+    public init(
+        positionIndex: Int,
+        plainRoleTitle: LocalizedText,
+        directMeaning: LocalizedText,
+        practicalTip: LocalizedText
+    ) {
+        self.positionIndex = positionIndex
+        self.plainRoleTitle = plainRoleTitle
+        self.directMeaning = directMeaning
+        self.practicalTip = practicalTip
+    }
+}
+
+/// Zero-jargon, question-anchored answer report built directly around what the user asked.
+public struct QuestionReadingAnswer: Codable, Sendable, Equatable {
+    public let displayQuestion: LocalizedText
+    public let conclusionBadge: LocalizedText
+    public let tone: QuestionAnswerTone
+    public let confidencePercent: Int
+    public let directAnswer: LocalizedText
+    public let plainBreakdown: LocalizedText
+    public let actionSteps: [LocalizedText]
+    public let watchOut: LocalizedText
+    public let timingHint: LocalizedText
+    public let twoPathComparison: TwoPathComparisonSummary?
+    public let slotInsights: [CardSlotPlainInsight]
+
+    public init(
+        displayQuestion: LocalizedText,
+        conclusionBadge: LocalizedText,
+        tone: QuestionAnswerTone,
+        confidencePercent: Int,
+        directAnswer: LocalizedText,
+        plainBreakdown: LocalizedText,
+        actionSteps: [LocalizedText],
+        watchOut: LocalizedText,
+        timingHint: LocalizedText,
+        twoPathComparison: TwoPathComparisonSummary? = nil,
+        slotInsights: [CardSlotPlainInsight] = []
+    ) {
+        self.displayQuestion = displayQuestion
+        self.conclusionBadge = conclusionBadge
+        self.tone = tone
+        self.confidencePercent = confidencePercent
+        self.directAnswer = directAnswer
+        self.plainBreakdown = plainBreakdown
+        self.actionSteps = actionSteps
+        self.watchOut = watchOut
+        self.timingHint = timingHint
+        self.twoPathComparison = twoPathComparison
+        self.slotInsights = slotInsights
+    }
+}
+
 public struct SpreadSynthesis: Codable, Sendable, Equatable {
     public let dominantElement: TarotElement
     public let elementCounts: [String: Int]
@@ -430,6 +658,8 @@ public struct SpreadSynthesis: Codable, Sendable, Equatable {
     public let headline: LocalizedText
     public let narrative: LocalizedText
     public let actionGuidance: LocalizedText
+    /// Optional plain-language answer directly addressing the user's question (nil-safe for Build 7 saved records).
+    public let questionAnswer: QuestionReadingAnswer?
 
     public init(
         dominantElement: TarotElement,
@@ -441,7 +671,8 @@ public struct SpreadSynthesis: Codable, Sendable, Equatable {
         yesNoVerdict: YesNoVerdict? = nil,
         headline: LocalizedText,
         narrative: LocalizedText,
-        actionGuidance: LocalizedText
+        actionGuidance: LocalizedText,
+        questionAnswer: QuestionReadingAnswer? = nil
     ) {
         self.dominantElement = dominantElement
         self.elementCounts = elementCounts
@@ -453,6 +684,7 @@ public struct SpreadSynthesis: Codable, Sendable, Equatable {
         self.headline = headline
         self.narrative = narrative
         self.actionGuidance = actionGuidance
+        self.questionAnswer = questionAnswer
     }
 }
 

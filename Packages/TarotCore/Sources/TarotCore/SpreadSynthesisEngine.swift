@@ -7,6 +7,7 @@ public enum SpreadSynthesisEngine {
         spread: TarotSpread,
         topic: ReadingTopic,
         drawnCards: [DrawnCard],
+        question: String = "",
         catalog: [String: TarotCard] = TarotDeckCatalog.cardsById
     ) -> SpreadSynthesis {
         let resolvedPairs: [(DrawnCard, TarotCard)] = drawnCards.compactMap { drawn in
@@ -66,6 +67,17 @@ public enum SpreadSynthesisEngine {
             stringKeyedCounts[element.rawValue] = counts[element, default: 0]
         }
 
+        let questionAnswer = QuestionDivinationAdvisor.buildQuestionAnswer(
+            question: question,
+            spread: spread,
+            topic: topic,
+            drawnCards: drawnCards,
+            energyScore: energyScore,
+            dominantElement: dominant,
+            yesNoVerdict: yesNoVerdict,
+            catalog: catalog
+        )
+
         return SpreadSynthesis(
             dominantElement: dominant,
             elementCounts: stringKeyedCounts,
@@ -76,7 +88,29 @@ public enum SpreadSynthesisEngine {
             yesNoVerdict: yesNoVerdict,
             headline: headline,
             narrative: narrative,
-            actionGuidance: actionGuidance
+            actionGuidance: actionGuidance,
+            questionAnswer: questionAnswer
+        )
+    }
+
+    /// Resolves a personalized `QuestionReadingAnswer` for both new readings and legacy Build 7 persisted records.
+    public static func resolveQuestionAnswer(
+        for record: ReadingRecord,
+        catalog: [String: TarotCard] = TarotDeckCatalog.cardsById
+    ) -> QuestionReadingAnswer {
+        if let existing = record.synthesis.questionAnswer {
+            return existing
+        }
+        let spread = TarotSpreadsRegistry.spread(for: record.spreadId)
+        return QuestionDivinationAdvisor.buildQuestionAnswer(
+            question: record.question,
+            spread: spread,
+            topic: record.topic,
+            drawnCards: record.drawnCards,
+            energyScore: record.synthesis.energyScore,
+            dominantElement: record.synthesis.dominantElement,
+            yesNoVerdict: record.synthesis.yesNoVerdict,
+            catalog: catalog
         )
     }
 

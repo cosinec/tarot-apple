@@ -10,30 +10,154 @@ public enum TarotStrings {
         en: "Aether Tarot"
     )
     public static let appSubtitle = LocalizedText(
-        zhCN: "液态星光 · 直觉与原型的静谧圣殿",
-        zhTW: "液態星光 · 直覺與原型的靜謐聖殿",
-        en: "Liquid Starlight · Sanctuary of Archetypes & Intuition"
+        zhCN: "说出你关心的问题 · 凭直觉抽牌获知清晰答案",
+        zhTW: "說出你關心的問題 · 憑直覺抽牌獲知清晰答案",
+        en: "Ask What Matters · Draw Intuitively for Clear Answers"
     )
 
     public static let tabSanctuary = LocalizedText(
-        zhCN: "星殿占卜",
-        zhTW: "星殿占卜",
-        en: "Sanctuary"
+        zhCN: "问卜解惑",
+        zhTW: "問卜解惑",
+        en: "Ask Tarot"
     )
     public static let tabCompendium = LocalizedText(
-        zhCN: "全牌图鉴",
-        zhTW: "全牌圖鑑",
-        en: "Arcana"
+        zhCN: "牌义图鉴",
+        zhTW: "牌義圖鑑",
+        en: "Card Guide"
     )
     public static let tabPlayground = LocalizedText(
-        zhCN: "秘仪工坊",
-        zhTW: "秘儀工坊",
-        en: "Academy"
+        zhCN: "塔罗探索",
+        zhTW: "塔羅探索",
+        en: "Explore"
     )
     public static let tabJournal = LocalizedText(
-        zhCN: "命运手札",
-        zhTW: "命運手札",
+        zhCN: "问答手札",
+        zhTW: "問答手札",
         en: "Journal"
+    )
+
+    // MARK: - Question-First Home Divination Console
+    public static let questionConsoleTitle = LocalizedText(
+        zhCN: "此刻，你最想问什么？",
+        zhTW: "此刻，你最想問什麼？",
+        en: "What Would You Like to Ask Now?"
+    )
+    public static let questionConsoleSubtitle = LocalizedText(
+        zhCN: "无需任何塔罗基础——选一个方向或直接写下困惑，系统会自动匹配最合适的抽牌方式并给出直白解答。",
+        zhTW: "無需任何塔羅基礎——選一個方向或直接寫下困惑，系統會自動匹配最合適的抽牌方式並給出直白解答。",
+        en: "Zero Tarot experience needed—pick a topic or write your question, draw cards intuitively, and get a plain-language answer."
+    )
+    public static let stepOneTopicLabel = LocalizedText(
+        zhCN: "1 · 选择你关心的领域",
+        zhTW: "1 · 選擇你關心的領域",
+        en: "1 · Pick Your Focus Area"
+    )
+    public static let stepTwoQuestionLabel = LocalizedText(
+        zhCN: "2 · 点选常见提问，或直接输入你的问题",
+        zhTW: "2 · 點選常見提問，或直接輸入你的問題",
+        en: "2 · Tap a Common Question or Write Your Own"
+    )
+    public static let stepThreeDepthLabel = LocalizedText(
+        zhCN: "3 · 抽牌深度（已按你的问题智能推荐）",
+        zhTW: "3 · 抽牌深度（已按你的問題智能推薦）",
+        en: "3 · Reading Depth (Auto-Matched to Your Question)"
+    )
+    public static let autoRecommendedBadge = LocalizedText(
+        zhCN: "智能匹配",
+        zhTW: "智能匹配",
+        en: "Smart Match"
+    )
+    public static let clearQuestionLabel = LocalizedText(
+        zhCN: "清空重写",
+        zhTW: "清空重寫",
+        en: "Clear"
+    )
+    public static let keyboardDoneButton = LocalizedText(
+        zhCN: "完成输入",
+        zhTW: "完成輸入",
+        en: "Done"
+    )
+    public static let startQuestionDrawButton = LocalizedText(
+        zhCN: "带着这个问题去抽牌",
+        zhTW: "帶著這個問題去抽牌",
+        en: "Draw Cards for My Question"
+    )
+    public static let classicSpreadsDisclosureTitle = LocalizedText(
+        zhCN: "进阶玩法 · 自选经典塔罗牌阵",
+        zhTW: "進階玩法 · 自選經典塔羅牌陣",
+        en: "Classic Tarot Spreads (Optional)"
+    )
+    public static let topicRecommendedSpreadBadge = LocalizedText(
+        zhCN: "契合当前主题",
+        zhTW: "契合當前主題",
+        en: "Fits Topic"
+    )
+
+    // MARK: - Guided Card Table & Direct Answer Report
+    public static let guidedDrawStepBadge = LocalizedText(
+        zhCN: "直觉选牌",
+        zhTW: "直覺選牌",
+        en: "Pick Cards"
+    )
+    public static let answerRevealStepBadge = LocalizedText(
+        zhCN: "问题解答",
+        zhTW: "問題解答",
+        en: "Your Answer"
+    )
+    public static let reshuffleButton = LocalizedText(
+        zhCN: "重新洗牌",
+        zhTW: "重新洗牌",
+        en: "Reshuffle"
+    )
+    public static let currentSlotPromptPrefix = LocalizedText(
+        zhCN: "请凭第一直觉点选一张牌，用于解答：",
+        zhTW: "請憑第一直覺點選一張牌，用於解答：",
+        en: "Follow your first instinct and tap a card for:"
+    )
+    public static let yourQuestionHeader = LocalizedText(
+        zhCN: "你关心的问题",
+        zhTW: "你關心的問題",
+        en: "Your Question"
+    )
+    public static let directAnswerHeader = LocalizedText(
+        zhCN: "针对你问题的直接回答",
+        zhTW: "針對你問題的直接回答",
+        en: "Direct Answer to Your Question"
+    )
+    public static let storyBreakdownHeader = LocalizedText(
+        zhCN: "来龙去脉与关键脉络",
+        zhTW: "來龍去脈與關鍵脈絡",
+        en: "How the Cards Answer Step by Step"
+    )
+    public static let twoPathHeader = LocalizedText(
+        zhCN: "双方案得失对比",
+        zhTW: "雙方案得失對比",
+        en: "Option A vs. Option B Comparison"
+    )
+    public static let practicalStepsHeader = LocalizedText(
+        zhCN: "接下来最值得做的行动",
+        zhTW: "接下來最值得做的行動",
+        en: "Recommended Next Steps"
+    )
+    public static let watchOutHeader = LocalizedText(
+        zhCN: "避坑与节奏提醒",
+        zhTW: "避坑與節奏提醒",
+        en: "Blind Spot & Timing"
+    )
+    public static let supportingCardsHeader = LocalizedText(
+        zhCN: "你抽到的牌面详解（点击牌面可看百科）",
+        zhTW: "你抽到的牌面詳解（點擊牌面可看百科）",
+        en: "Your Drawn Cards Explained (Tap Any Card to Study)"
+    )
+    public static let advancedMechanicsToggle = LocalizedText(
+        zhCN: "展开专业塔罗元素与大阿卡纳分析",
+        zhTW: "展開專業塔羅元素與大阿爾克那分析",
+        en: "Show Traditional Tarot Elemental & Arcana Mechanics"
+    )
+    public static let askAnotherQuestionButton = LocalizedText(
+        zhCN: "完成并再问一个问题",
+        zhTW: "完成並再問一個問題",
+        en: "Ask Another Question"
     )
 
     // MARK: - Sanctuary Home

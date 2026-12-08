@@ -26,14 +26,18 @@ public struct CompendiumView: View {
                     )
                     .textFieldStyle(.plain)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
+                    .accessibilityIdentifier("tarot.compendium.searchField")
+
                     if !store.compendiumSearchQuery.isEmpty {
                         Button {
                             store.compendiumSearchQuery = ""
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(Color(rgba: palette.textMuted))
+                                .frame(width: 28, height: 28)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                        .accessibilityIdentifier("tarot.compendium.clearSearch")
                     }
                 }
                 .padding(TarotSpacing.sm)
@@ -84,20 +88,24 @@ public struct CompendiumView: View {
                                     .lineLimit(1)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                        .accessibilityIdentifier("tarot.compendium.card.\(card.id)")
                     }
                 }
             }
             .padding(.horizontal, TarotSpacing.md)
             .padding(.top, TarotSpacing.xs)
-            .padding(.bottom, 110)
+            .padding(.bottom, 118)
             .frame(maxWidth: 1120)
             .frame(maxWidth: .infinity)
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private func suitPill(suit: TarotSuit?, label: String) -> some View {
         let selected = store.compendiumSuitFilter == suit
+        let idSuffix = suit?.rawValue ?? "all"
+
         return Button {
             store.compendiumSuitFilter = suit
         } label: {
@@ -105,12 +113,14 @@ public struct CompendiumView: View {
                 .font(.system(.caption, design: .rounded).weight(.semibold))
                 .foregroundStyle(selected ? Color(rgba: palette.canvasBottom) : Color(rgba: palette.textPrimary))
                 .padding(.horizontal, 14)
-                .padding(.vertical, 7)
+                .padding(.vertical, 8)
                 .background(
                     Capsule().fill(selected ? Color(rgba: palette.accentGold) : Color.white.opacity(0.08))
                 )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LiquidGlassInteractiveButtonStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("tarot.compendium.suit.\(idSuffix)")
     }
 }
 
@@ -149,22 +159,26 @@ public struct CardDetailSheetView: View {
                         Image(systemName: "xmark.circle.fill")
                             .font(.title2)
                             .foregroundStyle(Color(rgba: palette.textSecondary))
+                            .frame(width: 38, height: 38)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                    .accessibilityIdentifier("tarot.cardDetail.close")
                 }
 
-                ProceduralTarotCardFaceView(
-                    card: card,
-                    orientation: previewOrientation,
-                    locale: locale,
-                    compact: false
-                )
-                .frame(width: 190, height: 314)
-                .onTapGesture {
+                Button {
                     withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) {
                         previewOrientation = (previewOrientation == .upright) ? .reversed : .upright
                     }
+                } label: {
+                    ProceduralTarotCardFaceView(
+                        card: card,
+                        orientation: previewOrientation,
+                        locale: locale,
+                        compact: false
+                    )
+                    .frame(width: 190, height: 314)
                 }
+                .buttonStyle(LiquidGlassInteractiveButtonStyle())
 
                 // Upright / Reversed Beautiful UI gliding segmented switcher
                 TarotGlideSegmentedControl(

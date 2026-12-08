@@ -25,40 +25,7 @@ public enum TarotSpreadsRegistry {
     }
 
     public static func suggestedPrompts(for topic: ReadingTopic, locale: TarotLocale) -> [String] {
-        let lists: LocalizedList
-        switch topic {
-        case .general:
-            lists = LocalizedList(
-                zhCN: ["宇宙今天最想提醒我的一件事是什么？", "近期我最需要顺应或放下的能量是什么？", "接下来一个月的核心突破口在哪里？"],
-                zhTW: ["宇宙今天最想提醒我的一件事是什麼？", "近期我最需要順應或放下的能量是什麼？", "接下來一個月的核心突破口在哪裡？"],
-                en: ["What core message should guide me today?", "Which energy should I embrace or release right now?", "Where lies my clearest breakthrough this month?"]
-            )
-        case .love:
-            lists = LocalizedList(
-                zhCN: ["我们这段关系接下来的真实走向如何？", "对方内心深处是如何看待我们的连接的？", "我该如何调整状态才能迎来更健康的爱？"],
-                zhTW: ["我們這段關係接下來的真實走向如何？", "對方內心深處是如何看待我們的連接的？", "我該如何調整狀態才能迎來更健康的愛？"],
-                en: ["How is our connection evolving beneath the surface?", "What does my heart truly need in love right now?", "How can we build deeper harmony together?"]
-            )
-        case .career:
-            lists = LocalizedList(
-                zhCN: ["手头这个项目我最该聚焦的关键动作是什么？", "面对新机会与留守现状，哪条路更契合长远发展？", "我该如何突破当前的职场瓶颈？"],
-                zhTW: ["手頭這個項目我最該聚焦的關鍵動作是什麼？", "面對新機會與留守現狀，哪條路更契合長遠發展？", "我該如何突破當前的職場瓶頸？"],
-                en: ["What decisive move will unlock my current project?", "Which career path aligns best with my long-term growth?", "How can I overcome my present professional plateau?"]
-            )
-        case .wealth:
-            lists = LocalizedList(
-                zhCN: ["近期财务规划最需要留意的盲区与机遇是什么？", "我该如何更稳健地提升收入与丰盛感？", "这项投入在长远来看是否值得推进？"],
-                zhTW: ["近期財務規劃最需要留意的盲區與機遇是什麼？", "我該如何更穩健地提升收入與豐盛感？", "這項投入在長遠來看是否值得推進？"],
-                en: ["What blind spot or opportunity shapes my finances now?", "How can I cultivate steadier abundance?", "Is this financial commitment aligned with long-term value?"]
-            )
-        case .growth:
-            lists = LocalizedList(
-                zhCN: ["当下困扰我的情绪背后藏着怎样的成长课题？", "我该如何重新找回身心的平静与直觉力？", "我潜意识里尚未发掘的力量是什么？"],
-                zhTW: ["當下困擾我的情緒背後藏著怎樣的成長課題？", "我該如何重新找回身心的平靜與直覺力？", "我潛意識裡尚未發掘的力量是什麼？"],
-                en: ["What soul lesson hides inside my current challenge?", "How can I restore inner stillness and intuitive clarity?", "Which dormant strength within me is ready to awaken?"]
-            )
-        }
-        return lists.resolve(locale)
+        QuestionDivinationAdvisor.presetQuestions(for: topic).map { $0.question.resolve(locale) }
     }
 
     // MARK: - 1. Daily Oracle (1 Card)

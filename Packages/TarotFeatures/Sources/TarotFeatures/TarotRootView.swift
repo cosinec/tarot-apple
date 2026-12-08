@@ -100,7 +100,7 @@ public struct TarotRootView: View {
                         systemImage: "crown.fill"
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidGlassInteractiveButtonStyle())
                 .accessibilityIdentifier("tarot.membership.entry")
             }
 
@@ -126,8 +126,8 @@ public struct TarotRootView: View {
                         .font(.system(.caption, design: .rounded).weight(.semibold))
                 }
                 .foregroundStyle(Color(rgba: palette.textPrimary))
-                .padding(.horizontal, 11)
-                .padding(.vertical, 7)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
                 .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
             }
             .accessibilityIdentifier("tarot.locale.switcher")
@@ -138,10 +138,10 @@ public struct TarotRootView: View {
                 Image(systemName: "slider.horizontal.3")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color(rgba: palette.textPrimary))
-                    .frame(width: 34, height: 34)
+                    .frame(width: 38, height: 38)
                     .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(LiquidGlassInteractiveButtonStyle())
             .accessibilityIdentifier("tarot.settings.button")
         }
     }
@@ -205,7 +205,7 @@ public struct FloatingGlassTabBar: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidGlassInteractiveButtonStyle(pressedScale: 0.96))
                 .accessibilityIdentifier(tab.accessibilityId)
             }
         }

@@ -233,9 +233,29 @@ public struct LiquidGlassPrimaryButtonStyle: ButtonStyle {
                         )
                 }
             }
+            .contentShape(Capsule(style: .continuous))
             .scaleEffect(configuration.isPressed ? 0.965 : 1.0)
             .opacity(configuration.isPressed ? 0.92 : 1.0)
             .animation(.spring(response: 0.24, dampingFraction: 0.78), value: configuration.isPressed)
+    }
+}
+
+/// Full-bounds tactile button style for Liquid Glass cards, topic chips, preset rows, and icon pills.
+/// Enforces `.contentShape(Rectangle())` so taps on padding, `Spacer()` regions, and translucent materials
+/// always register reliably on iOS and iPadOS while providing subtle spring press feedback.
+public struct LiquidGlassInteractiveButtonStyle: ButtonStyle {
+    private let pressedScale: CGFloat
+
+    public init(pressedScale: CGFloat = 0.975) {
+        self.pressedScale = pressedScale
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(Rectangle())
+            .scaleEffect(configuration.isPressed ? pressedScale : 1.0)
+            .opacity(configuration.isPressed ? 0.88 : 1.0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.80), value: configuration.isPressed)
     }
 }
 

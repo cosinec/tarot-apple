@@ -4,7 +4,7 @@ import TarotDesignSystem
 import TarotDesignTokens
 import TarotKit
 
-/// High-replayability Academy Playground: Birth/Soul/Yearly Major Arcana Calculator + Intuition Resonance Quiz.
+/// High-replayability Tarot Exploration Playground: Birth/Soul/Yearly Major Arcana Calculator + Intuition Resonance Quiz.
 public struct AcademyPlaygroundView: View {
     @Bindable var store: TarotAppStore
     @State private var birthDate: Date = {
@@ -28,7 +28,7 @@ public struct AcademyPlaygroundView: View {
             }
             .padding(.horizontal, TarotSpacing.md)
             .padding(.top, TarotSpacing.xs)
-            .padding(.bottom, 110)
+            .padding(.bottom, 118)
             .frame(maxWidth: 1020)
             .frame(maxWidth: .infinity)
         }
@@ -137,7 +137,7 @@ public struct AcademyPlaygroundView: View {
             .frame(maxWidth: .infinity)
             .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LiquidGlassInteractiveButtonStyle())
     }
 
     // MARK: - Intuition Resonance Quiz
@@ -189,6 +189,7 @@ public struct AcademyPlaygroundView: View {
                         Text(quiz.explanation.resolve(store.locale))
                             .font(.system(.caption, design: .rounded))
                             .foregroundStyle(Color(rgba: palette.textPrimary))
+                            .accessibilityIdentifier("tarot.quiz.explanation")
 
                         HStack {
                             Spacer()
@@ -198,6 +199,7 @@ public struct AcademyPlaygroundView: View {
                                 Label(TarotStrings.nextQuestionButton.resolve(store.locale), systemImage: "arrow.right")
                             }
                             .buttonStyle(LiquidGlassPrimaryButtonStyle(isProminent: true))
+                            .accessibilityIdentifier("tarot.quiz.next")
                         }
                     }
                     .padding(.top, 4)
@@ -260,7 +262,8 @@ public struct AcademyPlaygroundView: View {
                     )
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LiquidGlassInteractiveButtonStyle())
         .disabled(answered)
+        .accessibilityIdentifier("tarot.quiz.option.\(index)")
     }
 }

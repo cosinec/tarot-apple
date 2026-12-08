@@ -4,10 +4,10 @@ import TarotDesignSystem
 import TarotDesignTokens
 import TarotKit
 
-/// Sanctuary landing dashboard featuring the Daily Oracle hero, Lunar guidance, and all 7 mainstream spreads.
+/// Question-first divination home console designed for zero-experience users, with Daily Oracle and optional Classic Spreads below.
 public struct SanctuaryHomeView: View {
     @Bindable var store: TarotAppStore
-    @State private var quickTopic: ReadingTopic = .general
+    @FocusState private var isQuestionFieldFocused: Bool
     @Environment(\.tarotPalette) private var palette
 
     public init(store: TarotAppStore) {
@@ -17,62 +17,463 @@ public struct SanctuaryHomeView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: TarotSpacing.lg) {
-                dailyOracleHeroCard
+                questionDivinationHeroConsole
+
+                dailyOracleCompactCard
 
                 statsAndMoonBanner
 
-                topicSelectorStrip
-
-                VStack(alignment: .leading, spacing: TarotSpacing.sm) {
-                    Text(TarotStrings.spreadsSectionTitle.resolve(store.locale))
-                        .font(.system(.headline, design: .serif).weight(.bold))
-                        .foregroundStyle(Color(rgba: palette.textPrimary))
-
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 270), spacing: TarotSpacing.md)],
-                        spacing: TarotSpacing.md
-                    ) {
-                        ForEach(store.spreads) { spread in
-                            SpreadGlassCard(
-                                spread: spread,
-                                locale: store.locale
-                            ) {
-                                store.startRitual(spread: spread, topic: quickTopic)
-                            }
-                        }
-                    }
-                }
+                optionalClassicSpreadsSection
             }
             .padding(.horizontal, TarotSpacing.md)
             .padding(.top, TarotSpacing.xs)
-            .padding(.bottom, 110)
+            .padding(.bottom, 118)
             .frame(maxWidth: 1120)
             .frame(maxWidth: .infinity)
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
-    private var dailyOracleHeroCard: some View {
-        let todayRecord = store.todayDailyReading
-        let todayCard: TarotCard? = todayRecord?.drawnCards.first.flatMap { TarotDeckCatalog.card(id: $0.cardId) }
-        let todayOrientation = todayRecord?.drawnCards.first?.orientation ?? .upright
+    // MARK: - 1. Primary Hero: Question-First Divination Console
 
-        return HStack(spacing: TarotSpacing.md) {
-            VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+    private var questionDivinationHeroConsole: some View {
+        let plan = store.homeSmartPlan
+        let topic = store.homeSelectedTopic
+
+        return VStack(alignment: .leading, spacing: TarotSpacing.md) {
+            // Console Header
+            VStack(alignment: .leading, spacing: 6) {
                 TarotStatusPill(
-                    todayCard != nil
-                        ? TarotStrings.dailyDrawnBadge.resolve(store.locale)
-                        : TarotStrings.appSubtitle.resolve(store.locale),
-                    tone: todayCard != nil ? .positive : .gold,
+                    TarotStrings.appSubtitle.resolve(store.locale),
+                    tone: .gold,
                     showDot: true
                 )
 
-                if let todayCard, let todayRecord {
+                Text(TarotStrings.questionConsoleTitle.resolve(store.locale))
+                    .font(.system(.title2, design: .serif).weight(.bold))
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+
+                Text(TarotStrings.questionConsoleSubtitle.resolve(store.locale))
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(Color(rgba: palette.textSecondary))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Divider().overlay(Color(rgba: palette.hairlineRing))
+
+            // Step 1: 3x2 Always-Visible Topic Grid + Live Topic Subtitle Banner
+            VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+                Text(TarotStrings.stepOneTopicLabel.resolve(store.locale))
+                    .font(.system(.caption, design: .rounded).weight(.bold))
+                    .foregroundStyle(Color(rgba: palette.accentGold))
+
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible(), spacing: 8),
+                        GridItem(.flexible(), spacing: 8),
+                        GridItem(.flexible(), spacing: 8),
+                    ],
+                    spacing: 8
+                ) {
+                    ForEach(ReadingTopic.allCases) { item in
+                        topicTileButton(for: item)
+                    }
+                }
+
+                // Live visual confirmation banner reflecting the selected topic's scope
+                HStack(spacing: 8) {
+                    Image(systemName: topic.systemImage)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Color(rgba: palette.accentGold))
+                    Text(topic.beginnerSubtitle.resolve(store.locale))
+                        .font(.system(.caption, design: .rounded).weight(.medium))
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(
+                    RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                        .fill(Color(rgba: palette.accentGold).opacity(0.11))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                                .strokeBorder(Color(rgba: palette.accentGold).opacity(0.30), lineWidth: 0.9)
+                        )
+                )
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(topic.beginnerSubtitle.resolve(store.locale))
+                .accessibilityIdentifier("tarot.home.topicSubtitle")
+            }
+
+            // Step 2: 4 Everyday Preset Questions + Custom Question Input
+            VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+                HStack {
+                    Text(TarotStrings.stepTwoQuestionLabel.resolve(store.locale))
+                        .font(.system(.caption, design: .rounded).weight(.bold))
+                        .foregroundStyle(Color(rgba: palette.accentGold))
+
+                    Spacer()
+
+                    if !store.homeQuestionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Button {
+                            store.homeQuestionText = ""
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "xmark.circle.fill")
+                                Text(TarotStrings.clearQuestionLabel.resolve(store.locale))
+                            }
+                            .font(.system(.caption2, design: .rounded).weight(.semibold))
+                            .foregroundStyle(Color(rgba: palette.textSecondary))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                        }
+                        .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                        .accessibilityIdentifier("tarot.home.clearQuestion")
+                    }
+                }
+
+                // Custom Question Input Box
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField(
+                        topic.questionInputPlaceholder.resolve(store.locale),
+                        text: $store.homeQuestionText,
+                        axis: .vertical
+                    )
+                    .lineLimit(2...4)
+                    .focused($isQuestionFieldFocused)
+                    .textFieldStyle(.plain)
+                    .font(.system(.subheadline, design: .rounded))
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                    .accessibilityIdentifier("tarot.home.questionField")
+
+                    if isQuestionFieldFocused {
+                        HStack {
+                            Spacer()
+                            Button {
+                                isQuestionFieldFocused = false
+                            } label: {
+                                Label(
+                                    TarotStrings.keyboardDoneButton.resolve(store.locale),
+                                    systemImage: "keyboard.chevron.compact.down"
+                                )
+                                .font(.system(.caption, design: .rounded).weight(.semibold))
+                                .foregroundStyle(Color(rgba: palette.accentGold))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(
+                                    Capsule(style: .continuous)
+                                        .fill(Color(rgba: palette.accentGold).opacity(0.14))
+                                )
+                            }
+                            .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                            .accessibilityIdentifier("tarot.home.dismissKeyboard")
+                        }
+                    }
+                }
+                .padding(TarotSpacing.md)
+                .background(
+                    RoundedRectangle(cornerRadius: TarotRadius.md, style: .continuous)
+                        .fill(Color(rgba: palette.insetFieldFill))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: TarotRadius.md, style: .continuous)
+                                .strokeBorder(
+                                    isQuestionFieldFocused
+                                        ? Color(rgba: palette.accentGold).opacity(0.65)
+                                        : Color(rgba: palette.hairlineRing),
+                                    lineWidth: isQuestionFieldFocused ? 1.4 : 1.0
+                                )
+                        )
+                )
+
+                // 4 Tappable Relatable Question Templates for Selected Topic
+                VStack(spacing: 8) {
+                    ForEach(store.homePresetQuestions) { preset in
+                        presetQuestionRow(preset)
+                    }
+                }
+            }
+
+            // Step 3: Zero-Jargon Reading Depth Selector + Smart Recommendation Reason
+            VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+                Text(TarotStrings.stepThreeDepthLabel.resolve(store.locale))
+                    .font(.system(.caption, design: .rounded).weight(.bold))
+                    .foregroundStyle(Color(rgba: palette.accentGold))
+
+                HStack(spacing: 8) {
+                    ForEach(ReadingDepthMode.allCases) { depth in
+                        depthChipButton(depth: depth, plan: plan)
+                    }
+                }
+
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "wand.and.stars")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color(rgba: palette.accentSecondary))
+                        .padding(.top, 2)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(plan.plainModeTitle.resolve(store.locale))
+                                .font(.system(.caption, design: .rounded).weight(.bold))
+                                .foregroundStyle(Color(rgba: palette.textPrimary))
+
+                            if store.homePreferredDepth == nil {
+                                Text(TarotStrings.autoRecommendedBadge.resolve(store.locale))
+                                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                                    .foregroundStyle(Color(rgba: palette.canvasBottom))
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(
+                                        Capsule(style: .continuous)
+                                            .fill(Color(rgba: palette.accentGold))
+                                    )
+                            }
+                        }
+
+                        Text(plan.matchReason.resolve(store.locale))
+                            .font(.system(.caption2, design: .rounded))
+                            .foregroundStyle(Color(rgba: palette.textSecondary))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(
+                    RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                        .fill(Color.white.opacity(0.04))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                                .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 0.9)
+                        )
+                )
+                .accessibilityIdentifier("tarot.home.matchReason")
+            }
+
+            // Primary Full-Width CTA: Start Guided Card Draw
+            Button {
+                isQuestionFieldFocused = false
+                store.startQuestionReading()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                    Text(TarotStrings.startQuestionDrawButton.resolve(store.locale))
+                    Image(systemName: "arrow.right")
+                        .font(.caption.weight(.bold))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 3)
+            }
+            .buttonStyle(LiquidGlassPrimaryButtonStyle(isProminent: true))
+            .accessibilityIdentifier("tarot.home.startQuestionDraw")
+        }
+        .padding(TarotSpacing.lg)
+        .tarotGlassSurface(.hero, cornerRadius: TarotRadius.lg)
+        .animation(.spring(response: 0.28, dampingFraction: 0.84), value: store.homeSelectedTopic)
+    }
+
+    private func topicTileButton(for topic: ReadingTopic) -> some View {
+        let isSelected = (store.homeSelectedTopic == topic)
+
+        return Button {
+            isQuestionFieldFocused = false
+            store.selectHomeTopic(topic)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: topic.systemImage)
+                    .font(.system(size: 12.5, weight: .semibold))
+                Text(topic.localizedName.resolve(store.locale))
+                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+            }
+            .foregroundStyle(
+                isSelected
+                    ? Color(rgba: palette.canvasBottom)
+                    : Color(rgba: palette.textPrimary)
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 11)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(rgba: palette.accentGold),
+                                    Color(rgba: palette.accentGold).opacity(0.86),
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.45), lineWidth: 1)
+                        )
+                        .shadow(color: Color(rgba: palette.accentGold).opacity(0.28), radius: 8, x: 0, y: 3)
+                } else {
+                    RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                        .fill(Color.white.opacity(0.06))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                                .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
+                        )
+                }
+            }
+        }
+        .buttonStyle(LiquidGlassInteractiveButtonStyle())
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("tarot.home.topic.\(topic.rawValue)")
+    }
+
+    private func presetQuestionRow(_ preset: PresetQuestionTemplate) -> some View {
+        let resolvedText = preset.question.resolve(store.locale)
+        let isChosen = store.homeQuestionText.trimmingCharacters(in: .whitespacesAndNewlines) == resolvedText
+
+        return Button {
+            isQuestionFieldFocused = false
+            store.selectHomePresetQuestion(preset)
+        } label: {
+            HStack(spacing: 10) {
+                Text(preset.tag.resolve(store.locale))
+                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .foregroundStyle(
+                        isChosen
+                            ? Color(rgba: palette.canvasBottom)
+                            : Color(rgba: palette.accentGold)
+                    )
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(
+                                isChosen
+                                    ? Color(rgba: palette.accentGold)
+                                    : Color(rgba: palette.accentGold).opacity(0.14)
+                            )
+                    )
+
+                Text(resolvedText)
+                    .font(.system(.caption, design: .rounded).weight(isChosen ? .semibold : .regular))
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 4)
+
+                Image(systemName: isChosen ? "checkmark.circle.fill" : "plus.circle")
+                    .font(.subheadline)
+                    .foregroundStyle(
+                        isChosen
+                            ? Color(rgba: palette.accentGold)
+                            : Color(rgba: palette.textMuted)
+                    )
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                    .fill(isChosen ? Color(rgba: palette.accentGold).opacity(0.14) : Color.white.opacity(0.04))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                            .strokeBorder(
+                                isChosen
+                                    ? Color(rgba: palette.accentGold).opacity(0.65)
+                                    : Color(rgba: palette.hairlineRing),
+                                lineWidth: isChosen ? 1.3 : 0.9
+                            )
+                    )
+            )
+        }
+        .buttonStyle(LiquidGlassInteractiveButtonStyle())
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+        .accessibilityIdentifier("tarot.home.preset.\(preset.id)")
+    }
+
+    private func depthChipButton(depth: ReadingDepthMode, plan: SmartReadingPlan) -> some View {
+        let isActive = (plan.effectiveDepth == depth)
+        let isAutoRecommended = (plan.recommendedDepth == depth)
+
+        return Button {
+            isQuestionFieldFocused = false
+            if store.homePreferredDepth == depth {
+                store.selectHomeDepth(nil)
+            } else {
+                store.selectHomeDepth(depth)
+            }
+        } label: {
+            VStack(spacing: 3) {
+                HStack(spacing: 4) {
+                    if isAutoRecommended {
+                        Image(systemName: "sparkle")
+                            .font(.system(size: 9.5, weight: .bold))
+                    }
+                    Text(depth.cardCountLabel.resolve(store.locale))
+                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                }
+            }
+            .foregroundStyle(
+                isActive
+                    ? Color(rgba: palette.canvasBottom)
+                    : Color(rgba: palette.textPrimary)
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 10)
+            .background {
+                if isActive {
+                    RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                        .fill(Color(rgba: palette.accentGold))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.40), lineWidth: 1)
+                        )
+                } else {
+                    RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                        .fill(Color.white.opacity(0.05))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                                .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
+                        )
+                }
+            }
+        }
+        .buttonStyle(LiquidGlassInteractiveButtonStyle())
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+        .accessibilityIdentifier("tarot.home.depth.\(depth.rawValue)")
+    }
+
+    // MARK: - 2. Compact Daily Oracle Card
+
+    private var dailyOracleCompactCard: some View {
+        let todayRecord = store.todayDailyReading
+        let todayCard: TarotCard? = todayRecord?.drawnCards.first.flatMap { TarotDeckCatalog.card(id: $0.cardId) }
+        let todayOrientation = todayRecord?.drawnCards.first?.orientation ?? .upright
+        let resolvedAnswer = todayRecord.map { SpreadSynthesisEngine.resolveQuestionAnswer(for: $0) }
+
+        return HStack(spacing: TarotSpacing.md) {
+            VStack(alignment: .leading, spacing: TarotSpacing.xs) {
+                TarotStatusPill(
+                    todayCard != nil
+                        ? TarotStrings.dailyDrawnBadge.resolve(store.locale)
+                        : TarotSpreadsRegistry.dailySpread.name.resolve(store.locale),
+                    tone: todayCard != nil ? .positive : .accent,
+                    showDot: true
+                )
+
+                if let todayCard, let resolvedAnswer {
                     Text("\(todayCard.name.resolve(store.locale)) · \(todayOrientation.localizedName.resolve(store.locale))")
-                        .font(.system(.title2, design: .serif).weight(.bold))
+                        .font(.system(.headline, design: .serif).weight(.bold))
                         .foregroundStyle(Color(rgba: palette.textPrimary))
 
-                    Text(todayRecord.synthesis.actionGuidance.resolve(store.locale))
-                        .font(.system(.subheadline, design: .rounded))
+                    Text(resolvedAnswer.directAnswer.resolve(store.locale))
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(Color(rgba: palette.textSecondary))
                         .lineLimit(3)
 
@@ -83,56 +484,64 @@ public struct SanctuaryHomeView: View {
                             todayCard.affirmation.resolve(store.locale),
                             systemImage: "sparkle.magnifyingglass"
                         )
+                        .lineLimit(1)
                     }
                     .buttonStyle(LiquidGlassPrimaryButtonStyle(isProminent: false))
                 } else {
-                    Text(TarotSpreadsRegistry.dailySpread.name.resolve(store.locale))
-                        .font(.system(.title2, design: .serif).weight(.bold))
+                    Text(TarotSpreadsRegistry.dailySpread.tagline.resolve(store.locale))
+                        .font(.system(.subheadline, design: .serif).weight(.bold))
                         .foregroundStyle(Color(rgba: palette.textPrimary))
 
                     Text(TarotSpreadsRegistry.dailySpread.description.resolve(store.locale))
-                        .font(.system(.subheadline, design: .rounded))
+                        .font(.system(.caption, design: .rounded))
                         .foregroundStyle(Color(rgba: palette.textSecondary))
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(2)
 
                     Button {
+                        isQuestionFieldFocused = false
                         store.startDailyQuickDraw()
                     } label: {
                         Label(
                             TarotStrings.dailyDrawTitle.resolve(store.locale),
-                            systemImage: "wand.and.stars"
+                            systemImage: "sun.max.fill"
                         )
                     }
-                    .buttonStyle(LiquidGlassPrimaryButtonStyle(isProminent: true))
+                    .buttonStyle(LiquidGlassPrimaryButtonStyle(isProminent: false))
                     .accessibilityIdentifier("tarot.daily.quickdraw")
                 }
             }
 
             Spacer(minLength: 8)
 
-            Group {
+            Button {
+                isQuestionFieldFocused = false
                 if let todayCard {
-                    ProceduralTarotCardFaceView(
-                        card: todayCard,
-                        orientation: todayOrientation,
-                        locale: store.locale,
-                        compact: true
-                    )
-                    .onTapGesture {
-                        store.inspectedCard = todayCard
-                    }
+                    store.inspectedCard = todayCard
                 } else {
-                    TarotCardBackView(compact: true, isHighlighted: true)
-                        .onTapGesture {
-                            store.startDailyQuickDraw()
-                        }
+                    store.startDailyQuickDraw()
                 }
+            } label: {
+                Group {
+                    if let todayCard {
+                        ProceduralTarotCardFaceView(
+                            card: todayCard,
+                            orientation: todayOrientation,
+                            locale: store.locale,
+                            compact: true
+                        )
+                    } else {
+                        TarotCardBackView(compact: true, isHighlighted: true)
+                    }
+                }
+                .frame(width: 78, height: 128)
             }
-            .frame(width: 96, height: 158)
+            .buttonStyle(LiquidGlassInteractiveButtonStyle())
         }
-        .padding(TarotSpacing.lg)
-        .tarotGlassSurface(.hero, cornerRadius: TarotRadius.lg)
+        .padding(TarotSpacing.md)
+        .tarotGlassSurface(.card, cornerRadius: TarotRadius.lg)
     }
+
+    // MARK: - 3. Mindful Streak & Lunar Banner
 
     private var statsAndMoonBanner: some View {
         let moon = store.currentMoonPhase
@@ -200,38 +609,41 @@ public struct SanctuaryHomeView: View {
         }
     }
 
-    private var topicSelectorStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(ReadingTopic.allCases) { topic in
-                    let selected = (topic == quickTopic)
-                    Button {
-                        quickTopic = topic
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: topic.systemImage)
-                                .font(.caption)
-                            Text(topic.localizedName.resolve(store.locale))
-                                .font(.system(.caption, design: .rounded).weight(.semibold))
-                        }
-                        .foregroundStyle(
-                            selected
-                                ? Color(rgba: palette.canvasBottom)
-                                : Color(rgba: palette.textPrimary)
+    // MARK: - 4. Optional Classic Tarot Spreads (Ordered by Selected Topic)
+
+    private var optionalClassicSpreadsSection: some View {
+        let ordered = store.homeOrderedSpreads
+        let topRecommendedId = ordered.first?.id
+
+        return VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+            HStack {
+                Text(TarotStrings.classicSpreadsDisclosureTitle.resolve(store.locale))
+                    .font(.system(.headline, design: .serif).weight(.bold))
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                Spacer()
+                TarotGlassBadge(
+                    text: store.homeSelectedTopic.localizedName.resolve(store.locale),
+                    systemImage: store.homeSelectedTopic.systemImage
+                )
+            }
+
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 270), spacing: TarotSpacing.md)],
+                spacing: TarotSpacing.md
+            ) {
+                ForEach(ordered) { spread in
+                    SpreadGlassCard(
+                        spread: spread,
+                        isTopTopicMatch: spread.id == topRecommendedId,
+                        locale: store.locale
+                    ) {
+                        isQuestionFieldFocused = false
+                        store.startRitual(
+                            spread: spread,
+                            topic: store.homeSelectedTopic,
+                            prefilledQuestion: store.homeQuestionText.trimmingCharacters(in: .whitespacesAndNewlines)
                         )
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background {
-                            if selected {
-                                Capsule(style: .continuous)
-                                    .fill(Color(rgba: palette.accentGold))
-                            } else {
-                                Capsule(style: .continuous)
-                                    .fill(.ultraThinMaterial)
-                            }
-                        }
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -240,6 +652,7 @@ public struct SanctuaryHomeView: View {
 
 private struct SpreadGlassCard: View {
     let spread: TarotSpread
+    let isTopTopicMatch: Bool
     let locale: TarotLocale
     let action: () -> Void
 
@@ -257,6 +670,14 @@ private struct SpreadGlassCard: View {
                             Circle()
                                 .fill(Color(rgba: palette.accentGold).opacity(0.14))
                         )
+
+                    if isTopTopicMatch {
+                        TarotStatusPill(
+                            TarotStrings.topicRecommendedSpreadBadge.resolve(locale),
+                            tone: .gold,
+                            showDot: true
+                        )
+                    }
 
                     Spacer()
 
@@ -299,7 +720,7 @@ private struct SpreadGlassCard: View {
             .frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
             .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LiquidGlassInteractiveButtonStyle())
         .accessibilityIdentifier("tarot.spread.\(spread.id.rawValue)")
     }
 }

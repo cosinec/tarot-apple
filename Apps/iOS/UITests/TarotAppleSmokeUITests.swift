@@ -6,23 +6,212 @@ final class TarotAppleSmokeUITests: XCTestCase {
     }
 
     @MainActor
-    func testLaunchSwitchTabsAndVerifyDormantAIIsInvisible() throws {
+    private func scrollToElementIfNeeded(
+        _ element: XCUIElement,
+        in app: XCUIApplication,
+        maxSwipes: Int = 6
+    ) {
+        var swipes = 0
+        while (!element.exists || !element.isHittable) && swipes < maxSwipes {
+            app.swipeUp()
+            swipes += 1
+        }
+    }
+
+    @MainActor
+    private func attachScreenshot(named name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    func testQuestionFirstDivinationTopicChipsGuidedCardDrawAndDirectAnswerEndToEnd() throws {
         let app = XCUIApplication()
         app.launchArguments.append("--ui-testing")
         app.launch()
 
-        let rootTabBar = app.otherElements["tarot.floating.tabbar"]
+        let rootTabBar = app.descendants(matching: .any)["tarot.floating.tabbar"].firstMatch
         XCTAssertTrue(rootTabBar.waitForExistence(timeout: 15), "Floating Liquid Glass tab bar must appear on launch")
 
-        // Ensure dormant AI & Membership entries are strictly invisible in user-facing UI
+        // 1. Dormant AI & Membership entries must remain strictly invisible
         XCTAssertFalse(app.buttons["tarot.ai.chat.entry"].exists, "Dormant AI entry must never be visible when disabled")
         XCTAssertFalse(app.buttons["tarot.membership.entry"].exists, "Dormant Membership UI must never be visible when disabled")
 
-        // Navigate across all 4 core tabs smoothly
-        for tabId in ["tarot.tab.compendium", "tarot.tab.playground", "tarot.tab.journal", "tarot.tab.sanctuary"] {
-            let tabButton = app.buttons[tabId]
-            XCTAssertTrue(tabButton.waitForExistence(timeout: 8), "Expected tab button \(tabId)")
-            tabButton.tap()
+        attachScreenshot(named: "01-Home-QuestionConsole-General")
+
+        // 2. Verify Home Topic Chips produce immediate visible UI updates across all 6 life topics
+        let generalPreset = app.buttons["tarot.home.preset.general_0"]
+        XCTAssertTrue(generalPreset.waitForExistence(timeout: 8), "Default General preset question must appear on launch")
+        let initialSubtitle = app.descendants(matching: .any)["tarot.home.topicSubtitle"].firstMatch.label
+
+        let topicChecks: [(topicId: String, expectedPresetId: String)] = [
+            ("love", "tarot.home.preset.love_0"),
+            ("career", "tarot.home.preset.career_0"),
+            ("wealth", "tarot.home.preset.wealth_0"),
+            ("growth", "tarot.home.preset.growth_0"),
+            ("decision", "tarot.home.preset.decision_0"),
+        ]
+
+        for check in topicChecks {
+            let topicBtn = app.buttons["tarot.home.topic.\(check.topicId)"]
+            XCTAssertTrue(topicBtn.waitForExistence(timeout: 5), "Missing topic button \(check.topicId)")
+            topicBtn.tap()
+
+            let expectedPreset = app.buttons[check.expectedPresetId]
+            XCTAssertTrue(
+                expectedPreset.waitForExistence(timeout: 5),
+                "Tapping topic \(check.topicId) must immediately update preset questions to \(check.expectedPresetId)"
+            )
         }
+
+        XCTAssertFalse(generalPreset.exists, "General preset must disappear after switching to Crossroads topic")
+        let updatedSubtitle = app.descendants(matching: .any)["tarot.home.topicSubtitle"].firstMatch.label
+        XCTAssertNotEqual(initialSubtitle, updatedSubtitle, "Topic subtitle banner must visibly update when topic changes")
+
+        attachScreenshot(named: "02-Home-TopicSwitched-Crossroads")
+
+        // 3. Test Preset Question Selection, Clear Button, and Reading Depth Chips
+        let decisionPreset0 = app.buttons["tarot.home.preset.decision_0"]
+        scrollToElementIfNeeded(decisionPreset0, in: app, maxSwipes: 2)
+        decisionPreset0.tap()
+
+        let clearQuestionBtn = app.buttons["tarot.home.clearQuestion"]
+        XCTAssertTrue(clearQuestionBtn.waitForExistence(timeout: 5), "Clear button must appear once a preset question is selected")
+        clearQuestionBtn.tap()
+        XCTAssertFalse(clearQuestionBtn.exists, "Clear button must clear the question and hide itself")
+
+        let decisionPreset1 = app.buttons["tarot.home.preset.decision_1"]
+        scrollToElementIfNeeded(decisionPreset1, in: app, maxSwipes: 2)
+        decisionPreset1.tap()
+        XCTAssertTrue(clearQuestionBtn.waitForExistence(timeout: 5), "Second preset selection must populate question box")
+
+        let quickOneChip = app.buttons["tarot.home.depth.quick-one"]
+        scrollToElementIfNeeded(quickOneChip, in: app, maxSwipes: 3)
+        quickOneChip.tap()
+
+        let deepFiveChip = app.buttons["tarot.home.depth.deep-five"]
+        deepFiveChip.tap()
+
+        // 4. Launch Guided Card Selection Table directly from Question Console
+        let startDrawBtn = app.buttons["tarot.home.startQuestionDraw"]
+        scrollToElementIfNeeded(startDrawBtn, in: app, maxSwipes: 3)
+        startDrawBtn.tap()
+
+        let questionBanner = app.descendants(matching: .any)["tarot.ritual.questionBanner"].firstMatch
+        XCTAssertTrue(questionBanner.waitForExistence(timeout: 8), "Guided Card Table must anchor the user's question at the top")
+
+        let reshuffleBtn = app.buttons["tarot.ritual.reshuffle"]
+        XCTAssertTrue(reshuffleBtn.waitForExistence(timeout: 5), "Inline Reshuffle button must be visible")
+        reshuffleBtn.tap()
+
+        attachScreenshot(named: "03-Guided-78Card-SelectionTable")
+
+        // Pick 2 cards manually from distinct rows of the 3-row table, then quick-draw remaining cards
+        let fanCard0 = app.buttons["tarot.fan.card.0"]
+        let fanCard27 = app.buttons["tarot.fan.card.27"]
+        XCTAssertTrue(fanCard0.waitForExistence(timeout: 5))
+        XCTAssertTrue(fanCard27.waitForExistence(timeout: 5))
+        fanCard0.tap()
+        fanCard27.tap()
+
+        let quickDrawBtn = app.buttons["tarot.ritual.quickDraw"]
+        scrollToElementIfNeeded(quickDrawBtn, in: app, maxSwipes: 2)
+        quickDrawBtn.tap()
+
+        // 5. Flip cards and verify the Question-Anchored Direct Answer Report
+        let firstRevealSlot = app.buttons["tarot.reveal.slot.0"]
+        XCTAssertTrue(firstRevealSlot.waitForExistence(timeout: 8), "Drawn card slot 0 must appear as an accessible button")
+        firstRevealSlot.tap()
+
+        let revealAllBtn = app.buttons["tarot.ritual.revealAll"]
+        if revealAllBtn.waitForExistence(timeout: 4) {
+            revealAllBtn.tap()
+        }
+
+        let answerHero = app.descendants(matching: .any)["tarot.answer.hero"].firstMatch
+        XCTAssertTrue(answerHero.waitForExistence(timeout: 8), "Direct Question-Answer Hero report must appear once cards are revealed")
+
+        let twoPathsCard = app.descendants(matching: .any)["tarot.answer.twoPaths"].firstMatch
+        XCTAssertTrue(twoPathsCard.waitForExistence(timeout: 5), "Two-Path Option A vs Option B comparison must render for 5-card Crossroads reading")
+
+        attachScreenshot(named: "04-Direct-QuestionAnswer-Report")
+
+        XCTAssertFalse(app.buttons["tarot.ai.chat.entry"].exists, "Dormant AI entry must remain invisible on answer report")
+
+        let breakdownCard = app.descendants(matching: .any)["tarot.answer.breakdown"].firstMatch
+        XCTAssertTrue(breakdownCard.waitForExistence(timeout: 5), "Plain-language story breakdown card must exist")
+
+        let actionsCard = app.descendants(matching: .any)["tarot.answer.actions"].firstMatch
+        XCTAssertTrue(actionsCard.waitForExistence(timeout: 5), "Recommended practical steps card must exist")
+
+        let askAnotherBtn = app.buttons["tarot.ritual.askAnother"]
+        scrollToElementIfNeeded(askAnotherBtn, in: app, maxSwipes: 14)
+        XCTAssertTrue(askAnotherBtn.waitForExistence(timeout: 5), "Ask Another Question CTA must exist at bottom of report")
+        askAnotherBtn.tap()
+
+        // 6. Verify reading was persisted into the Question-First Reading Journal
+        let journalTab = app.buttons["tarot.tab.journal"]
+        XCTAssertTrue(journalTab.waitForExistence(timeout: 8))
+        journalTab.tap()
+
+        XCTAssertFalse(
+            app.descendants(matching: .any)["tarot.journal.empty"].firstMatch.exists,
+            "Journal must display the newly completed question-answer reading instead of empty state"
+        )
+        attachScreenshot(named: "05-QuestionFirst-Journal")
+    }
+
+    @MainActor
+    func testCompendiumFiltersPlaygroundQuizAndSettingsInteractions() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append("--ui-testing")
+        app.launch()
+
+        let rootTabBar = app.descendants(matching: .any)["tarot.floating.tabbar"].firstMatch
+        XCTAssertTrue(rootTabBar.waitForExistence(timeout: 15))
+
+        // 1. Compendium suit filters & card detail modal
+        app.buttons["tarot.tab.compendium"].tap()
+        let cupsFilter = app.buttons["tarot.compendium.suit.cups"]
+        XCTAssertTrue(cupsFilter.waitForExistence(timeout: 6))
+        cupsFilter.tap()
+
+        let aceOfCups = app.buttons["tarot.compendium.card.cups-01"]
+        XCTAssertTrue(aceOfCups.waitForExistence(timeout: 6), "Filtering by Cups must display Ace of Cups")
+        aceOfCups.tap()
+
+        let closeCardDetail = app.buttons["tarot.cardDetail.close"]
+        XCTAssertTrue(closeCardDetail.waitForExistence(timeout: 6), "Tapping a compendium card must open CardDetailSheetView")
+        closeCardDetail.tap()
+
+        // 2. Playground Intuition Quiz interactive answer & next question
+        app.buttons["tarot.tab.playground"].tap()
+        let quizOption0 = app.buttons["tarot.quiz.option.0"]
+        scrollToElementIfNeeded(quizOption0, in: app, maxSwipes: 4)
+        XCTAssertTrue(quizOption0.waitForExistence(timeout: 6))
+        quizOption0.tap()
+
+        let nextQuizBtn = app.buttons["tarot.quiz.next"]
+        scrollToElementIfNeeded(nextQuizBtn, in: app, maxSwipes: 3)
+        XCTAssertTrue(nextQuizBtn.waitForExistence(timeout: 6), "Answering quiz option must reveal explanation and Next Trial button")
+        nextQuizBtn.tap()
+
+        // 3. Settings sheet & Liquid Glass palette switch
+        let settingsBtn = app.buttons["tarot.settings.button"]
+        XCTAssertTrue(settingsBtn.waitForExistence(timeout: 6))
+        settingsBtn.tap()
+
+        let amethystThemeBtn = app.buttons["tarot.settings.theme.nebulaAmethyst"]
+        XCTAssertTrue(amethystThemeBtn.waitForExistence(timeout: 6))
+        amethystThemeBtn.tap()
+
+        let closeSettingsBtn = app.buttons["tarot.settings.close"]
+        XCTAssertTrue(closeSettingsBtn.waitForExistence(timeout: 6))
+        closeSettingsBtn.tap()
+
+        app.buttons["tarot.tab.sanctuary"].tap()
+        XCTAssertTrue(app.buttons["tarot.home.startQuestionDraw"].waitForExistence(timeout: 6))
     }
 }

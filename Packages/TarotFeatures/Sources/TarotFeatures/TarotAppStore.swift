@@ -71,6 +71,7 @@ public struct ActiveRitualSession: Sendable, Equatable, Identifiable {
     public var synthesis: SpreadSynthesis?
     public var focusedPositionIndex: Int?
     public var savedReadingId: String?
+    public var isGuidedQuestionFlow: Bool
 
     public init(
         id: String = UUID().uuidString,
@@ -85,7 +86,8 @@ public struct ActiveRitualSession: Sendable, Equatable, Identifiable {
         drawnCards: [DrawnCard] = [],
         synthesis: SpreadSynthesis? = nil,
         focusedPositionIndex: Int? = nil,
-        savedReadingId: String? = nil
+        savedReadingId: String? = nil,
+        isGuidedQuestionFlow: Bool = false
     ) {
         self.id = id
         self.spread = spread
@@ -100,6 +102,7 @@ public struct ActiveRitualSession: Sendable, Equatable, Identifiable {
         self.synthesis = synthesis
         self.focusedPositionIndex = focusedPositionIndex
         self.savedReadingId = savedReadingId
+        self.isGuidedQuestionFlow = isGuidedQuestionFlow
     }
 
     public var allCardsRevealed: Bool {
@@ -130,6 +133,11 @@ public final class TarotAppStore {
     public private(set) var currentQuiz: TarotQuizQuestion
     public private(set) var selectedQuizOptionIndex: Int?
     public var activeRitual: ActiveRitualSession?
+
+    // Home Question-First Divination Console state
+    public var homeSelectedTopic: ReadingTopic = .general
+    public var homeQuestionText: String = ""
+    public var homePreferredDepth: ReadingDepthMode?
 
     // Compendium filters
     public var compendiumSuitFilter: TarotSuit?
@@ -177,6 +185,22 @@ public final class TarotAppStore {
         )
     }
 
+    public var homePresetQuestions: [PresetQuestionTemplate] {
+        QuestionDivinationAdvisor.presetQuestions(for: homeSelectedTopic)
+    }
+
+    public var homeSmartPlan: SmartReadingPlan {
+        QuestionDivinationAdvisor.recommendReadingPlan(
+            question: homeQuestionText,
+            topic: homeSelectedTopic,
+            preferredDepth: homePreferredDepth
+        )
+    }
+
+    public var homeOrderedSpreads: [TarotSpread] {
+        QuestionDivinationAdvisor.recommendedSpreads(for: homeSelectedTopic)
+    }
+
     public init(
         userDefaults: UserDefaults = .standard,
         featureFlags: TarotFeatureFlags = .fromBundle(),
@@ -219,7 +243,22 @@ public final class TarotAppStore {
     // MARK: - Preferences
 
     public func setLocale(_ newLocale: TarotLocale) {
-        guard preferences.locale != newLocale else { return }
+        let oldLocale = preferences.locale
+        guard oldLocale != newLocale else { return }
+
+        // Translate selected preset question seamlessly if it came from a built-in template
+        let trimmed = homeQuestionText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            for topic in ReadingTopic.allCases {
+                if let matchedPreset = QuestionDivinationAdvisor.presetQuestions(for: topic)
+                    .first(where: { $0.question.resolve(oldLocale) == trimmed })
+                {
+                    homeQuestionText = matchedPreset.question.resolve(newLocale)
+                    break
+                }
+            }
+        }
+
         preferences.locale = newLocale
         persistence.savePreferences(preferences)
         triggerSoftHaptic()
@@ -246,7 +285,75 @@ public final class TarotAppStore {
         persistence.savePreferences(preferences)
     }
 
-    // MARK: - 4-Stage Interactive Ritual
+    // MARK: - Question-First Home Divination & 4-Stage Classic Ritual
+
+    public func selectHomeTopic(_ topic: ReadingTopic) {
+        let previousTopic = homeSelectedTopic
+        homeSelectedTopic = topic
+        homePreferredDepth = nil
+
+        // If the input box currently holds a preset question from the previous topic, clear it so new presets shine
+        let trimmed = homeQuestionText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            let wasPreviousPreset = QuestionDivinationAdvisor.presetQuestions(for: previousTopic).contains { preset in
+                TarotLocale.allCases.contains { preset.question.resolve($0) == trimmed }
+            }
+            if wasPreviousPreset && previousTopic != topic {
+                homeQuestionText = ""
+            }
+        }
+        triggerSoftHaptic()
+    }
+
+    public func selectHomePresetQuestion(_ preset: PresetQuestionTemplate) {
+        homeSelectedTopic = preset.topic
+        homeQuestionText = preset.question.resolve(locale)
+        homePreferredDepth = nil
+        triggerSoftHaptic()
+    }
+
+    public func selectHomeDepth(_ depth: ReadingDepthMode?) {
+        homePreferredDepth = depth
+        triggerSoftHaptic()
+    }
+
+    /// Launches a streamlined zero-jargon Guided Card Draw directly from the user's question and topic.
+    public func startQuestionReading() {
+        let plan = homeSmartPlan
+        var adapter = AnyRandomSourceAdapter(wrapped: rng)
+        let firstPass = TarotShuffleEngine.shuffle(deck, using: &adapter)
+        let secondPass = TarotShuffleEngine.shuffle(firstPass, using: &adapter)
+        let cutRatio = Double(24 + (adapter.nextUInt64() % 31)) / 78.0
+        let readyDeck = TarotShuffleEngine.cut(secondPass, ratio: cutRatio)
+        rng = adapter.wrapped
+
+        activeRitual = ActiveRitualSession(
+            spread: plan.spread,
+            topic: homeSelectedTopic,
+            question: homeQuestionText.trimmingCharacters(in: .whitespacesAndNewlines),
+            stage: .fanDraw,
+            shuffleCount: 2,
+            cutRatio: cutRatio,
+            shuffledDeck: readyDeck,
+            isGuidedQuestionFlow: true
+        )
+        triggerMediumHaptic()
+    }
+
+    /// Reshuffles the active deck directly inside the Card Selection Table.
+    public func reshuffleActiveFanDeck() {
+        guard var session = activeRitual, session.stage == .fanDraw else { return }
+        var adapter = AnyRandomSourceAdapter(wrapped: rng)
+        let shuffled = TarotShuffleEngine.shuffle(session.shuffledDeck, using: &adapter)
+        let cutRatio = Double(20 + (adapter.nextUInt64() % 39)) / 78.0
+        session.shuffledDeck = TarotShuffleEngine.cut(shuffled, ratio: cutRatio)
+        session.cutRatio = cutRatio
+        session.shuffleCount += 1
+        session.selectedDeckIndices = []
+        rng = adapter.wrapped
+        activeRitual = session
+        triggerMediumHaptic()
+    }
 
     public func startRitual(
         spread: TarotSpread,
@@ -264,7 +371,8 @@ public final class TarotAppStore {
             stage: .intention,
             shuffleCount: 1,
             cutRatio: 0.5,
-            shuffledDeck: preShuffled
+            shuffledDeck: preShuffled,
+            isGuidedQuestionFlow: false
         )
         triggerSoftHaptic()
     }
@@ -280,23 +388,33 @@ public final class TarotAppStore {
         }
 
         let daily = TarotSpreadsRegistry.dailySpread
+        let dailyQuestion = LocalizedText(
+            zhCN: "今天我最需要留意的核心提醒与好运方向是什么？",
+            zhTW: "今天我最需要留意的核心提醒與好運方向是什麼？",
+            en: "What is today's most important reminder and favorable focus for me?"
+        ).resolve(locale)
+
         var seeded = SeededSplitMix64RandomSource(seed: TarotShuffleEngine.dailySeed(for: Date()) ^ rng.nextUInt64())
         let shuffled = TarotShuffleEngine.shuffle(deck, using: &seeded)
-        let drawn = TarotShuffleEngine.draw(
+        var drawn = TarotShuffleEngine.draw(
             from: shuffled,
             selectedDeckIndices: [0],
             allowReversals: preferences.allowReversals,
             using: &seeded
         )
+        for idx in drawn.indices {
+            drawn[idx].isRevealed = true
+        }
         let synthesis = SpreadSynthesisEngine.synthesize(
             spread: daily,
             topic: .general,
-            drawnCards: drawn
+            drawnCards: drawn,
+            question: dailyQuestion
         )
         activeRitual = ActiveRitualSession(
             spread: daily,
             topic: .general,
-            question: "",
+            question: dailyQuestion,
             stage: .revelation,
             shuffleCount: 3,
             cutRatio: 0.5,
@@ -304,8 +422,10 @@ public final class TarotAppStore {
             selectedDeckIndices: [0],
             drawnCards: drawn,
             synthesis: synthesis,
-            focusedPositionIndex: 0
+            focusedPositionIndex: 0,
+            isGuidedQuestionFlow: true
         )
+        _ = saveActiveRitualToJournal()
         triggerMediumHaptic()
     }
 
@@ -394,7 +514,8 @@ public final class TarotAppStore {
         session.synthesis = SpreadSynthesisEngine.synthesize(
             spread: session.spread,
             topic: session.topic,
-            drawnCards: drawn
+            drawnCards: drawn,
+            question: session.question
         )
         session.focusedPositionIndex = 0
         session.stage = .revelation
