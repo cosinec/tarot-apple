@@ -120,6 +120,7 @@ struct TarotFeaturesTests {
             featureFlags: .default,
             randomSource: SeededSplitMix64RandomSource(seed: 8888)
         )
+        store.setLocale(.zhCN)
 
         // Default topic is general; switching topics updates presets and spread ordering immediately
         #expect(store.homeSelectedTopic == .general)
@@ -253,6 +254,7 @@ struct TarotFeaturesTests {
             featureFlags: .default,
             randomSource: SeededSplitMix64RandomSource(seed: 20261208)
         )
+        store.setLocale(.zhCN)
 
         // 1. Home Question Console (default General topic)
         _ = try renderSnapshot(of: store, height: 1180, fileName: "01_home_general.png", exportDir: exportDir)
