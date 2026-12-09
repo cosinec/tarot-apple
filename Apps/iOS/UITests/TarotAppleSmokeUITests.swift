@@ -146,6 +146,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
 
         // Gacha 1-prompt-1-tap: tap 1st card -> immediately flips face-up into tray & shows 1-line takeaway banner!
         let fanCard0 = app.buttons["tarot.fan.card.0"]
+        scrollDownToElementIfNeeded(fanCard0, in: app, maxSwipes: 1)
         scrollToElementIfNeeded(fanCard0, in: app, maxSwipes: 2)
         XCTAssertTrue(fanCard0.waitForExistence(timeout: 5))
         fanCard0.tap()

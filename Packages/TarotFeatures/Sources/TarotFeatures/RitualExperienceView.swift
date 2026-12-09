@@ -49,6 +49,7 @@ public struct RitualExperienceView: View {
                         .frame(maxWidth: 1020)
                         .frame(maxWidth: .infinity)
                     }
+                    .id(session.stage)
                     .scrollDismissesKeyboard(.interactively)
                 }
             }
@@ -672,6 +673,7 @@ public struct RitualExperienceView: View {
             .padding(.vertical, 6)
         }
         .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tarot.draw.deckSwitcher")
     }
 
@@ -711,6 +713,7 @@ public struct RitualExperienceView: View {
         }
         .padding(TarotSpacing.sm)
         .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tarot.draw.tray")
     }
 
