@@ -245,8 +245,14 @@ class AppleCapabilityProvisioner
     end
 
     if want_apple_signin
+      apple_signin_settings = [
+        {
+          key: 'APPLE_ID_AUTH_APP_CONSENT',
+          options: [{ key: 'PRIMARY_APP_CONSENT', enabled: true }]
+        }
+      ]
       begin
-        state = enable_capability!(bundle_res_id, 'APPLE_ID_AUTH')
+        state = enable_capability!(bundle_res_id, 'APPLE_ID_AUTH', settings: apple_signin_settings)
         rows << ['APPLE_ID_AUTH', 'YES', 'YES', state.to_s]
       rescue ProvisionError => e
         raise if strict_apple_signin
@@ -391,6 +397,9 @@ def run_capability_self_test!
         when 'ICLOUD'
           [409, '{"errors":[{"code":"CONFLICT"}]}', {}]
         when 'APPLE_ID_AUTH'
+          settings = body.dig(:data, :attributes, :settings)
+          expected = [{ key: 'APPLE_ID_AUTH_APP_CONSENT', options: [{ key: 'PRIMARY_APP_CONSENT', enabled: true }] }]
+          raise "Missing PRIMARY_APP_CONSENT settings on APPLE_ID_AUTH: #{settings.inspect}" unless settings == expected
           [201, JSON.generate({ data: { id: 'CAP_SIWA' } }), {}]
         when 'APP_GROUPS'
           [403, '{"errors":[{"detail":"team lacks capability"}]}', {}]
