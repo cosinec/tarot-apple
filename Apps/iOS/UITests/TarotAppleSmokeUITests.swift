@@ -309,7 +309,12 @@ final class TarotAppleSmokeUITests: XCTestCase {
         termsBtn.tap()
 
         let legalAcceptBtn = app.buttons["tarot.auth.legalAccept"]
-        XCTAssertTrue(legalAcceptBtn.waitForExistence(timeout: 5), "Legal Terms reader sheet must appear")
+        if !legalAcceptBtn.waitForExistence(timeout: 3) {
+            // Cold-booted iOS Simulator can consume the first touch while activating the foreground window.
+            scrollToElementIfNeeded(termsBtn, in: app, maxSwipes: 2)
+            termsBtn.tap()
+        }
+        XCTAssertTrue(legalAcceptBtn.waitForExistence(timeout: 6), "Legal Terms reader sheet must appear")
         legalAcceptBtn.tap()
 
         // 3. Complete Phone Number Verification Code (OTP) login

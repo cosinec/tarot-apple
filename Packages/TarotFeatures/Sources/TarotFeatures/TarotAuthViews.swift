@@ -637,13 +637,15 @@ public struct TarotAuthOverlayView: View {
                     .tarotFont(.support)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
 
-                HStack(spacing: 8) {
+                HStack(spacing: 12) {
                     Button {
                         inspectedLegalDoc = .terms
                     } label: {
                         Text(TarotStrings.termsOfServiceTitle.resolve(store.locale))
                             .tarotFont(.support, weight: .semibold)
                             .foregroundStyle(Color(rgba: palette.accentGold))
+                            .padding(.vertical, 6)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(LiquidGlassInteractiveButtonStyle())
                     .accessibilityIdentifier("tarot.auth.termsButton")
@@ -654,6 +656,8 @@ public struct TarotAuthOverlayView: View {
                         Text(TarotStrings.privacyNoticeTitle.resolve(store.locale))
                             .tarotFont(.support, weight: .semibold)
                             .foregroundStyle(Color(rgba: palette.accentGold))
+                            .padding(.vertical, 6)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(LiquidGlassInteractiveButtonStyle())
                     .accessibilityIdentifier("tarot.auth.privacyButton")
