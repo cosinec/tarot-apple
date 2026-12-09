@@ -273,6 +273,12 @@ struct TarotFeaturesTests {
         store.setFontScale(.large)
         #expect(store.preferences.fontScale == .large)
 
+        // Home shortcut opens Classic Spreads inside Explore tab
+        #expect(store.playgroundSection == .intuitionQuiz)
+        store.openClassicSpreadsInPlayground()
+        #expect(store.selectedTab == .playground)
+        #expect(store.playgroundSection == .classicSpreads)
+
         let reloadedStore = TarotAppStore(
             userDefaults: defaults,
             featureFlags: .default,
@@ -287,12 +293,16 @@ struct TarotFeaturesTests {
     private func renderViewSnapshot<V: View>(
         _ view: V,
         preferences: TarotUserPreferences,
+        isSheetPresentation: Bool = false,
         width: CGFloat = 393,
         height: CGFloat = 1120,
         fileName: String,
         exportDir: URL?
     ) throws -> CGImage {
-        let rootView = TarotThemeContainer(preferences: preferences) {
+        let rootView = TarotThemeContainer(
+            preferences: preferences,
+            isSheetPresentation: isSheetPresentation
+        ) {
             view
         }
         .frame(width: width, height: height)
@@ -404,36 +414,44 @@ struct TarotFeaturesTests {
         // Sign in with verified phone OTP so top bar shows signed-in pill
         await store.verifyPhoneAndSignIn()
 
-        // 1. Home Question Console (default General topic, Signed In)
-        _ = try renderSnapshot(of: store, height: 1180, fileName: "01_home_general.png", exportDir: exportDir)
+        // 1. Streamlined Home Question Console (fits cleanly on a single iPhone 393×880 screen)
+        _ = try renderSnapshot(of: store, height: 880, fileName: "01_home_general.png", exportDir: exportDir)
 
         // 2. Home Question Console after tapping Love topic + preset question
         store.selectHomeTopic(.love)
         if let lovePreset = store.homePresetQuestions.first {
             store.selectHomePresetQuestion(lovePreset)
         }
-        _ = try renderSnapshot(of: store, height: 1180, fileName: "02_home_love_preset.png", exportDir: exportDir)
+        _ = try renderSnapshot(of: store, height: 880, fileName: "02_home_love_preset.png", exportDir: exportDir)
 
         // 3. Home Question Console after tapping Crossroads two-choice topic + custom question
         store.selectHomeTopic(.decision)
         store.homeQuestionText = "我该接受新公司的 Offer，还是留在现在的团队继续深耕？"
-        _ = try renderSnapshot(of: store, height: 1180, fileName: "03_home_crossroads.png", exportDir: exportDir)
+        _ = try renderSnapshot(of: store, height: 880, fileName: "03_home_crossroads.png", exportDir: exportDir)
 
-        // 4. Guided 78-card 3-row selection table
+        // 4. Focused Guided 78-card 3-row selection table (single unified guidance banner, zero artificial gold card highlights)
         store.startQuestionReading()
         store.selectCardFromFan(deckIndex: 2)
         store.selectCardFromFan(deckIndex: 29)
-        _ = try renderSnapshot(of: store, height: 960, fileName: "04_guided_card_table.png", exportDir: exportDir)
+        _ = try renderSnapshot(of: store, height: 860, fileName: "04_guided_card_table.png", exportDir: exportDir)
 
-        // 5. Direct Question-Answer Hero report with Two-Path A vs B comparison
+        // 5. Direct Question-Answer Hero report with unified card face + plain explanation rows
         store.quickDrawRemainingCards()
         store.revealAllCards()
-        _ = try renderSnapshot(of: store, height: 1850, fileName: "05_direct_answer_report.png", exportDir: exportDir)
+        _ = try renderSnapshot(of: store, height: 2450, fileName: "05_direct_answer_report.png", exportDir: exportDir)
 
-        // 6. Question-First Reading Journal
+        // 6. Question-First Reading Journal with relocated streak & lunar guidance strip
         store.dismissRitual()
         store.selectedTab = .journal
         _ = try renderSnapshot(of: store, height: 900, fileName: "06_question_journal.png", exportDir: exportDir)
+
+        // 6b. Compendium with relocated 78-card illumination progress header
+        store.selectedTab = .compendium
+        _ = try renderSnapshot(of: store, height: 880, fileName: "06b_compendium_progress.png", exportDir: exportDir)
+
+        // 6c. Explore tab showing relocated Classic Tarot Spreads
+        store.openClassicSpreadsInPlayground()
+        _ = try renderSnapshot(of: store, height: 960, fileName: "06c_explore_classic_spreads.png", exportDir: exportDir)
 
         // 7. Personal Account Center (Signed-in profile, constellation stats, nickname editor, Sign Out & Delete Account)
         store.handleTopAccountPillTap()
@@ -450,20 +468,21 @@ struct TarotFeaturesTests {
             store.setFontScale(scale)
             _ = try renderSnapshot(
                 of: store,
-                height: 1460,
+                height: 1020,
                 fileName: "09_home_font_\(scale.rawValue).png",
                 exportDir: exportDir
             )
         }
 
-        // 10. Settings View showing the 4-preset Font Size selector & live preview card
+        // 10. Lightweight Modal Sheet Settings View showing the 4-preset Font Size selector & 2x2 palette grid
         for scale in [TarotFontScale.standard, .large, .extraLarge] {
             store.setFontScale(scale)
             _ = try renderViewSnapshot(
                 TarotSettingsView(store: store),
                 preferences: store.preferences,
+                isSheetPresentation: true,
                 width: 393,
-                height: 980,
+                height: 920,
                 fileName: "10_settings_font_\(scale.rawValue).png",
                 exportDir: exportDir
             )

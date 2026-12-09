@@ -14,8 +14,40 @@ public struct CompendiumView: View {
     }
 
     public var body: some View {
-        ScrollView {
+        let unlockedCount = store.collection.unlockedByCardId.count
+        let progressFraction = Double(unlockedCount) / 78.0
+
+        return ScrollView {
             VStack(alignment: .leading, spacing: TarotSpacing.md) {
+                // Relocated 78-Card Illumination Progress Strip (moved out of Home to its natural Compendium tab)
+                HStack(spacing: 12) {
+                    TarotProgressRing(
+                        progress: progressFraction,
+                        size: 28,
+                        lineWidth: 2.8,
+                        tint: palette.accentGold
+                    )
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(TarotStrings.collectionProgressLabel.resolve(store.locale))
+                            .tarotFont(.micro, weight: .semibold)
+                            .foregroundStyle(Color(rgba: palette.textSecondary))
+                        Text("\(unlockedCount) / 78")
+                            .tarotFont(.cardTitle, design: .rounded, monospacedDigits: true)
+                            .foregroundStyle(Color(rgba: palette.textPrimary))
+                    }
+                    Spacer()
+                    TarotStatusPill(
+                        "\(Int((progressFraction * 100).rounded()))%",
+                        tone: .gold,
+                        showDot: false
+                    )
+                }
+                .padding(.horizontal, TarotSpacing.md)
+                .padding(.vertical, 11)
+                .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("tarot.compendium.progressHeader")
+
                 // Search & Suit Filter Bar
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass")

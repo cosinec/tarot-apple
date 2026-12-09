@@ -17,6 +17,8 @@ public struct ReadingJournalView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: TarotSpacing.md) {
+                journalSummaryStrip
+
                 if store.readings.isEmpty {
                     VStack(spacing: TarotSpacing.md) {
                         Image(systemName: "book.closed.circle.fill")
@@ -49,10 +51,65 @@ public struct ReadingJournalView: View {
             .frame(maxWidth: .infinity)
         }
         .sheet(item: $editingRecord) { record in
-            TarotThemeContainer(preferences: store.preferences) {
+            TarotThemeContainer(preferences: store.preferences, isSheetPresentation: true) {
                 JournalNoteEditorSheet(store: store, record: record)
             }
         }
+    }
+
+    private var journalSummaryStrip: some View {
+        let moon = store.currentMoonPhase
+        return VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+            HStack(spacing: TarotSpacing.sm) {
+                HStack(spacing: 8) {
+                    Image(systemName: "flame.fill")
+                        .tarotFont(.control, weight: .semibold)
+                        .foregroundStyle(Color(rgba: palette.accentGold))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(store.collection.dailyStreak)")
+                            .tarotFont(.cardTitle, design: .rounded, monospacedDigits: true)
+                            .foregroundStyle(Color(rgba: palette.textPrimary))
+                        Text(TarotStrings.streakLabel.resolve(store.locale))
+                            .tarotFont(.micro, weight: .medium)
+                            .foregroundStyle(Color(rgba: palette.textSecondary))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Divider()
+                    .frame(height: 28)
+                    .overlay(Color(rgba: palette.hairlineRing))
+
+                HStack(spacing: 8) {
+                    Image(systemName: "book.pages.fill")
+                        .tarotFont(.control, weight: .semibold)
+                        .foregroundStyle(Color(rgba: palette.accentSecondary))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(store.readings.count)")
+                            .tarotFont(.cardTitle, design: .rounded, monospacedDigits: true)
+                            .foregroundStyle(Color(rgba: palette.textPrimary))
+                        Text(TarotStrings.savedReadingsCountLabel.resolve(store.locale))
+                            .tarotFont(.micro, weight: .medium)
+                            .foregroundStyle(Color(rgba: palette.textSecondary))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            HStack(spacing: 6) {
+                Image(systemName: "moon.stars.fill")
+                    .tarotFont(.micro, weight: .semibold)
+                    .foregroundStyle(Color(rgba: palette.accentGold))
+                Text(moon.ritualGuidance.resolve(store.locale))
+                    .tarotFont(.support)
+                    .foregroundStyle(Color(rgba: palette.textSecondary))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(TarotSpacing.md)
+        .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("tarot.journal.summaryStrip")
     }
 
     private func journalCard(record: ReadingRecord) -> some View {
@@ -448,7 +505,10 @@ public struct TarotSettingsView: View {
                     )
 
                     LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 120), spacing: 10)],
+                        columns: [
+                            GridItem(.flexible(), spacing: 10),
+                            GridItem(.flexible(), spacing: 10),
+                        ],
                         spacing: 10
                     ) {
                         ForEach(CelestialThemePreset.allCases) { preset in

@@ -11,7 +11,6 @@ public struct RitualExperienceView: View {
     @State private var selectedMood: MoodTag?
     @State private var showAdvancedMechanics: Bool = false
     @FocusState private var isTextFieldFocused: Bool
-    @Namespace private var ritualStageNamespace
     @Environment(\.tarotPalette) private var palette
 
     public init(store: TarotAppStore) {
@@ -20,7 +19,7 @@ public struct RitualExperienceView: View {
 
     public var body: some View {
         ZStack {
-            NebulaStarfieldBackground(palette: palette)
+            TarotModalSheetBackground(palette: palette)
                 .ignoresSafeArea()
 
             if let session = store.activeRitual {
@@ -81,15 +80,12 @@ public struct RitualExperienceView: View {
 
             Spacer()
 
-            TarotStatusPill(
-                session.isGuidedQuestionFlow
-                    ? (session.stage == .revelation ? "2 / 2" : "1 / 2")
-                    : "\(session.stage.rawValue + 1) / \(RitualStage.allCases.count)",
-                tone: .neutral,
-                showDot: false
-            )
+            // Symmetric layout balance spacer (avoids duplicating step numbers in header)
+            Color.clear
+                .frame(width: 38, height: 38)
+                .accessibilityHidden(true)
         }
-        .animation(.spring(response: 0.28, dampingFraction: 0.84), value: session.stage)
+        .animation(.spring(response: 0.26, dampingFraction: 0.86), value: session.stage)
     }
 
     private func guidedStepHeaderPill(session: ActiveRitualSession) -> some View {
@@ -130,7 +126,6 @@ public struct RitualExperienceView: View {
                                     Capsule(style: .continuous)
                                         .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
                                 )
-                                .matchedGeometryEffect(id: "tarot.ritual.guided.pill", in: ritualStageNamespace)
                         }
                     }
             }
@@ -170,7 +165,6 @@ public struct RitualExperienceView: View {
                                     Capsule(style: .continuous)
                                         .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
                                 )
-                                .matchedGeometryEffect(id: "tarot.ritual.stage.pill", in: ritualStageNamespace)
                         }
                     }
             }
@@ -418,101 +412,84 @@ public struct RitualExperienceView: View {
         ]
 
         return VStack(spacing: TarotSpacing.md) {
-            questionContextBanner(session: session)
+            // Single Unified Focal Guidance Card (Merges Question Anchor + Active Card Prompt without Competing Banners)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    TarotGlassBadge(
+                        text: session.topic.localizedName.resolve(store.locale),
+                        systemImage: session.topic.systemImage
+                    )
 
-            // Active Slot Guidance & Progress Tray
-            VStack(spacing: 12) {
+                    Spacer()
+
+                    HStack(spacing: 5) {
+                        ForEach(0..<session.spread.cardCount, id: \.self) { idx in
+                            let filled = idx < currentSlotIndex
+                            let isCurrent = idx == currentSlotIndex
+                            Circle()
+                                .fill(
+                                    filled
+                                        ? Color(rgba: palette.accentGold)
+                                        : (isCurrent ? Color(rgba: palette.accentGold).opacity(0.55) : Color.white.opacity(0.18))
+                                )
+                                .frame(width: isCurrent ? 8 : 6, height: isCurrent ? 8 : 6)
+                        }
+
+                        Text("\(min(currentSlotIndex + 1, session.spread.cardCount)) / \(session.spread.cardCount)")
+                            .tarotFont(.micro, weight: .bold, monospacedDigits: true)
+                            .foregroundStyle(Color(rgba: palette.accentGold))
+                            .padding(.leading, 3)
+                    }
+                }
+
+                Text("“\(resolvedDisplayQuestion(for: session))”")
+                    .tarotFont(.cardTitle)
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                    .fixedSize(horizontal: false, vertical: true)
+
                 if let activePos {
                     let plainRole = QuestionDivinationAdvisor.plainSlotRoleTitle(
                         positionKey: activePos.key,
                         fallback: activePos.title
                     ).resolve(store.locale)
 
-                    HStack(spacing: 10) {
-                        TarotProgressRing(
-                            progress: Double(currentSlotIndex) / Double(max(1, session.spread.cardCount)),
-                            size: 24,
-                            lineWidth: 2.6,
-                            tint: palette.accentGold
-                        )
-                        TarotStatusPill(
-                            "\(currentSlotIndex + 1) / \(session.spread.cardCount) · \(plainRole)",
-                            tone: .gold,
-                            showDot: true
-                        )
-                    }
-
-                    Text("\(TarotStrings.currentSlotPromptPrefix.resolve(store.locale))\(plainRole)")
-                        .tarotFont(.body, weight: .medium)
-                        .foregroundStyle(Color(rgba: palette.textPrimary))
-                        .multilineTextAlignment(.center)
-                }
-
-                // Visual slot tray with plain role labels
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(session.spread.positions) { pos in
-                            let filled = pos.index < session.selectedDeckIndices.count
-                            let isCurrent = pos.index == currentSlotIndex
-                            let slotRole = QuestionDivinationAdvisor.plainSlotRoleTitle(
-                                positionKey: pos.key,
-                                fallback: pos.title
-                            ).resolve(store.locale)
-
-                            HStack(spacing: 6) {
-                                Image(systemName: filled ? "checkmark.circle.fill" : (isCurrent ? "sparkle" : "circle.dashed"))
-                                    .tarotFont(.micro, weight: .bold)
-                                Text("\(pos.index + 1). \(slotRole)")
-                                    .tarotFont(.micro, weight: .semibold)
-                                    .lineLimit(1)
-                            }
-                            .foregroundStyle(
-                                filled
-                                    ? Color(rgba: palette.canvasBottom)
-                                    : (isCurrent ? Color(rgba: palette.accentGold) : Color(rgba: palette.textMuted))
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "sparkle")
+                            .tarotFont(.micro, weight: .bold)
+                            .foregroundStyle(Color(rgba: palette.accentGold))
+                        Text(
+                            activeSlotAttributedPrompt(
+                                prefix: TarotStrings.currentSlotPromptPrefix.resolve(store.locale),
+                                role: plainRole
                             )
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(
-                                Capsule(style: .continuous)
-                                    .fill(
-                                        filled
-                                            ? Color(rgba: palette.accentGold)
-                                            : (isCurrent ? Color(rgba: palette.accentGold).opacity(0.14) : Color.white.opacity(0.05))
-                                    )
-                                    .overlay(
-                                        Capsule(style: .continuous)
-                                            .strokeBorder(
-                                                isCurrent
-                                                    ? Color(rgba: palette.accentGold).opacity(0.75)
-                                                    : Color(rgba: palette.hairlineRing),
-                                                lineWidth: isCurrent ? 1.2 : 0.8
-                                            )
-                                    )
-                            )
-                        }
+                        )
+                        .tarotFont(.support)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                            .fill(Color(rgba: palette.accentGold).opacity(0.11))
+                    )
                 }
             }
             .padding(TarotSpacing.md)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("tarot.ritual.questionBanner")
 
-            // Non-overlapping 3-Tray × 26-Card = 78-Card Celestial Selection Table
+            // Calm, Equal-Weight 3-Tray × 26-Card = 78-Card Celestial Selection Table (Zero Artificial Gold Highlights)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Image(systemName: "hand.draw")
                         .tarotFont(.micro, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
-                    Text(
-                        LocalizedText(
-                            zhCN: "左右滑动牌桌 · 78 张牌平铺展开，凭第一直觉点选",
-                            zhTW: "左右滑動牌桌 · 78 張牌平鋪展開，憑第一直覺點選",
-                            en: "Swipe across all 78 cards — tap whichever draws your eye first"
-                        ).resolve(store.locale)
-                    )
-                    .tarotFont(.support, weight: .medium)
-                    .foregroundStyle(Color(rgba: palette.textSecondary))
+                    Text(TarotStrings.cardTableSwipeHint.resolve(store.locale))
+                        .tarotFont(.micro, weight: .medium)
+                        .foregroundStyle(Color(rgba: palette.textMuted))
                     Spacer()
                 }
                 .padding(.horizontal, TarotSpacing.md)
@@ -530,7 +507,7 @@ public struct RitualExperienceView: View {
                                         ZStack(alignment: .bottomTrailing) {
                                             TarotCardBackView(
                                                 compact: true,
-                                                isHighlighted: !alreadyChosen && ((deckIdx + rowIdx).isMultiple(of: 5))
+                                                isHighlighted: false
                                             )
                                             .frame(width: 58, height: 95)
                                             .opacity(alreadyChosen ? 0.16 : 1.0)
@@ -637,8 +614,6 @@ public struct RitualExperienceView: View {
                 plainStoryBreakdownCard(answer: answer)
 
                 practicalActionsAndWatchOutCard(answer: answer)
-
-                drawnCardsGrid(session: session)
 
                 supportingCardsPlainSection(session: session, answer: answer)
 
@@ -1024,43 +999,59 @@ public struct RitualExperienceView: View {
         return Button {
             store.inspectedCard = card
         } label: {
-            VStack(alignment: .leading, spacing: TarotSpacing.sm) {
-                HStack {
-                    Text(roleLabel)
-                        .tarotFont(.support, weight: .bold)
-                        .foregroundStyle(Color(rgba: palette.accentGold))
-                    Spacer()
-                    Text("\(card.roman) · \(card.name.resolve(store.locale)) (\(drawn.orientation.localizedName.resolve(store.locale)))")
+            HStack(alignment: .top, spacing: TarotSpacing.md) {
+                ProceduralTarotCardFaceView(
+                    card: card,
+                    orientation: drawn.orientation,
+                    locale: store.locale,
+                    compact: true
+                )
+                .frame(width: 68, height: 112)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Text(roleLabel)
+                            .tarotFont(.micro, weight: .bold)
+                            .foregroundStyle(Color(rgba: palette.accentGold))
+                        Spacer(minLength: 4)
+                        TarotGlassBadge(
+                            text: drawn.orientation.localizedName.resolve(store.locale),
+                            tint: drawn.orientation == .upright ? palette.accentGold : palette.accentSecondary
+                        )
+                    }
+
+                    Text("\(card.roman) · \(card.name.resolve(store.locale))")
                         .tarotFont(.cardTitle)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
-                }
 
-                HStack(spacing: 6) {
-                    ForEach(keywords, id: \.self) { kw in
-                        TarotGlassBadge(
-                            text: kw,
-                            tint: palette.elementTint(for: card.element)
-                        )
+                    Text(keywords.joined(separator: " · "))
+                        .tarotFont(.micro, weight: .medium)
+                        .foregroundStyle(Color(rgba: palette.elementTint(for: card.element)))
+                        .lineLimit(1)
+
+                    Text(directMeaning)
+                        .tarotFont(.body)
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if !tipText.isEmpty && !directMeaning.contains(tipText) {
+                        Text(tipText)
+                            .tarotFont(.support)
+                            .foregroundStyle(Color(rgba: palette.textSecondary))
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-
-                Text(directMeaning)
-                    .tarotFont(.body)
-                    .foregroundStyle(Color(rgba: palette.textPrimary))
-                    .multilineTextAlignment(.leading)
-
-                Text(tipText)
-                    .tarotFont(.support)
-                    .foregroundStyle(Color(rgba: palette.textSecondary))
-                    .multilineTextAlignment(.leading)
             }
             .padding(TarotSpacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
             .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
         }
         .buttonStyle(LiquidGlassInteractiveButtonStyle())
+        .accessibilityIdentifier("tarot.reveal.slot.\(drawn.positionIndex)")
     }
 
     private func collapsibleTraditionalMechanicsSection(synthesis: SpreadSynthesis) -> some View {
@@ -1221,5 +1212,15 @@ public struct RitualExperienceView: View {
         }
         .padding(TarotSpacing.md)
         .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+    }
+
+    private func activeSlotAttributedPrompt(prefix: String, role: String) -> AttributedString {
+        var combined = AttributedString(prefix + " ")
+        combined.foregroundColor = Color(rgba: palette.textSecondary)
+        var rolePart = AttributedString(role)
+        rolePart.foregroundColor = Color(rgba: palette.accentGold)
+        rolePart.inlinePresentationIntent = .stronglyEmphasized
+        combined.append(rolePart)
+        return combined
     }
 }

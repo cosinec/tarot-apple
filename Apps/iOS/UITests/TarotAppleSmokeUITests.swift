@@ -185,8 +185,11 @@ final class TarotAppleSmokeUITests: XCTestCase {
         let rootTabBar = app.descendants(matching: .any)["tarot.floating.tabbar"].firstMatch
         XCTAssertTrue(rootTabBar.waitForExistence(timeout: 15))
 
-        // 1. Compendium suit filters & card detail modal
+        // 1. Compendium progress header, suit filters & card detail modal
         app.buttons["tarot.tab.compendium"].tap()
+        let compendiumProgress = app.descendants(matching: .any)["tarot.compendium.progressHeader"].firstMatch
+        XCTAssertTrue(compendiumProgress.waitForExistence(timeout: 6), "Relocated 78-card illumination progress header must appear in Compendium")
+
         let cupsFilter = app.buttons["tarot.compendium.suit.cups"]
         XCTAssertTrue(cupsFilter.waitForExistence(timeout: 6))
         cupsFilter.tap()
@@ -199,10 +202,10 @@ final class TarotAppleSmokeUITests: XCTestCase {
         XCTAssertTrue(closeCardDetail.waitForExistence(timeout: 6), "Tapping a compendium card must open CardDetailSheetView")
         closeCardDetail.tap()
 
-        // 2. Playground Intuition Quiz interactive answer & next question
+        // 2. Playground segmented sections: Intuition Quiz + relocated Classic Spreads + Birth Arcana
         app.buttons["tarot.tab.playground"].tap()
         let quizOption0 = app.buttons["tarot.quiz.option.0"]
-        scrollToElementIfNeeded(quizOption0, in: app, maxSwipes: 4)
+        scrollToElementIfNeeded(quizOption0, in: app, maxSwipes: 3)
         XCTAssertTrue(quizOption0.waitForExistence(timeout: 6))
         quizOption0.tap()
 
@@ -210,6 +213,18 @@ final class TarotAppleSmokeUITests: XCTestCase {
         scrollToElementIfNeeded(nextQuizBtn, in: app, maxSwipes: 3)
         XCTAssertTrue(nextQuizBtn.waitForExistence(timeout: 6), "Answering quiz option must reveal explanation and Next Trial button")
         nextQuizBtn.tap()
+
+        let spreadsSegBtn = app.buttons["tarot.playground.section.classicSpreads"]
+        XCTAssertTrue(spreadsSegBtn.waitForExistence(timeout: 5), "Classic Spreads segment must appear in Explore")
+        spreadsSegBtn.tap()
+        XCTAssertTrue(
+            app.buttons["tarot.spread.three-card"].waitForExistence(timeout: 5),
+            "Relocated Classic Spreads must render inside Explore tab"
+        )
+
+        let birthSegBtn = app.buttons["tarot.playground.section.birthTarot"]
+        XCTAssertTrue(birthSegBtn.waitForExistence(timeout: 5))
+        birthSegBtn.tap()
 
         // 3. Settings sheet, user-selectable Font Size presets & Liquid Glass palette switch
         let settingsBtn = app.buttons["tarot.settings.button"]
@@ -243,6 +258,15 @@ final class TarotAppleSmokeUITests: XCTestCase {
         app.buttons["tarot.tab.sanctuary"].tap()
         XCTAssertTrue(app.buttons["tarot.home.startQuestionDraw"].waitForExistence(timeout: 6))
         attachScreenshot(named: "10-Home-FontScale-Large")
+
+        let exploreSpreadsLink = app.buttons["tarot.home.exploreSpreadsLink"]
+        scrollToElementIfNeeded(exploreSpreadsLink, in: app, maxSwipes: 3)
+        XCTAssertTrue(exploreSpreadsLink.waitForExistence(timeout: 5), "Home shortcut to Classic Spreads in Explore must exist")
+        exploreSpreadsLink.tap()
+        XCTAssertTrue(
+            app.buttons["tarot.spread.celtic-cross"].waitForExistence(timeout: 6),
+            "Tapping Home Classic Spreads shortcut must open Explore on Classic Spreads"
+        )
     }
 
     @MainActor

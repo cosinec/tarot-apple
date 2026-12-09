@@ -67,7 +67,7 @@ public struct TarotRootView: View {
             }
         }
         .sheet(item: $store.inspectedCard) { card in
-            TarotThemeContainer(preferences: store.preferences) {
+            TarotThemeContainer(preferences: store.preferences, isSheetPresentation: true) {
                 CardDetailSheetView(
                     card: card,
                     unlockRecord: store.collection.unlockedByCardId[card.id],
@@ -76,7 +76,7 @@ public struct TarotRootView: View {
             }
         }
         .sheet(isPresented: $store.isShowingSettingsSheet) {
-            TarotThemeContainer(preferences: store.preferences) {
+            TarotThemeContainer(preferences: store.preferences, isSheetPresentation: true) {
                 TarotSettingsView(store: store)
             }
         }

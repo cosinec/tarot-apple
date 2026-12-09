@@ -67,9 +67,24 @@ public enum TarotStrings {
         zhTW: "智能匹配",
         en: "Smart Match"
     )
+    public static let inspirationQuickPickLabel = LocalizedText(
+        zhCN: "常见提问灵感（轻触填入）",
+        zhTW: "常見提問靈感（輕觸填入）",
+        en: "Common Questions (Tap to Fill)"
+    )
+    public static let compactDepthLabel = LocalizedText(
+        zhCN: "解读深度",
+        zhTW: "解讀深度",
+        en: "Reading Depth"
+    )
+    public static let exploreClassicSpreadsPrompt = LocalizedText(
+        zhCN: "想自选经典塔罗牌阵？前往「塔罗探索」",
+        zhTW: "想自選經典塔羅牌陣？前往「塔羅探索」",
+        en: "Prefer a classic Tarot spread? Browse in Explore"
+    )
     public static let clearQuestionLabel = LocalizedText(
-        zhCN: "清空重写",
-        zhTW: "清空重寫",
+        zhCN: "清空",
+        zhTW: "清空",
         en: "Clear"
     )
     public static let keyboardDoneButton = LocalizedText(
@@ -293,6 +308,36 @@ public enum TarotStrings {
     )
 
     // MARK: - Academy / Playground
+    public static let playgroundTabQuiz = LocalizedText(
+        zhCN: "直觉试炼",
+        zhTW: "直覺試煉",
+        en: "Intuition"
+    )
+    public static let playgroundTabSpreads = LocalizedText(
+        zhCN: "经典牌阵",
+        zhTW: "經典牌陣",
+        en: "Spreads"
+    )
+    public static let playgroundTabBirth = LocalizedText(
+        zhCN: "本命星牌",
+        zhTW: "本命星牌",
+        en: "Birth Arcana"
+    )
+    public static let classicSpreadsSectionSubtitle = LocalizedText(
+        zhCN: "自选传统塔罗牌阵，完整体验凝神定念、洗牌切牌与星扇抽牌。",
+        zhTW: "自選傳統塔羅牌陣，完整體驗凝神定念、洗牌切牌與星扇抽牌。",
+        en: "Choose a traditional spread and experience intention, shuffle, cut, and card draw."
+    )
+    public static let cardTableSwipeHint = LocalizedText(
+        zhCN: "左右滑动 78 张星牌 · 轻触最吸引你的一张",
+        zhTW: "左右滑動 78 張星牌 · 輕觸最吸引你的一張",
+        en: "Swipe across 78 cards · Tap whichever draws your eye"
+    )
+    public static let savedReadingsCountLabel = LocalizedText(
+        zhCN: "已存问答",
+        zhTW: "已存問答",
+        en: "Saved Readings"
+    )
     public static let birthTarotSectionTitle = LocalizedText(
         zhCN: "本命灵魂牌 · 流年大阿卡纳",
         zhTW: "本命靈魂牌 · 流年大阿爾克那",

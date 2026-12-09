@@ -37,6 +37,26 @@ public enum TarotRootTab: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+public enum PlaygroundSection: String, CaseIterable, Identifiable, Sendable {
+    case intuitionQuiz
+    case classicSpreads
+    case birthTarot
+
+    public var id: String { rawValue }
+
+    public var accessibilityId: String {
+        "tarot.playground.section.\(rawValue)"
+    }
+
+    public var title: LocalizedText {
+        switch self {
+        case .intuitionQuiz: return TarotStrings.playgroundTabQuiz
+        case .classicSpreads: return TarotStrings.playgroundTabSpreads
+        case .birthTarot: return TarotStrings.playgroundTabBirth
+        }
+    }
+}
+
 public enum RitualStage: Int, CaseIterable, Sendable, Comparable {
     case intention = 0
     case shuffleCut = 1
@@ -119,6 +139,7 @@ public struct ActiveRitualSession: Sendable, Equatable, Identifiable {
 @Observable
 public final class TarotAppStore {
     public var selectedTab: TarotRootTab = .sanctuary
+    public var playgroundSection: PlaygroundSection = .intuitionQuiz
     public var isShowingSettingsSheet: Bool = false
     public var inspectedCard: TarotCard?
 
@@ -166,6 +187,16 @@ public final class TarotAppStore {
     private let persistence: TarotPersistenceStore
     private var rng: any TarotRandomSource
     private var otpCountdownTask: Task<Void, Never>?
+    #if os(iOS)
+    @ObservationIgnored private lazy var softHapticGenerator = UIImpactFeedbackGenerator(style: .soft)
+    @ObservationIgnored private lazy var mediumHapticGenerator = UIImpactFeedbackGenerator(style: .medium)
+    #endif
+
+    public func openClassicSpreadsInPlayground() {
+        playgroundSection = .classicSpreads
+        selectedTab = .playground
+        triggerSoftHaptic()
+    }
 
     public var locale: TarotLocale {
         preferences.locale
@@ -891,16 +922,14 @@ public final class TarotAppStore {
     private func triggerSoftHaptic() {
         guard preferences.enableHaptics else { return }
         #if os(iOS)
-        let generator = UIImpactFeedbackGenerator(style: .soft)
-        generator.impactOccurred()
+        softHapticGenerator.impactOccurred()
         #endif
     }
 
     private func triggerMediumHaptic() {
         guard preferences.enableHaptics else { return }
         #if os(iOS)
-        let generator = UIImpactFeedbackGenerator(style: .medium)
-        generator.impactOccurred()
+        mediumHapticGenerator.impactOccurred()
         #endif
     }
 }

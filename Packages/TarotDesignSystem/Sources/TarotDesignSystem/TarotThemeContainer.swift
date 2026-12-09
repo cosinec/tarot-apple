@@ -23,6 +23,10 @@ private struct TarotFontScaleEnvironmentKey: EnvironmentKey {
     static let defaultValue: TarotFontScale = .standard
 }
 
+private struct TarotModalSheetEnvironmentKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
 public extension EnvironmentValues {
     var tarotPalette: CelestialPalette {
         get { self[TarotPaletteEnvironmentKey.self] }
@@ -32,6 +36,11 @@ public extension EnvironmentValues {
     var tarotFontScale: TarotFontScale {
         get { self[TarotFontScaleEnvironmentKey.self] }
         set { self[TarotFontScaleEnvironmentKey.self] = newValue }
+    }
+
+    var tarotIsModalSheet: Bool {
+        get { self[TarotModalSheetEnvironmentKey.self] }
+        set { self[TarotModalSheetEnvironmentKey.self] = newValue }
     }
 }
 
@@ -132,26 +141,68 @@ public extension View {
 /// Root theme container supplying Liquid Glass celestial palette tokens, unified font scaling, and deep starlight backdrop.
 public struct TarotThemeContainer<Content: View>: View {
     private let preferences: TarotUserPreferences
+    private let isSheetPresentation: Bool
     private let content: Content
 
     public init(
         preferences: TarotUserPreferences,
+        isSheetPresentation: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
         self.preferences = preferences
+        self.isSheetPresentation = isSheetPresentation
         self.content = content()
     }
 
     public var body: some View {
         let palette = CelestialPalette.palette(for: preferences.themePreset)
         ZStack {
-            NebulaStarfieldBackground(palette: palette)
-                .ignoresSafeArea()
+            if isSheetPresentation {
+                TarotModalSheetBackground(palette: palette)
+                    .ignoresSafeArea()
+            } else {
+                NebulaStarfieldBackground(palette: palette)
+                    .ignoresSafeArea()
+            }
             content
         }
         .environment(\.tarotPalette, palette)
         .environment(\.tarotFontScale, preferences.fontScale)
+        .environment(\.tarotIsModalSheet, isSheetPresentation)
         .preferredColorScheme(.dark)
+    }
+}
+
+/// Lightweight GPU-friendly celestial backdrop for modal `.sheet`s and full-screen overlays.
+/// Avoids mounting a second `GeometryReader` + large radial circles + 46-star `Canvas` during presentation transitions.
+public struct TarotModalSheetBackground: View {
+    public let palette: CelestialPalette
+
+    public init(palette: CelestialPalette) {
+        self.palette = palette
+    }
+
+    public var body: some View {
+        LinearGradient(
+            colors: [
+                Color(rgba: palette.canvasTop),
+                Color(rgba: palette.canvasMid),
+                Color(rgba: palette.canvasBottom),
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .overlay(alignment: .topLeading) {
+            LinearGradient(
+                colors: [
+                    Color(rgba: palette.nebulaGlowPrimary).opacity(0.42),
+                    Color.clear,
+                ],
+                startPoint: .topLeading,
+                endPoint: .center
+            )
+            .allowsHitTesting(false)
+        }
     }
 }
 
@@ -215,6 +266,7 @@ public struct NebulaStarfieldBackground: View {
                         StarDustCanvas(accent: Color(rgba: palette.accentGold))
                             .opacity(0.55)
                     }
+                    .drawingGroup()
                 }
                 .allowsHitTesting(false)
             }

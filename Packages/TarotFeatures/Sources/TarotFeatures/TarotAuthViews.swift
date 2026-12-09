@@ -145,7 +145,7 @@ public struct TarotAuthOverlayView: View {
 
     public var body: some View {
         ZStack {
-            NebulaStarfieldBackground(palette: palette)
+            TarotModalSheetBackground(palette: palette)
                 .ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
@@ -755,7 +755,7 @@ public struct TarotAccountCenterOverlayView: View {
 
     public var body: some View {
         ZStack {
-            NebulaStarfieldBackground(palette: palette)
+            TarotModalSheetBackground(palette: palette)
                 .ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {

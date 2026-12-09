@@ -4,7 +4,7 @@ import TarotDesignSystem
 import TarotDesignTokens
 import TarotKit
 
-/// High-replayability Tarot Exploration Playground: Birth/Soul/Yearly Major Arcana Calculator + Intuition Resonance Quiz.
+/// Tarot Exploration hub organized into 3 clean, focused modes: Intuition Quiz, Classic Spreads (relocated from Home), and Birth Arcana.
 public struct AcademyPlaygroundView: View {
     @Bindable var store: TarotAppStore
     @State private var birthDate: Date = {
@@ -22,9 +22,26 @@ public struct AcademyPlaygroundView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: TarotSpacing.xl) {
-                birthTarotCalculatorSection
-                intuitionQuizSection
+            VStack(alignment: .leading, spacing: TarotSpacing.md) {
+                TarotGlideSegmentedControl(
+                    segments: PlaygroundSection.allCases.map { section in
+                        TarotGlideSegmentedControl.Segment(
+                            value: section,
+                            label: section.title.resolve(store.locale),
+                            accessibilityId: section.accessibilityId
+                        )
+                    },
+                    selection: $store.playgroundSection
+                )
+
+                switch store.playgroundSection {
+                case .intuitionQuiz:
+                    intuitionQuizSection
+                case .classicSpreads:
+                    classicSpreadsSection
+                case .birthTarot:
+                    birthTarotCalculatorSection
+                }
             }
             .padding(.horizontal, TarotSpacing.md)
             .padding(.top, TarotSpacing.xs)
@@ -39,109 +56,7 @@ public struct AcademyPlaygroundView: View {
         }
     }
 
-    // MARK: - Birth, Soul & Yearly Major Arcana
-
-    private var birthTarotCalculatorSection: some View {
-        let reading = TarotAstrologyEngine.calculateBirthTarot(birthDate: birthDate)
-        let personalityCard = TarotDeckCatalog.majorCard(number: reading.personalityMajorNumber)
-        let soulCard = TarotDeckCatalog.majorCard(number: reading.soulMajorNumber)
-        let yearlyCard = TarotDeckCatalog.majorCard(number: reading.yearlyMajorNumber)
-
-        return VStack(alignment: .leading, spacing: TarotSpacing.md) {
-            HStack {
-                Label(
-                    TarotStrings.birthTarotSectionTitle.resolve(store.locale),
-                    systemImage: "sparkles"
-                )
-                .tarotFont(.cardTitle)
-                .foregroundStyle(Color(rgba: palette.textPrimary))
-
-                Spacer()
-            }
-
-            HStack {
-                Text(TarotStrings.birthDatePickerLabel.resolve(store.locale))
-                    .tarotFont(.body, weight: .medium)
-                    .foregroundStyle(Color(rgba: palette.textSecondary))
-                Spacer()
-                DatePicker(
-                    "",
-                    selection: Binding(
-                        get: { birthDate },
-                        set: { newDate in
-                            birthDate = newDate
-                            store.setSavedBirthDate(newDate)
-                        }
-                    ),
-                    displayedComponents: .date
-                )
-                .labelsHidden()
-            }
-            .padding(TarotSpacing.md)
-            .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
-
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 180), spacing: TarotSpacing.md)],
-                spacing: TarotSpacing.md
-            ) {
-                if let personalityCard {
-                    birthArcanaTile(
-                        roleTitle: TarotStrings.personalityCardTitle.resolve(store.locale),
-                        card: personalityCard
-                    )
-                }
-                if let soulCard {
-                    birthArcanaTile(
-                        roleTitle: TarotStrings.soulCardTitle.resolve(store.locale),
-                        card: soulCard
-                    )
-                }
-                if let yearlyCard {
-                    birthArcanaTile(
-                        roleTitle: "\(reading.referenceYear) · \(TarotStrings.yearlyCardTitle.resolve(store.locale))",
-                        card: yearlyCard
-                    )
-                }
-            }
-        }
-    }
-
-    private func birthArcanaTile(roleTitle: String, card: TarotCard) -> some View {
-        Button {
-            store.inspectedCard = card
-        } label: {
-            VStack(spacing: 10) {
-                Text(roleTitle)
-                    .tarotFont(.support, weight: .bold)
-                    .foregroundStyle(Color(rgba: palette.accentGold))
-
-                ProceduralTarotCardFaceView(
-                    card: card,
-                    orientation: .upright,
-                    locale: store.locale,
-                    compact: true
-                )
-                .frame(width: 106, height: 175)
-
-                Text("\(card.roman) · \(card.name.resolve(store.locale))")
-                    .tarotFont(.cardTitle)
-                    .foregroundStyle(Color(rgba: palette.textPrimary))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
-
-                Text(card.uprightKeywords.resolve(store.locale).joined(separator: " · "))
-                    .tarotFont(.micro, weight: .regular)
-                    .foregroundStyle(Color(rgba: palette.textSecondary))
-                    .lineLimit(1)
-            }
-            .padding(TarotSpacing.md)
-            .frame(maxWidth: .infinity)
-            .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
-        }
-        .buttonStyle(LiquidGlassInteractiveButtonStyle())
-    }
-
-    // MARK: - Intuition Resonance Quiz
+    // MARK: - 1. Intuition Resonance Quiz
 
     private var intuitionQuizSection: some View {
         let quiz = store.currentQuiz
@@ -267,5 +182,157 @@ public struct AcademyPlaygroundView: View {
         .buttonStyle(LiquidGlassInteractiveButtonStyle())
         .disabled(answered)
         .accessibilityIdentifier("tarot.quiz.option.\(index)")
+    }
+
+    // MARK: - 2. Classic Tarot Spreads (Relocated from Home)
+
+    private var classicSpreadsSection: some View {
+        let ordered = store.homeOrderedSpreads
+        let topRecommendedId = ordered.first?.id
+
+        return VStack(alignment: .leading, spacing: TarotSpacing.md) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Label(
+                        TarotStrings.spreadsSectionTitle.resolve(store.locale),
+                        systemImage: "sparkles.rectangle.stack.fill"
+                    )
+                    .tarotFont(.cardTitle)
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+
+                    Spacer()
+
+                    TarotGlassBadge(
+                        text: store.homeSelectedTopic.localizedName.resolve(store.locale),
+                        systemImage: store.homeSelectedTopic.systemImage
+                    )
+                }
+
+                Text(TarotStrings.classicSpreadsSectionSubtitle.resolve(store.locale))
+                    .tarotFont(.support)
+                    .foregroundStyle(Color(rgba: palette.textSecondary))
+            }
+
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 270), spacing: TarotSpacing.md)],
+                spacing: TarotSpacing.md
+            ) {
+                ForEach(ordered) { spread in
+                    SpreadGlassCard(
+                        spread: spread,
+                        isTopTopicMatch: spread.id == topRecommendedId,
+                        locale: store.locale
+                    ) {
+                        store.startRitual(
+                            spread: spread,
+                            topic: store.homeSelectedTopic,
+                            prefilledQuestion: store.homeQuestionText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - 3. Birth, Soul & Yearly Major Arcana
+
+    private var birthTarotCalculatorSection: some View {
+        let reading = TarotAstrologyEngine.calculateBirthTarot(birthDate: birthDate)
+        let personalityCard = TarotDeckCatalog.majorCard(number: reading.personalityMajorNumber)
+        let soulCard = TarotDeckCatalog.majorCard(number: reading.soulMajorNumber)
+        let yearlyCard = TarotDeckCatalog.majorCard(number: reading.yearlyMajorNumber)
+
+        return VStack(alignment: .leading, spacing: TarotSpacing.md) {
+            HStack {
+                Label(
+                    TarotStrings.birthTarotSectionTitle.resolve(store.locale),
+                    systemImage: "sparkles"
+                )
+                .tarotFont(.cardTitle)
+                .foregroundStyle(Color(rgba: palette.textPrimary))
+
+                Spacer()
+            }
+
+            HStack {
+                Text(TarotStrings.birthDatePickerLabel.resolve(store.locale))
+                    .tarotFont(.body, weight: .medium)
+                    .foregroundStyle(Color(rgba: palette.textSecondary))
+                Spacer()
+                DatePicker(
+                    "",
+                    selection: Binding(
+                        get: { birthDate },
+                        set: { newDate in
+                            birthDate = newDate
+                            store.setSavedBirthDate(newDate)
+                        }
+                    ),
+                    displayedComponents: .date
+                )
+                .labelsHidden()
+            }
+            .padding(TarotSpacing.md)
+            .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 180), spacing: TarotSpacing.md)],
+                spacing: TarotSpacing.md
+            ) {
+                if let personalityCard {
+                    birthArcanaTile(
+                        roleTitle: TarotStrings.personalityCardTitle.resolve(store.locale),
+                        card: personalityCard
+                    )
+                }
+                if let soulCard {
+                    birthArcanaTile(
+                        roleTitle: TarotStrings.soulCardTitle.resolve(store.locale),
+                        card: soulCard
+                    )
+                }
+                if let yearlyCard {
+                    birthArcanaTile(
+                        roleTitle: "\(reading.referenceYear) · \(TarotStrings.yearlyCardTitle.resolve(store.locale))",
+                        card: yearlyCard
+                    )
+                }
+            }
+        }
+    }
+
+    private func birthArcanaTile(roleTitle: String, card: TarotCard) -> some View {
+        Button {
+            store.inspectedCard = card
+        } label: {
+            VStack(spacing: 10) {
+                Text(roleTitle)
+                    .tarotFont(.support, weight: .bold)
+                    .foregroundStyle(Color(rgba: palette.accentGold))
+
+                ProceduralTarotCardFaceView(
+                    card: card,
+                    orientation: .upright,
+                    locale: store.locale,
+                    compact: true
+                )
+                .frame(width: 106, height: 175)
+
+                Text("\(card.roman) · \(card.name.resolve(store.locale))")
+                    .tarotFont(.cardTitle)
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+
+                Text(card.uprightKeywords.resolve(store.locale).joined(separator: " · "))
+                    .tarotFont(.micro, weight: .regular)
+                    .foregroundStyle(Color(rgba: palette.textSecondary))
+                    .lineLimit(1)
+            }
+            .padding(TarotSpacing.md)
+            .frame(maxWidth: .infinity)
+            .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+        }
+        .buttonStyle(LiquidGlassInteractiveButtonStyle())
     }
 }

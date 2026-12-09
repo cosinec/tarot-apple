@@ -17,6 +17,7 @@ public struct LiquidGlassSurfaceModifier: ViewModifier {
     private let tintOverride: RGBAColor?
 
     @Environment(\.tarotPalette) private var palette
+    @Environment(\.tarotIsModalSheet) private var isModalSheet
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     public init(
@@ -40,9 +41,46 @@ public struct LiquidGlassSurfaceModifier: ViewModifier {
                         lineWidth: 1
                     )
                 )
+        } else if isModalSheet {
+            modalSheetLightweightSurface(content: content, shape: shape)
         } else {
             applyAdaptiveGlass(to: content, shape: shape)
         }
+    }
+
+    /// Lightweight GPU-friendly surface used inside sliding modal `.sheet`s to avoid stacked live backdrop sampling and multi-pass Gaussian shadows during presentation transitions.
+    @ViewBuilder
+    private func modalSheetLightweightSurface(
+        content: Content,
+        shape: RoundedRectangle
+    ) -> some View {
+        let tintColor = Color(rgba: tintOverride ?? baseFillToken)
+        content
+            .background {
+                shape.fill(
+                    LinearGradient(
+                        colors: [
+                            Color(rgba: palette.opaqueFallbackSurface).opacity(0.92),
+                            tintColor.opacity(style == .hero ? 0.52 : 0.36),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            }
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color(rgba: palette.glassSpecularTop).opacity(0.68),
+                            Color(rgba: palette.hairlineRing),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1.0
+                )
+            )
     }
 
     @ViewBuilder
@@ -60,8 +98,6 @@ public struct LiquidGlassSurfaceModifier: ViewModifier {
                         .glassEffect(.regular, in: shape)
                 }
                 .overlay(specularRimOverlay(shape: shape))
-                // Beautiful UI smooth layered shadow stack: tight contact shadow + soft ambient dispersion
-                .shadow(color: Color.black.opacity(contactShadowOpacity), radius: 2, x: 0, y: 1)
                 .shadow(color: Color.black.opacity(shadowOpacity), radius: shadowRadius, x: 0, y: ambientOffsetY)
         } else {
             frostedFallback(content: content, shape: shape, tintColor: tintColor)
@@ -94,7 +130,6 @@ public struct LiquidGlassSurfaceModifier: ViewModifier {
                 }
             }
             .overlay(specularRimOverlay(shape: shape))
-            .shadow(color: Color.black.opacity(contactShadowOpacity), radius: 2, x: 0, y: 1)
             .shadow(color: Color.black.opacity(shadowOpacity), radius: shadowRadius, x: 0, y: ambientOffsetY)
     }
 
