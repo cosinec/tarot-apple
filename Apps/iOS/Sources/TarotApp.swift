@@ -11,7 +11,16 @@ struct TarotApp: App {
             let suiteName = "io.cosine.tarot.uitesting"
             let defaults = UserDefaults(suiteName: suiteName) ?? .standard
             defaults.removePersistentDomain(forName: suiteName)
-            return TarotAppStore(userDefaults: defaults)
+            let vault = TarotSecureAccountVault(
+                serviceIdentifier: "io.cosine.tarot.uitesting.auth",
+                userDefaults: defaults,
+                preferKeychain: false
+            )
+            let authService = DefaultTarotAuthService(
+                vault: vault,
+                cooldownSeconds: 2
+            )
+            return TarotAppStore(userDefaults: defaults, authService: authService)
         }
         return TarotAppStore()
     }()

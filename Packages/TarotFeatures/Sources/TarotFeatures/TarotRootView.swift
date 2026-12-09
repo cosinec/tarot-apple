@@ -14,6 +14,10 @@ public struct TarotRootView: View {
     }
 
     public var body: some View {
+        let isModalOverlayPresented = (store.activeRitual != nil)
+            || store.isShowingAuthOverlay
+            || store.isShowingAccountCenterOverlay
+
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
                 topNavigationHeader
@@ -35,38 +39,33 @@ public struct TarotRootView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .allowsHitTesting(!isModalOverlayPresented)
+            .accessibilityHidden(isModalOverlayPresented)
 
-            if store.activeRitual == nil && !store.isShowingAuthOverlay && !store.isShowingAccountCenterOverlay {
+            if !isModalOverlayPresented {
                 FloatingGlassTabBar(
                     selectedTab: $store.selectedTab,
                     locale: store.locale
                 )
                 .padding(.horizontal, TarotSpacing.lg)
                 .padding(.bottom, TarotSpacing.sm)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
             if store.activeRitual != nil {
                 RitualExperienceView(store: store)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
                     .zIndex(10)
             }
 
             if store.isShowingAccountCenterOverlay {
                 TarotAccountCenterOverlayView(store: store)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
                     .zIndex(15)
             }
 
             if store.isShowingAuthOverlay {
                 TarotAuthOverlayView(store: store)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
                     .zIndex(20)
             }
         }
-        .animation(.spring(response: 0.36, dampingFraction: 0.84), value: store.activeRitual != nil)
-        .animation(.spring(response: 0.34, dampingFraction: 0.86), value: store.isShowingAuthOverlay)
-        .animation(.spring(response: 0.34, dampingFraction: 0.86), value: store.isShowingAccountCenterOverlay)
         .sheet(item: $store.inspectedCard) { card in
             TarotThemeContainer(preferences: store.preferences) {
                 CardDetailSheetView(
@@ -205,7 +204,6 @@ public struct FloatingGlassTabBar: View {
     @Binding var selectedTab: TarotRootTab
     let locale: TarotLocale
 
-    @Namespace private var tabGlideNamespace
     @Environment(\.tarotPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -215,17 +213,15 @@ public struct FloatingGlassTabBar: View {
     }
 
     public var body: some View {
-        HStack(spacing: 6) {
-            ForEach(TarotRootTab.allCases) { tab in
+        let tabs = TarotRootTab.allCases
+        let spacing: CGFloat = 6
+        let selectedIndex = tabs.firstIndex(of: selectedTab) ?? 0
+
+        HStack(spacing: spacing) {
+            ForEach(tabs) { tab in
                 let isSelected = (tab == selectedTab)
                 Button {
-                    if reduceMotion {
-                        selectedTab = tab
-                    } else {
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                            selectedTab = tab
-                        }
-                    }
+                    selectedTab = tab
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: tab.systemImage)
@@ -242,25 +238,37 @@ public struct FloatingGlassTabBar: View {
                     )
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
-                    .background {
-                        if isSelected {
-                            Capsule(style: .continuous)
-                                .fill(Color(rgba: palette.accentGold).opacity(0.15))
-                                .overlay(
-                                    Capsule(style: .continuous)
-                                        .strokeBorder(
-                                            Color(rgba: palette.accentGold).opacity(0.42),
-                                            lineWidth: 0.9
-                                        )
-                                )
-                                .shadow(color: Color.black.opacity(0.18), radius: 3, x: 0, y: 1)
-                                .matchedGeometryEffect(id: "tarot.floating.tab.glide", in: tabGlideNamespace)
-                        }
-                    }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(LiquidGlassInteractiveButtonStyle(pressedScale: 0.96))
                 .accessibilityIdentifier(tab.accessibilityId)
+            }
+        }
+        .background {
+            if !tabs.isEmpty {
+                GeometryReader { proxy in
+                    let count = CGFloat(tabs.count)
+                    let totalSpacing = spacing * CGFloat(max(tabs.count - 1, 0))
+                    let thumbWidth = max(0, (proxy.size.width - totalSpacing) / count)
+
+                    Capsule(style: .continuous)
+                        .fill(Color(rgba: palette.accentGold).opacity(0.15))
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .strokeBorder(
+                                    Color(rgba: palette.accentGold).opacity(0.42),
+                                    lineWidth: 0.9
+                                )
+                        )
+                        .shadow(color: Color.black.opacity(0.18), radius: 3, x: 0, y: 1)
+                        .frame(width: thumbWidth, height: proxy.size.height)
+                        .offset(x: CGFloat(selectedIndex) * (thumbWidth + spacing))
+                        .animation(
+                            reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.84),
+                            value: selectedIndex
+                        )
+                }
+                .allowsHitTesting(false)
             }
         }
         .padding(6)

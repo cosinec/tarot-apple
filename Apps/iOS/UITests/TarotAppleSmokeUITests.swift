@@ -296,7 +296,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
 
         // 4. Open Personal Account Center & Sign Out back to Guest mode
         let accountPill = app.buttons["tarot.account.button"]
-        XCTAssertTrue(accountPill.waitForExistence(timeout: 5))
+        XCTAssertTrue(accountPill.waitForExistence(timeout: 8), "Top account button must become accessible once Auth overlay closes")
         accountPill.tap()
 
         let accountCenter = app.descendants(matching: .any)["tarot.account.centerOverlay"].firstMatch

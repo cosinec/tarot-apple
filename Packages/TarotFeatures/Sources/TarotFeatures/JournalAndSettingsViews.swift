@@ -434,7 +434,6 @@ public struct TarotSettingsView: View {
                                     .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
                             )
                     )
-                    .animation(.spring(response: 0.28, dampingFraction: 0.84), value: store.preferences.fontScale)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("tarot.settings.fontPreview")
                 }

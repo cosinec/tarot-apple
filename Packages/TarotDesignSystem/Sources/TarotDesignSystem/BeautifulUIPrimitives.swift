@@ -58,6 +58,7 @@ public struct TarotStatusPill: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
+        .fixedSize(horizontal: true, vertical: false)
         .background {
             Capsule(style: .continuous)
                 .fill(fillColor(for: resolved))
@@ -132,7 +133,6 @@ public struct TarotGlideSegmentedControl<Option: Hashable>: View {
 
     private let segments: [Segment]
     @Binding private var selection: Option
-    @Namespace private var glideNamespace
     @Environment(\.tarotPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -142,9 +142,36 @@ public struct TarotGlideSegmentedControl<Option: Hashable>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 4) {
+        let spacing: CGFloat = 4
+        let selectedIndex = segments.firstIndex(where: { $0.value == selection }) ?? 0
+
+        HStack(spacing: spacing) {
             ForEach(segments) { segment in
                 segmentButton(for: segment)
+            }
+        }
+        .background {
+            if !segments.isEmpty {
+                GeometryReader { proxy in
+                    let count = CGFloat(segments.count)
+                    let totalSpacing = spacing * CGFloat(max(segments.count - 1, 0))
+                    let thumbWidth = max(0, (proxy.size.width - totalSpacing) / count)
+
+                    Capsule(style: .continuous)
+                        .fill(Color(rgba: palette.glassElevatedFill))
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
+                        )
+                        .shadow(color: Color.black.opacity(0.22), radius: 3, x: 0, y: 1)
+                        .frame(width: thumbWidth, height: proxy.size.height)
+                        .offset(x: CGFloat(selectedIndex) * (thumbWidth + spacing))
+                        .animation(
+                            reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.86),
+                            value: selectedIndex
+                        )
+                }
+                .allowsHitTesting(false)
             }
         }
         .padding(3)
@@ -162,13 +189,7 @@ public struct TarotGlideSegmentedControl<Option: Hashable>: View {
     private func segmentButton(for segment: Segment) -> some View {
         let isSelected = (segment.value == selection)
         let btn = Button {
-            if reduceMotion {
-                selection = segment.value
-            } else {
-                withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
-                    selection = segment.value
-                }
-            }
+            selection = segment.value
         } label: {
             HStack(spacing: 5) {
                 if let systemImage = segment.systemImage {
@@ -188,18 +209,6 @@ public struct TarotGlideSegmentedControl<Option: Hashable>: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
             .padding(.horizontal, 8)
-            .background {
-                if isSelected {
-                    Capsule(style: .continuous)
-                        .fill(Color(rgba: palette.glassElevatedFill))
-                        .overlay(
-                            Capsule(style: .continuous)
-                                .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
-                        )
-                        .shadow(color: Color.black.opacity(0.22), radius: 3, x: 0, y: 1)
-                        .matchedGeometryEffect(id: "tarot.glide.thumb", in: glideNamespace)
-                }
-            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
