@@ -154,28 +154,88 @@ struct TarotFeaturesTests {
         #expect(session.spread.id == .twoPaths)
         #expect(session.shuffleCount == 2)
 
-        // Inline reshuffle resets partial selection and increments shuffleCount
+        // Inline reshuffle resets partial face-up gacha draws, bumps deckDealGeneration, and increments shuffleCount
+        let initialDealGen = try #require(store.activeRitual?.deckDealGeneration)
         store.selectCardFromFan(deckIndex: 3)
         #expect(store.activeRitual?.selectedDeckIndices == [3])
+        #expect(store.activeRitual?.drawnCards.count == 1)
+        #expect(store.activeRitual?.drawnCards.first?.isRevealed == true)
+        #expect(store.activeRitual?.lastFlippedPositionIndex == 0)
+
         store.reshuffleActiveFanDeck()
         #expect(store.activeRitual?.selectedDeckIndices.isEmpty == true)
+        #expect(store.activeRitual?.drawnCards.isEmpty == true)
+        #expect(store.activeRitual?.lastFlippedPositionIndex == nil)
         #expect(store.activeRitual?.shuffleCount == 3)
+        #expect((store.activeRitual?.deckDealGeneration ?? 0) > initialDealGen)
 
-        // Pick 2 cards manually and quick-draw remaining 3
+        // Gacha 1-prompt-1-tap: picking 2 cards manually immediately flips & deposits them face-up, then quick-draw fills remaining 3
         store.selectCardFromFan(deckIndex: 5)
+        #expect(store.activeRitual?.drawnCards.count == 1)
+        #expect(store.activeRitual?.drawnCards[0].isRevealed == true)
+        #expect(store.activeRitual?.lastFlippedPositionIndex == 0)
+
         store.selectCardFromFan(deckIndex: 18)
+        #expect(store.activeRitual?.drawnCards.count == 2)
+        #expect(store.activeRitual?.drawnCards[1].isRevealed == true)
+        #expect(store.activeRitual?.lastFlippedPositionIndex == 1)
+
         store.quickDrawRemainingCards()
 
         #expect(store.activeRitual?.stage == .revelation)
         #expect(store.activeRitual?.drawnCards.count == 5)
+        #expect(store.activeRitual?.allCardsRevealed == true)
+        #expect(store.readings.count == 1)
         let answer = try #require(store.activeRitual?.synthesis?.questionAnswer)
         #expect(answer.displayQuestion.zhCN == "去新公司还是留在现在的团队更适合我？")
         #expect(answer.twoPathComparison != nil)
         #expect(answer.slotInsights.count == 5)
 
+        // Calling revealAllCards after gacha auto-reveal remains idempotent (no duplicate journal record)
         store.revealAllCards()
         #expect(store.activeRitual?.allCardsRevealed == true)
         #expect(store.readings.count == 1)
+
+        // Verify pure manual 1-by-1 gacha flip completes on final tap without quickDraw
+        store.selectHomeTopic(.general)
+        store.selectHomeDepth(.quickOne)
+        store.homeQuestionText = "今天适合主动推进合作吗？"
+        store.startQuestionReading()
+        #expect(store.activeRitual?.spread.cardCount == 1)
+        store.selectCardFromFan(deckIndex: 12)
+        #expect(store.activeRitual?.stage == .revelation)
+        #expect(store.activeRitual?.allCardsRevealed == true)
+        #expect(store.readings.count == 2)
+    }
+
+    @MainActor
+    @Test("Four Tarot deck editions persist across reloads and decode backward-compatibly from legacy preference payloads")
+    func fourTarotDeckEditionsPersistenceAndBackwardCompatibility() throws {
+        #expect(TarotDeckEdition.allCases.count == 4)
+
+        // Legacy payload missing `deckEdition` and `fontScale` must decode cleanly to `.classicWaite` & `.standard`
+        let legacyJSON = Data(#"{"locale":"zh-Hans","themePreset":"aetherAbyss","allowReversals":true,"enableHaptics":true}"#.utf8)
+        let decodedLegacy = try JSONDecoder().decode(TarotUserPreferences.self, from: legacyJSON)
+        #expect(decodedLegacy.deckEdition == .classicWaite)
+        #expect(decodedLegacy.fontScale == .standard)
+
+        let suiteName = "io.cosine.tarot.deckeditions.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = TarotAppStore(userDefaults: defaults, featureFlags: .default)
+        #expect(store.preferences.deckEdition == .classicWaite)
+
+        for edition in TarotDeckEdition.allCases {
+            store.setDeckEdition(edition)
+            #expect(store.preferences.deckEdition == edition)
+            #expect(!edition.localizedName.zhCN.isEmpty)
+            #expect(!edition.plainSummary.zhCN.isEmpty)
+        }
+
+        store.setDeckEdition(.thothAlchemy)
+        let reloaded = TarotAppStore(userDefaults: defaults, featureFlags: .default)
+        #expect(reloaded.preferences.deckEdition == .thothAlchemy)
     }
 
     @MainActor
@@ -429,13 +489,22 @@ struct TarotFeaturesTests {
         store.homeQuestionText = "我该接受新公司的 Offer，还是留在现在的团队继续深耕？"
         _ = try renderSnapshot(of: store, height: 880, fileName: "03_home_crossroads.png", exportDir: exportDir)
 
-        // 4. Focused Guided 78-card 3-row selection table (single unified guidance banner, zero artificial gold card highlights)
+        // 4. Gacha-style Guided 78-card table across all 4 Tarot Deck Editions (live face-up tray + 1-line takeaway banner)
         store.startQuestionReading()
         store.selectCardFromFan(deckIndex: 2)
         store.selectCardFromFan(deckIndex: 29)
-        _ = try renderSnapshot(of: store, height: 860, fileName: "04_guided_card_table.png", exportDir: exportDir)
+        for edition in TarotDeckEdition.allCases {
+            store.setDeckEdition(edition)
+            _ = try renderSnapshot(
+                of: store,
+                height: 1080,
+                fileName: "04_gacha_table_\(edition.rawValue).png",
+                exportDir: exportDir
+            )
+        }
+        store.setDeckEdition(.classicWaite)
 
-        // 5. Direct Question-Answer Hero report with unified card face + plain explanation rows
+        // 5. Direct Plain-Spoken Answer Hero report (zero meta-headers + top face-up showcase strip)
         store.quickDrawRemainingCards()
         store.revealAllCards()
         _ = try renderSnapshot(of: store, height: 2450, fileName: "05_direct_answer_report.png", exportDir: exportDir)

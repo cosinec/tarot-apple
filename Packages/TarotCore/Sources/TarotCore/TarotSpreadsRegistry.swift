@@ -35,19 +35,19 @@ public enum TarotSpreadsRegistry {
         difficulty: .beginner,
         estimatedMinutes: 1,
         systemImage: "sun.max.fill",
-        name: LocalizedText(zhCN: "每日星谕", zhTW: "每日星諭", en: "Daily Oracle"),
-        tagline: LocalizedText(zhCN: "1张牌 · 捕捉今日核心能量与行动锚点", zhTW: "1張牌 · 捕捉今日核心能量與行動錨點", en: "1 Card · Capture today's guiding frequency"),
+        name: LocalizedText(zhCN: "每日一牌", zhTW: "每日一牌", en: "Daily Focus"),
+        tagline: LocalizedText(zhCN: "1张牌 · 一句话看清今天重点抓什么、避什么坑", zhTW: "1張牌 · 一句話看清今天重點抓什麼、避什麼坑", en: "1 Card · One clear takeaway for today's focus & pitfall"),
         description: LocalizedText(
-            zhCN: "清晨或静心时刻抽取一张专属守护牌，照见今日主导能量、潜在契机与温柔提醒。",
-            zhTW: "清晨或靜心時刻抽取一張專屬守護牌，照見今日主導能量、潛在契機與溫柔提醒。",
-            en: "Draw a single anchor card to illuminate today's prevailing energy and mindful focus."
+            zhCN: "不用想复杂问题，抽 1 张直接看今天整体顺不顺、精力最该放哪件事上。",
+            zhTW: "不用想複雜問題，抽 1 張直接看今天整體順不順、精力最該放哪件事上。",
+            en: "Draw a single card to see today's main momentum, top priority, and one thing to watch."
         ),
         positions: [
             SpreadPosition(
                 index: 0,
                 key: "daily_core",
-                title: LocalizedText(zhCN: "今日星谕核心", zhTW: "今日星諭核心", en: "Today's Guiding Light"),
-                description: LocalizedText(zhCN: "贯穿今日的主导能量与最佳行动姿态", zhTW: "貫穿今日的主導能量與最佳行動姿態", en: "The primary archetype and mindful posture for today"),
+                title: LocalizedText(zhCN: "今日重点", zhTW: "今日重點", en: "Today's Focus"),
+                description: LocalizedText(zhCN: "今天最核心的状态与最管用的做法", zhTW: "今天最核心的狀態與最管用的做法", en: "Today's main takeaway and best practical move"),
                 normalizedX: 0.5,
                 normalizedY: 0.5
             ),
@@ -61,19 +61,19 @@ public enum TarotSpreadsRegistry {
         difficulty: .beginner,
         estimatedMinutes: 1,
         systemImage: "circle.lefthalf.filled.righthalf.striped.horizontal",
-        name: LocalizedText(zhCN: "是非直断阵", zhTW: "是非直斷陣", en: "Yes / No Polarity"),
-        tagline: LocalizedText(zhCN: "1张牌 · 为明确的是非问题给出倾向直断", zhTW: "1張牌 · 為明確的是非問題給出傾向直斷", en: "1 Card · Clear directional verdict for closed questions"),
+        name: LocalizedText(zhCN: "是非速断阵", zhTW: "是非速斷陣", en: "Yes / No Verdict"),
+        tagline: LocalizedText(zhCN: "1张牌 · 能成还是不能成、该冲还是先缓一缓", zhTW: "1張牌 · 能成還是不能成、該衝還是先緩一緩", en: "1 Card · Direct green-light or hold-back verdict"),
         description: LocalizedText(
-            zhCN: "针对「该不该推进」「能否顺利达成」等明确是非问题，结合牌面极性与正逆位给出倾向判断与附加条件。",
-            zhTW: "針對「該不該推進」「能否順利達成」等明確是非問題，結合牌面極性與正逆位給出傾向判斷與附加條件。",
-            en: "Combines intrinsic card polarity and upright/reversed dignity to answer focused Yes/No questions."
+            zhCN: "专答「能不能过」「该不该做」「会不会成」这类是非题，直接给明确倾向和前提条件。",
+            zhTW: "專答「能不能過」「該不該做」「會不會成」這類是非題，直接給明確傾向和前提條件。",
+            en: "Built for clear Yes/No questions—gives an immediate lean and the condition that decides it."
         ),
         positions: [
             SpreadPosition(
                 index: 0,
                 key: "yes_no_verdict",
-                title: LocalizedText(zhCN: "是非核心直断", zhTW: "是非核心直斷", en: "Polarity Verdict"),
-                description: LocalizedText(zhCN: "揭示事件顺流与否及背后成败关键", zhTW: "揭示事件順流與否及背後成敗關鍵", en: "Directional lean and key condition governing the outcome"),
+                title: LocalizedText(zhCN: "直接结论", zhTW: "直接結論", en: "Direct Verdict"),
+                description: LocalizedText(zhCN: "这件事成算大不大、关键卡在哪个条件", zhTW: "這件事成算大不大、關鍵卡在哪個條件", en: "Whether odds favor you and what condition matters most"),
                 normalizedX: 0.5,
                 normalizedY: 0.5
             ),
@@ -87,35 +87,35 @@ public enum TarotSpreadsRegistry {
         difficulty: .beginner,
         estimatedMinutes: 3,
         systemImage: "timeline.selection",
-        name: LocalizedText(zhCN: "时间之流圣三角", zhTW: "時間之流聖三角", en: "Time Flow Triad"),
-        tagline: LocalizedText(zhCN: "3张牌 · 串联过去成因、当下核心与未来走向", zhTW: "3張牌 · 串聯過去成因、當下核心與未來走向", en: "3 Cards · Past roots, present reality, future trajectory"),
+        name: LocalizedText(zhCN: "来龙去脉三牌阵", zhTW: "來龍去脈三牌陣", en: "Past · Now · Next"),
+        tagline: LocalizedText(zhCN: "3张牌 · 为什么走到这步、眼下关键在哪、最后结果如何", zhTW: "3張牌 · 為什麼走到這步、眼下關鍵在哪、最後結果如何", en: "3 Cards · How it started, what matters now, where it lands"),
         description: LocalizedText(
-            zhCN: "最经典的高频塔罗牌阵，清晰呈现事件从成因积累、现状焦点到自然演进的完整脉络。",
-            zhTW: "最經典的高頻塔羅牌陣，清晰呈現事件從成因積累、現狀焦點到自然演進的完整脈絡。",
-            en: "The timeless triad tracing how past influences shape present choices and future momentum."
+            zhCN: "最实用好懂的万用 3 张牌：按起因、现状抓手、后续结果三步把一件事讲清楚。",
+            zhTW: "最實用好懂的萬用 3 張牌：按起因、現狀抓手、後續結果三步把一件事講清楚。",
+            en: "The clearest all-purpose 3-card spread: root cause, your current lever, and likely outcome."
         ),
         positions: [
             SpreadPosition(
                 index: 0,
                 key: "past",
-                title: LocalizedText(zhCN: "过去成因", zhTW: "過去成因", en: "Past Roots"),
-                description: LocalizedText(zhCN: "塑造当前局面的前因与背景能量", zhTW: "塑造當前局面的前因與背景能量", en: "Foundational events and energies leading here"),
+                title: LocalizedText(zhCN: "事情起因", zhTW: "事情起因", en: "How It Started"),
+                description: LocalizedText(zhCN: "造成今天局面的真正前因", zhTW: "造成今天局面的真正前因", en: "What actually led to the current situation"),
                 normalizedX: 0.18,
                 normalizedY: 0.52
             ),
             SpreadPosition(
                 index: 1,
                 key: "present",
-                title: LocalizedText(zhCN: "当下核心", zhTW: "當下核心", en: "Present Core"),
-                description: LocalizedText(zhCN: "此刻正在发生的关键焦点与你手中的主动权", zhTW: "此刻正在發生的關鍵焦點與你手中的主動權", en: "Current reality and your immediate leverage"),
+                title: LocalizedText(zhCN: "眼下关键", zhTW: "眼下關鍵", en: "Key Right Now"),
+                description: LocalizedText(zhCN: "现在最核心的矛盾和你手里的主动权", zhTW: "現在最核心的矛盾和你手裡的主動權", en: "The main issue right now and what you control"),
                 normalizedX: 0.50,
                 normalizedY: 0.44
             ),
             SpreadPosition(
                 index: 2,
                 key: "future",
-                title: LocalizedText(zhCN: "未来走向", zhTW: "未來走向", en: "Emerging Future"),
-                description: LocalizedText(zhCN: "顺应当前趋势自然演进的方向与启示", zhTW: "順應當前趨勢自然演進的方向與啟示", en: "Where the current trajectory naturally leads"),
+                title: LocalizedText(zhCN: "后续结果", zhTW: "後續結果", en: "Likely Outcome"),
+                description: LocalizedText(zhCN: "照目前趋势发展下去的最终走向", zhTW: "照目前趨勢發展下去的最終走向", en: "Where things naturally head from here"),
                 normalizedX: 0.82,
                 normalizedY: 0.52
             ),
@@ -129,35 +129,35 @@ public enum TarotSpreadsRegistry {
         difficulty: .beginner,
         estimatedMinutes: 3,
         systemImage: "sparkles.rectangle.stack.fill",
-        name: LocalizedText(zhCN: "身心灵调频阵", zhTW: "身心靈調頻陣", en: "Mind · Body · Spirit"),
-        tagline: LocalizedText(zhCN: "3张牌 · 校准思绪、行动与灵性直觉的内在平衡", zhTW: "3張牌 · 校準思緒、行動與靈性直覺的內在平衡", en: "3 Cards · Harmonize mental, physical, and soulful alignment"),
+        name: LocalizedText(zhCN: "解内耗三牌阵", zhTW: "解內耗三牌陣", en: "Head · Action · Heart"),
+        tagline: LocalizedText(zhCN: "3张牌 · 拆开脑子纠结的、实际该做的、心里真正要的", zhTW: "3張牌 · 拆開腦子糾結的、實際該做的、心裡真正要的", en: "3 Cards · Separate overthinking, real action, and true desire"),
         description: LocalizedText(
-            zhCN: "当你感到内耗或迷茫时，从头脑认知、现实身体行动与深层灵性需求三个切面找回内在对齐。",
-            zhTW: "當你感到內耗或迷茫時，從頭腦認知、現實身體行動與深層靈性需求三個切面找回內在對齊。",
-            en: "Realign thought patterns, grounded bodily energy, and higher spiritual intuition."
+            zhCN: "想太多、睡不好或拿不定主意时用：帮你分清哪些是瞎焦虑，现实里第一步该干嘛。",
+            zhTW: "想太多、睡不好或拿不定主意時用：幫你分清哪些是瞎焦慮，現實裡第一步該幹嘛。",
+            en: "Best when overthinking—separates mental noise from concrete action and what you truly want."
         ),
         positions: [
             SpreadPosition(
                 index: 0,
                 key: "mind",
-                title: LocalizedText(zhCN: "心智思绪 · Mind", zhTW: "心智思緒 · Mind", en: "Mind · Clarity"),
-                description: LocalizedText(zhCN: "你当前的念头模式与需要厘清的认知", zhTW: "你當前的念頭模式與需要釐清的認知", en: "Current thought patterns and mental focus"),
+                title: LocalizedText(zhCN: "脑子里的纠结", zhTW: "腦子裡的糾結", en: "Mental Knot"),
+                description: LocalizedText(zhCN: "你现在反复多想或卡住的念头", zhTW: "你現在反覆多想或卡住的念頭", en: "What your mind keeps looping on"),
                 normalizedX: 0.20,
                 normalizedY: 0.50
             ),
             SpreadPosition(
                 index: 1,
                 key: "body",
-                title: LocalizedText(zhCN: "现实身心 · Body", zhTW: "現實身心 · Body", en: "Body · Grounding"),
-                description: LocalizedText(zhCN: "身体能量状态与现实生活中的落地行动", zhTW: "身體能量狀態與現實生活中的落地行動", en: "Physical vitality and tangible daily habits"),
+                title: LocalizedText(zhCN: "现实该做的事", zhTW: "現實該做的事", en: "Concrete Move"),
+                description: LocalizedText(zhCN: "落到日常生活里最管用的实际行动", zhTW: "落到日常生活裡最管用的實際行動", en: "The most effective practical step in daily life"),
                 normalizedX: 0.50,
                 normalizedY: 0.50
             ),
             SpreadPosition(
                 index: 2,
                 key: "spirit",
-                title: LocalizedText(zhCN: "高我灵性 · Spirit", zhTW: "高我靈性 · Spirit", en: "Spirit · Calling"),
-                description: LocalizedText(zhCN: "灵魂深处的真实渴望与更高指引", zhTW: "靈魂深處的真實渴望與更高指引", en: "Deep intuitive longing and higher harmony"),
+                title: LocalizedText(zhCN: "心里真正要的", zhTW: "心裡真正要的", en: "True Desire"),
+                description: LocalizedText(zhCN: "抛开顾虑后你内心真正认准的答案", zhTW: "拋開顧慮後你內心真正認準的答案", en: "What your heart actually wants beneath the noise"),
                 normalizedX: 0.80,
                 normalizedY: 0.50
             ),
@@ -171,51 +171,51 @@ public enum TarotSpreadsRegistry {
         difficulty: .intermediate,
         estimatedMinutes: 5,
         systemImage: "arrow.triangle.branch",
-        name: LocalizedText(zhCN: "二选一抉择阵", zhTW: "二選一抉擇陣", en: "Two-Path Crossroads"),
-        tagline: LocalizedText(zhCN: "5张牌 · 平行推演方案 A 与方案 B 的体验与结果", zhTW: "5張牌 · 平行推演方案 A 與方案 B 的體驗與結果", en: "5 Cards · Compare Path A and Path B side by side"),
+        name: LocalizedText(zhCN: "二选一对比阵", zhTW: "二選一對比陣", en: "Option A vs. B"),
+        tagline: LocalizedText(zhCN: "5张牌 · 方案 A 和方案 B 摆上台面，直接比过程和结果", zhTW: "5張牌 · 方案 A 和方案 B 擺上檯面，直接比過程和結果", en: "5 Cards · Put Option A and Option B side by side"),
         description: LocalizedText(
-            zhCN: "站在人生或职场的分岔路口，以 V 字对称结构直观对比两条路径各自的过程挑战与远期收获。",
-            zhTW: "站在人生或職場的分岔路口，以 V 字對稱結構直觀對比兩條路徑各自的過程挑戰與遠期收穫。",
-            en: "Illuminate crossroads decisions by contrasting the journey and outcome of Option A versus Option B."
+            zhCN: "纠结跳槽还是留下、主动还是放弃时专用：把两条路走起来累不累、结局好不好一次比清楚。",
+            zhTW: "糾結跳槽還是留下、主動還是放棄時專用：把兩條路走起來累不累、結局好不好一次比清楚。",
+            en: "Built for crossroads choices—compares the day-to-day reality and final payoff of both paths."
         ),
         positions: [
             SpreadPosition(
                 index: 0,
                 key: "chooser_core",
-                title: LocalizedText(zhCN: "抉择者立足点", zhTW: "抉擇者立足點", en: "Your Present Stance"),
-                description: LocalizedText(zhCN: "你站在岔路口的核心诉求与潜在盲点", zhTW: "你站在岔路口的核心訴求與潛在盲點", en: "Your underlying motivation at the crossroads"),
+                title: LocalizedText(zhCN: "你的真实诉求", zhTW: "你的真實訴求", en: "Your Core Need"),
+                description: LocalizedText(zhCN: "做这个决定时你最不能委屈的底线", zhTW: "做這個決定時你最不能委屈的底線", en: "What matters most to you at this crossroads"),
                 normalizedX: 0.50,
                 normalizedY: 0.80
             ),
             SpreadPosition(
                 index: 1,
                 key: "path_a_process",
-                title: LocalizedText(zhCN: "方案 A · 推进过程", zhTW: "方案 A · 推進過程", en: "Path A · Experience"),
-                description: LocalizedText(zhCN: "选择第一条路后将经历的状态与挑战", zhTW: "選擇第一條路後將經歷的狀態與挑戰", en: "What walking Path A feels like day to day"),
+                title: LocalizedText(zhCN: "选 A 的过程", zhTW: "選 A 的過程", en: "Path A · Process"),
+                description: LocalizedText(zhCN: "走方案 A 这一路会遇到的真实体验", zhTW: "走方案 A 這一路會遇到的真實體驗", en: "What walking Option A actually feels like"),
                 normalizedX: 0.28,
                 normalizedY: 0.50
             ),
             SpreadPosition(
                 index: 2,
                 key: "path_a_outcome",
-                title: LocalizedText(zhCN: "方案 A · 远期走向", zhTW: "方案 A · 遠期走向", en: "Path A · Outcome"),
-                description: LocalizedText(zhCN: "方案 A 自然延伸带来的阶段性结果", zhTW: "方案 A 自然延伸帶來的階段性結果", en: "Where Path A ultimately leads"),
+                title: LocalizedText(zhCN: "选 A 的结果", zhTW: "選 A 的結果", en: "Path A · Result"),
+                description: LocalizedText(zhCN: "走方案 A 最后能拿到的实际结局", zhTW: "走方案 A 最後能拿到的實際結局", en: "Where Option A ultimately lands"),
                 normalizedX: 0.18,
                 normalizedY: 0.20
             ),
             SpreadPosition(
                 index: 3,
                 key: "path_b_process",
-                title: LocalizedText(zhCN: "方案 B · 推进过程", zhTW: "方案 B · 推進過程", en: "Path B · Experience"),
-                description: LocalizedText(zhCN: "选择第二条路后将经历的状态与挑战", zhTW: "選擇第二條路後將經歷的狀態與挑戰", en: "What walking Path B feels like day to day"),
+                title: LocalizedText(zhCN: "选 B 的过程", zhTW: "選 B 的過程", en: "Path B · Process"),
+                description: LocalizedText(zhCN: "走方案 B 这一路会遇到的真实体验", zhTW: "走方案 B 這一路會遇到的真實體驗", en: "What walking Option B actually feels like"),
                 normalizedX: 0.72,
                 normalizedY: 0.50
             ),
             SpreadPosition(
                 index: 4,
                 key: "path_b_outcome",
-                title: LocalizedText(zhCN: "方案 B · 远期走向", zhTW: "方案 B · 遠期走向", en: "Path B · Outcome"),
-                description: LocalizedText(zhCN: "方案 B 自然延伸带来的阶段性结果", zhTW: "方案 B 自然延伸帶來的階段性結果", en: "Where Path B ultimately leads"),
+                title: LocalizedText(zhCN: "选 B 的结果", zhTW: "選 B 的結果", en: "Path B · Result"),
+                description: LocalizedText(zhCN: "走方案 B 最后能拿到的实际结局", zhTW: "走方案 B 最後能拿到的實際結局", en: "Where Option B ultimately lands"),
                 normalizedX: 0.82,
                 normalizedY: 0.20
             ),
@@ -229,51 +229,51 @@ public enum TarotSpreadsRegistry {
         difficulty: .intermediate,
         estimatedMinutes: 5,
         systemImage: "heart.circle.fill",
-        name: LocalizedText(zhCN: "维纳斯之爱金字塔", zhTW: "維納斯之愛金字塔", en: "Venus Love Pyramid"),
-        tagline: LocalizedText(zhCN: "5张牌 · 透视双方心意、羁绊现状、卡点与未来", zhTW: "5張牌 · 透視雙方心意、羈絆現狀、卡點與未來", en: "5 Cards · Mutual feelings, bond dynamics, blocks, and future"),
+        name: LocalizedText(zhCN: "关系透视五牌阵", zhTW: "關係透視五牌陣", en: "Relationship Mirror"),
+        tagline: LocalizedText(zhCN: "5张牌 · 你的状态、TA 的真心、两人卡点和最终走向", zhTW: "5張牌 · 你的狀態、TA 的真心、兩人卡點和最終走向", en: "5 Cards · Your side, their true feelings, friction, and future"),
         description: LocalizedText(
-            zhCN: "专为亲密关系、暗恋互动或深度合作设计，全方位照见彼此真实心境与升温契机。",
-            zhTW: "專為親密關係、暗戀互動或深度合作設計，全方位照見彼此真實心境與升溫契機。",
-            en: "Explore romantic or deep interpersonal bonds across mutual hearts, hidden blocks, and shared destiny."
+            zhCN: "暧昧、恋爱、冷战或深度合作都能用：不猜谜，直接摊开双方真实想法和能不能往下走。",
+            zhTW: "曖昧、戀愛、冷戰或深度合作都能用：不猜謎，直接攤開雙方真實想法和能不能往下走。",
+            en: "For crushes, partners, or close bonds—lays out both sides' true feelings, hidden blocks, and outcome."
         ),
         positions: [
             SpreadPosition(
                 index: 0,
                 key: "your_heart",
-                title: LocalizedText(zhCN: "你的真实心境", zhTW: "你的真實心境", en: "Your Heart"),
-                description: LocalizedText(zhCN: "你在这段连接中的期待、姿态与投射", zhTW: "你在這段連接中的期待、姿態與投射", en: "Your emotional stance and desire"),
+                title: LocalizedText(zhCN: "你的真实状态", zhTW: "你的真實狀態", en: "Your Stance"),
+                description: LocalizedText(zhCN: "你在这段关系里的真实投入与顾虑", zhTW: "你在這段關係裡的真實投入與顧慮", en: "How you are showing up emotionally"),
                 normalizedX: 0.22,
                 normalizedY: 0.62
             ),
             SpreadPosition(
                 index: 1,
                 key: "partner_heart",
-                title: LocalizedText(zhCN: "对方内在能量", zhTW: "對方內在能量", en: "Their Energy"),
-                description: LocalizedText(zhCN: "对方当下的真实感受或向你靠近的能量", zhTW: "對方當下的真實感受或向你靠近的能量", en: "Partner's or incoming love's emotional frequency"),
+                title: LocalizedText(zhCN: "TA 的真实想法", zhTW: "TA 的真實想法", en: "Their True View"),
+                description: LocalizedText(zhCN: "对方心里目前对你的真实态度", zhTW: "對方心裡目前對你的真實態度", en: "What the other person genuinely feels right now"),
                 normalizedX: 0.78,
                 normalizedY: 0.62
             ),
             SpreadPosition(
                 index: 2,
                 key: "bond_core",
-                title: LocalizedText(zhCN: "关系羁绊核心", zhTW: "關係羈絆核心", en: "Current Bond"),
-                description: LocalizedText(zhCN: "两人之间正在流动的主旋律与默契度", zhTW: "兩人之間正在流動的主旋律與默契度", en: "Present chemistry and shared dynamic"),
+                title: LocalizedText(zhCN: "两人当前默契", zhTW: "兩人當前默契", en: "Current Chemistry"),
+                description: LocalizedText(zhCN: "你们现在真实的相处氛围与距离", zhTW: "你們現在真實的相處氛圍與距離", en: "The actual dynamic between you two today"),
                 normalizedX: 0.50,
                 normalizedY: 0.52
             ),
             SpreadPosition(
                 index: 3,
                 key: "hidden_challenge",
-                title: LocalizedText(zhCN: "潜藏卡点课题", zhTW: "潛藏卡點課題", en: "Hidden Friction"),
-                description: LocalizedText(zhCN: "需要温柔化解的顾虑、误解或外部阻力", zhTW: "需要溫柔化解的顧慮、誤解或外部阻力", en: "Unspoken obstacle calling for gentle care"),
+                title: LocalizedText(zhCN: "核心卡点", zhTW: "核心卡點", en: "Main Block"),
+                description: LocalizedText(zhCN: "挡在你们之间最需要解开的疙瘩", zhTW: "擋在你們之間最需要解開的疙瘩", en: "The unspoken issue holding the bond back"),
                 normalizedX: 0.50,
                 normalizedY: 0.82
             ),
             SpreadPosition(
                 index: 4,
                 key: "love_future",
-                title: LocalizedText(zhCN: "关系未来指引", zhTW: "關係未來指引", en: "Future Horizon"),
-                description: LocalizedText(zhCN: "这段感情接下来的演化趋势与幸福建议", zhTW: "這段感情接下來的演化趨勢與幸福建議", en: "Emerging direction and highest relationship guidance"),
+                title: LocalizedText(zhCN: "关系接下来结果", zhTW: "關係接下來結果", en: "Where It Goes"),
+                description: LocalizedText(zhCN: "这段关系接下来最可能的发展落点", zhTW: "這段關係接下來最可能的發展落點", en: "Where this relationship is realistically headed"),
                 normalizedX: 0.50,
                 normalizedY: 0.20
             ),
@@ -287,72 +287,72 @@ public enum TarotSpreadsRegistry {
         difficulty: .master,
         estimatedMinutes: 10,
         systemImage: "sparkles",
-        name: LocalizedText(zhCN: "凯尔特十字秘仪", zhTW: "凱爾特十字秘儀", en: "Celtic Cross"),
-        tagline: LocalizedText(zhCN: "10张牌 · 殿堂级全景牌阵，深度剖析重大人生议题", zhTW: "10張牌 · 殿堂級全景牌陣，深度剖析重大人生議題", en: "10 Cards · The grand panoramic spread for major life turning points"),
+        name: LocalizedText(zhCN: "凯尔特十字全景阵", zhTW: "凱爾特十字全景陣", en: "Celtic Cross"),
+        tagline: LocalizedText(zhCN: "10张牌 · 遇到人生大事，把现状、阻力、环境与结局一次拆透", zhTW: "10張牌 · 遇到人生大事，把現狀、阻力、環境與結局一次拆透", en: "10 Cards · Complete deep-dive into stakes, blocks, people, and outcome"),
         description: LocalizedText(
-            zhCN: "西方塔罗传统中最具盛名的十牌全景秘仪：左侧十字剖析表象与潜意识交锋，右侧权杖四牌推演内外环境与最终归宿。",
-            zhTW: "西方塔羅傳統中最具盛名的十牌全景秘儀：左側十字剖析表象與潛意識交鋒，右側權杖四牌推演內外環境與最終歸宿。",
-            en: "The supreme 10-card spread mapping conscious goals, subconscious roots, environmental forces, and culminating destiny."
+            zhCN: "塔罗里最完整的 10 张深度牌阵：适合换赛道、重大合作或复杂困局，把明面和暗处的因素全部摆清。",
+            zhTW: "塔羅裡最完整的 10 張深度牌陣：適合換賽道、重大合作或複雜困局，把明面和暗處的因素全部擺清。",
+            en: "The classic 10-card deep dive for major turning points—maps hidden roots, outside forces, and final outcome."
         ),
         positions: [
             SpreadPosition(
                 index: 0, key: "cc_present",
-                title: LocalizedText(zhCN: "1 · 核心现状", zhTW: "1 · 核心現狀", en: "1 · Present Core"),
-                description: LocalizedText(zhCN: "环绕你的核心议题与当下处境", zhTW: "環繞你的核心議題與當下處境", en: "Central energy surrounding your question"),
+                title: LocalizedText(zhCN: "1 · 眼下处境", zhTW: "1 · 眼下處境", en: "1 · Current Situation"),
+                description: LocalizedText(zhCN: "这件事现在最核心的真实状况", zhTW: "這件事現在最核心的真實狀況", en: "What is actually happening right now"),
                 normalizedX: 0.34, normalizedY: 0.50
             ),
             SpreadPosition(
                 index: 1, key: "cc_challenge",
-                title: LocalizedText(zhCN: "2 · 交锋助力/阻力", zhTW: "2 · 交鋒助力/阻力", en: "2 · Immediate Challenge"),
-                description: LocalizedText(zhCN: "横跨核心之上的直接挑战或关键变量", zhTW: "橫跨核心之上的直接挑戰或關鍵變量", en: "Force crossing your path for growth"),
+                title: LocalizedText(zhCN: "2 · 直接阻力/变量", zhTW: "2 · 直接阻力/變量", en: "2 · Main Obstacle"),
+                description: LocalizedText(zhCN: "眼前最直接挡路或决定成败的变量", zhTW: "眼前最直接擋路或決定成敗的變量", en: "The immediate hurdle or decisive factor"),
                 normalizedX: 0.34, normalizedY: 0.50, isCrossed: true
             ),
             SpreadPosition(
                 index: 2, key: "cc_subconscious",
-                title: LocalizedText(zhCN: "3 · 潜意识根基", zhTW: "3 · 潛意識根基", en: "3 · Subconscious Root"),
-                description: LocalizedText(zhCN: "支撑局面的深层动因与灵魂底色", zhTW: "支撐局面的深層動因與靈魂底色", en: "Deep underlying foundation beneath awareness"),
+                title: LocalizedText(zhCN: "3 · 深层根源", zhTW: "3 · 深層根源", en: "3 · Hidden Root"),
+                description: LocalizedText(zhCN: "表面之下真正推着事情走的原因", zhTW: "表面之下真正推著事情走的原因", en: "The deeper cause beneath the surface"),
                 normalizedX: 0.34, normalizedY: 0.82
             ),
             SpreadPosition(
                 index: 3, key: "cc_past",
-                title: LocalizedText(zhCN: "4 · 渐行之过往", zhTW: "4 · 漸行之過往", en: "4 · Recent Past"),
-                description: LocalizedText(zhCN: "刚刚退潮却仍留有余波的近期背景", zhTW: "剛剛退潮卻仍留有餘波的近期背景", en: "Receding events shaping today"),
+                title: LocalizedText(zhCN: "4 · 近期前因", zhTW: "4 · 近期前因", en: "4 · Recent Past"),
+                description: LocalizedText(zhCN: "刚发生不久、还在起作用的背景", zhTW: "剛發生不久、還在起作用的背景", en: "Recent events still shaping today"),
                 normalizedX: 0.14, normalizedY: 0.50
             ),
             SpreadPosition(
                 index: 4, key: "cc_crown",
-                title: LocalizedText(zhCN: "5 · 显意识冠冕", zhTW: "5 · 顯意識冠冕", en: "5 · Conscious Crown"),
-                description: LocalizedText(zhCN: "你头脑中明确期盼达成的理想目标", zhTW: "你頭腦中明確期盼達成的理想目標", en: "Conscious aspiration and highest current aim"),
+                title: LocalizedText(zhCN: "5 · 你期待的目标", zhTW: "5 · 你期待的目標", en: "5 · Desired Goal"),
+                description: LocalizedText(zhCN: "你明面上最想拿到的理想结果", zhTW: "你明面上最想拿到的理想結果", en: "The best outcome you are aiming for"),
                 normalizedX: 0.34, normalizedY: 0.18
             ),
             SpreadPosition(
                 index: 5, key: "cc_near_future",
-                title: LocalizedText(zhCN: "6 · 临近之未来", zhTW: "6 · 臨近之未來", en: "6 · Near Future"),
-                description: LocalizedText(zhCN: "即将迎面走来的下一幕直接变化", zhTW: "即將迎面走來的下一幕直接變化", en: "Next immediate chapter unfolding ahead"),
+                title: LocalizedText(zhCN: "6 · 下一步变化", zhTW: "6 · 下一步變化", en: "6 · Next Shift"),
+                description: LocalizedText(zhCN: "很快就会迎面发生的近期新动向", zhTW: "很快就會迎面發生的近期新動向", en: "What is about to happen next"),
                 normalizedX: 0.54, normalizedY: 0.50
             ),
             SpreadPosition(
                 index: 6, key: "cc_self",
-                title: LocalizedText(zhCN: "7 · 自我姿态", zhTW: "7 · 自我姿態", en: "7 · Self Attitude"),
-                description: LocalizedText(zhCN: "你自身面对局势的心态与可调杠杆", zhTW: "你自身面對局勢的心態與可調槓桿", en: "How you position yourself within the situation"),
+                title: LocalizedText(zhCN: "7 · 你的应对姿态", zhTW: "7 · 你的應對姿態", en: "7 · Your Stance"),
+                description: LocalizedText(zhCN: "你目前的心态和手里能调动的筹码", zhTW: "你目前的心態和手裡能調動的籌碼", en: "How you are handling the situation"),
                 normalizedX: 0.82, normalizedY: 0.86
             ),
             SpreadPosition(
                 index: 7, key: "cc_environment",
-                title: LocalizedText(zhCN: "8 · 外界环境", zhTW: "8 · 外界環境", en: "8 · External Environment"),
-                description: LocalizedText(zhCN: "他人态度、团队氛围与客观外部条件", zhTW: "他人態度、團隊氛圍與客觀外部條件", en: "Surrounding people, climate, and external influences"),
+                title: LocalizedText(zhCN: "8 · 周围人与环境", zhTW: "8 · 周圍人與環境", en: "8 · Outside Forces"),
+                description: LocalizedText(zhCN: "身边人态度、团队氛围与客观条件", zhTW: "身邊人態度、團隊氛圍與客觀條件", en: "Other people's attitudes and external conditions"),
                 normalizedX: 0.82, normalizedY: 0.62
             ),
             SpreadPosition(
                 index: 8, key: "cc_hopes_fears",
-                title: LocalizedText(zhCN: "9 · 希冀与隐忧", zhTW: "9 · 希冀與隱憂", en: "9 · Hopes & Fears"),
-                description: LocalizedText(zhCN: "内心既渴望又隐隐担忧的一体两面", zhTW: "內心既渴望又隱隱擔憂的一體兩面", en: "Twin mirror of deepest hope and subtle fear"),
+                title: LocalizedText(zhCN: "9 · 期待与顾虑", zhTW: "9 · 期待與顧慮", en: "9 · Hopes & Worries"),
+                description: LocalizedText(zhCN: "你心里既盼望又怕落空的关键点", zhTW: "你心裡既盼望又怕落空的關鍵點", en: "What you hope for and quietly worry about"),
                 normalizedX: 0.82, normalizedY: 0.38
             ),
             SpreadPosition(
                 index: 9, key: "cc_outcome",
-                title: LocalizedText(zhCN: "10 · 终局启示", zhTW: "10 · 終局啟示", en: "10 · Culminating Outcome"),
-                description: LocalizedText(zhCN: "汇聚所有内外力量后自然抵达的远期归宿", zhTW: "匯聚所有內外力量後自然抵達的遠期歸宿", en: "Synthesized destination if current energies continue"),
+                title: LocalizedText(zhCN: "10 · 最终结局", zhTW: "10 · 最終結局", en: "10 · Final Outcome"),
+                description: LocalizedText(zhCN: "所有因素合在一起后最可能的最终结果", zhTW: "所有因素合在一起後最可能的最終結果", en: "Where everything lands if current trends hold"),
                 normalizedX: 0.82, normalizedY: 0.14
             ),
         ],

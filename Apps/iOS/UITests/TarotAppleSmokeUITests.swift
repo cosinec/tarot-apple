@@ -118,44 +118,64 @@ final class TarotAppleSmokeUITests: XCTestCase {
         let deepFiveChip = app.buttons["tarot.home.depth.deep-five"]
         deepFiveChip.tap()
 
-        // 4. Launch Guided Card Selection Table directly from Question Console
+        // Verify Home 4-Deck Switcher allows live Tarot deck switching before drawing
+        let homeMarseilleDeckBtn = app.buttons["tarot.home.deck.marseilleCathedral"]
+        scrollToElementIfNeeded(homeMarseilleDeckBtn, in: app, maxSwipes: 3)
+        XCTAssertTrue(homeMarseilleDeckBtn.waitForExistence(timeout: 5), "Home must expose selectable Tarot deck editions")
+        homeMarseilleDeckBtn.tap()
+
+        // 4. Launch Gacha-Style Guided Card Table directly from Question Console
         let startDrawBtn = app.buttons["tarot.home.startQuestionDraw"]
+        scrollDownToElementIfNeeded(startDrawBtn, in: app, maxSwipes: 2)
         scrollToElementIfNeeded(startDrawBtn, in: app, maxSwipes: 3)
         startDrawBtn.tap()
 
         let questionBanner = app.descendants(matching: .any)["tarot.ritual.questionBanner"].firstMatch
-        XCTAssertTrue(questionBanner.waitForExistence(timeout: 8), "Guided Card Table must anchor the user's question at the top")
+        XCTAssertTrue(questionBanner.waitForExistence(timeout: 8), "Guided Card Table must anchor the current single prompt at the top")
+        XCTAssertFalse(app.staticTexts["你关心的问题"].exists, "Redundant meta-header '你关心的问题' must not appear")
+
+        // Switch deck edition live on the Card Table (e.g. Thoth Esoteric Prism)
+        let drawThothDeckBtn = app.buttons["tarot.draw.deck.thothAlchemy"]
+        XCTAssertTrue(drawThothDeckBtn.waitForExistence(timeout: 5), "Card Table must allow live switching across 4 Tarot decks")
+        drawThothDeckBtn.tap()
 
         let reshuffleBtn = app.buttons["tarot.ritual.reshuffle"]
+        scrollToElementIfNeeded(reshuffleBtn, in: app, maxSwipes: 3)
         XCTAssertTrue(reshuffleBtn.waitForExistence(timeout: 5), "Inline Reshuffle button must be visible")
         reshuffleBtn.tap()
 
-        attachScreenshot(named: "03-Guided-78Card-SelectionTable")
-
-        // Pick 2 cards manually from distinct rows of the 3-row table, then quick-draw remaining cards
+        // Gacha 1-prompt-1-tap: tap 1st card -> immediately flips face-up into tray & shows 1-line takeaway banner!
         let fanCard0 = app.buttons["tarot.fan.card.0"]
-        let fanCard27 = app.buttons["tarot.fan.card.27"]
+        scrollToElementIfNeeded(fanCard0, in: app, maxSwipes: 2)
         XCTAssertTrue(fanCard0.waitForExistence(timeout: 5))
-        XCTAssertTrue(fanCard27.waitForExistence(timeout: 5))
         fanCard0.tap()
+
+        let justFlippedBanner = app.descendants(matching: .any)["tarot.draw.justFlippedBanner"].firstMatch
+        XCTAssertTrue(
+            justFlippedBanner.waitForExistence(timeout: 5),
+            "Tapping a card must immediately flip & deposit it face-up with a 1-line plain takeaway"
+        )
+
+        let fanCard27 = app.buttons["tarot.fan.card.27"]
+        scrollToElementIfNeeded(fanCard27, in: app, maxSwipes: 2)
+        XCTAssertTrue(fanCard27.waitForExistence(timeout: 5))
         fanCard27.tap()
 
+        attachScreenshot(named: "03-Gacha-CardTable-ImmediateFlipTray")
+
         let quickDrawBtn = app.buttons["tarot.ritual.quickDraw"]
-        scrollToElementIfNeeded(quickDrawBtn, in: app, maxSwipes: 2)
+        scrollToElementIfNeeded(quickDrawBtn, in: app, maxSwipes: 3)
         quickDrawBtn.tap()
 
-        // 5. Flip cards and verify the Question-Anchored Direct Answer Report
+        // 5. Verify Showcase Strip & Direct Plain-Spoken Answer Report (already face-up, zero filler headers)
         let firstRevealSlot = app.buttons["tarot.reveal.slot.0"]
-        XCTAssertTrue(firstRevealSlot.waitForExistence(timeout: 8), "Drawn card slot 0 must appear as an accessible button")
+        XCTAssertTrue(firstRevealSlot.waitForExistence(timeout: 8), "Revealed showcase card slot 0 must appear as a unique button")
         firstRevealSlot.tap()
 
-        let revealAllBtn = app.buttons["tarot.ritual.revealAll"]
-        if revealAllBtn.waitForExistence(timeout: 4) {
-            revealAllBtn.tap()
-        }
-
         let answerHero = app.descendants(matching: .any)["tarot.answer.hero"].firstMatch
-        XCTAssertTrue(answerHero.waitForExistence(timeout: 8), "Direct Question-Answer Hero report must appear once cards are revealed")
+        XCTAssertTrue(answerHero.waitForExistence(timeout: 8), "Direct Answer Hero must appear immediately without meta-headers")
+        XCTAssertFalse(app.staticTexts["你关心的问题"].exists, "Redundant '你关心的问题' label must be completely removed")
+        XCTAssertFalse(app.staticTexts["针对你问题的直接回答"].exists, "Redundant '针对你问题的直接回答' label must be completely removed")
 
         let twoPathsCard = app.descendants(matching: .any)["tarot.answer.twoPaths"].firstMatch
         XCTAssertTrue(twoPathsCard.waitForExistence(timeout: 5), "Two-Path Option A vs Option B comparison must render for 5-card Crossroads reading")
@@ -261,8 +281,13 @@ final class TarotAppleSmokeUITests: XCTestCase {
         compactFontBtn.tap()
         largeFontBtn.tap()
 
+        let lunarDeckBtn = app.buttons["tarot.settings.deck.lunarMinimal"]
+        scrollToElementIfNeeded(lunarDeckBtn, in: app, maxSwipes: 4)
+        XCTAssertTrue(lunarDeckBtn.waitForExistence(timeout: 6), "Settings must display 4 selectable Tarot Deck Editions")
+        lunarDeckBtn.tap()
+
         let amethystThemeBtn = app.buttons["tarot.settings.theme.nebulaAmethyst"]
-        scrollToElementIfNeeded(amethystThemeBtn, in: app, maxSwipes: 3)
+        scrollToElementIfNeeded(amethystThemeBtn, in: app, maxSwipes: 5)
         XCTAssertTrue(amethystThemeBtn.waitForExistence(timeout: 6))
         amethystThemeBtn.tap()
 

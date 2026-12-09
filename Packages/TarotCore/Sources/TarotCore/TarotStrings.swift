@@ -10,9 +10,9 @@ public enum TarotStrings {
         en: "Aether Tarot"
     )
     public static let appSubtitle = LocalizedText(
-        zhCN: "说出你关心的问题 · 凭直觉抽牌获知清晰答案",
-        zhTW: "說出你關心的問題 · 憑直覺抽牌獲知清晰答案",
-        en: "Ask What Matters · Draw Intuitively for Clear Answers"
+        zhCN: "有惑即问 · 点牌即翻，直给清晰结论",
+        zhTW: "有惑即問 · 點牌即翻，直給清晰結論",
+        en: "Ask Directly · Tap to Flip & Get Clear Answers"
     )
 
     public static let tabSanctuary = LocalizedText(
@@ -110,68 +110,95 @@ public enum TarotStrings {
 
     // MARK: - Guided Card Table & Direct Answer Report
     public static let guidedDrawStepBadge = LocalizedText(
-        zhCN: "直觉选牌",
-        zhTW: "直覺選牌",
-        en: "Pick Cards"
+        zhCN: "直觉抽卡",
+        zhTW: "直覺抽卡",
+        en: "Draw Cards"
     )
     public static let answerRevealStepBadge = LocalizedText(
-        zhCN: "问题解答",
-        zhTW: "問題解答",
-        en: "Your Answer"
+        zhCN: "直接结论",
+        zhTW: "直接結論",
+        en: "Direct Verdict"
     )
     public static let reshuffleButton = LocalizedText(
         zhCN: "重新洗牌",
         zhTW: "重新洗牌",
         en: "Reshuffle"
     )
+    public static func gachaPromptStepBadge(current: Int, total: Int) -> LocalizedText {
+        LocalizedText(
+            zhCN: "第 \(current)/\(total) 题 · 点 1 张即翻开存入",
+            zhTW: "第 \(current)/\(total) 題 · 點 1 張即翻開存入",
+            en: "Prompt \(current)/\(total) · Tap 1 Card to Flip & Lock"
+        )
+    }
     public static let currentSlotPromptPrefix = LocalizedText(
-        zhCN: "请凭第一直觉点选一张牌，用于解答：",
-        zhTW: "請憑第一直覺點選一張牌，用於解答：",
-        en: "Follow your first instinct and tap a card for:"
+        zhCN: "点选下方 1 张牌，当即翻开回答：",
+        zhTW: "點選下方 1 張牌，當即翻開回答：",
+        en: "Tap any card below to flip & answer:"
     )
-    public static let yourQuestionHeader = LocalizedText(
-        zhCN: "你关心的问题",
-        zhTW: "你關心的問題",
-        en: "Your Question"
+    public static let justFlippedBadge = LocalizedText(
+        zhCN: "已翻开存入",
+        zhTW: "已翻開存入",
+        en: "Flipped & Saved"
     )
-    public static let directAnswerHeader = LocalizedText(
-        zhCN: "针对你问题的直接回答",
-        zhTW: "針對你問題的直接回答",
-        en: "Direct Answer to Your Question"
+    public static let slotPendingPlaceholder = LocalizedText(
+        zhCN: "待翻牌",
+        zhTW: "待翻牌",
+        en: "Pending"
+    )
+    public static let inspectCardWikiButton = LocalizedText(
+        zhCN: "牌义百科",
+        zhTW: "牌義百科",
+        en: "Card Wiki"
+    )
+    public static let deckEditionLabel = LocalizedText(
+        zhCN: "塔罗牌组与卡面风格",
+        zhTW: "塔羅牌組與卡面風格",
+        en: "Tarot Deck & Card Style"
+    )
+    public static let deckEditionCompactLabel = LocalizedText(
+        zhCN: "切换牌组",
+        zhTW: "切換牌組",
+        en: "Card Deck"
+    )
+    public static let deckEditionSectionSubtitle = LocalizedText(
+        zhCN: "内置 4 套主流牌组皮肤，78 张牌义互通，可随时切换喜欢的牌背与牌面风格。",
+        zhTW: "內置 4 套主流牌組皮膚，78 張牌義互通，可隨時切換喜歡的牌背與牌面風格。",
+        en: "4 selectable deck traditions—all 78 meanings stay consistent while card backs & faces transform."
     )
     public static let storyBreakdownHeader = LocalizedText(
-        zhCN: "来龙去脉与关键脉络",
-        zhTW: "來龍去脈與關鍵脈絡",
-        en: "How the Cards Answer Step by Step"
+        zhCN: "每张牌点出的重点",
+        zhTW: "每張牌點出的重點",
+        en: "Key Points from Each Card"
     )
     public static let twoPathHeader = LocalizedText(
-        zhCN: "双方案得失对比",
-        zhTW: "雙方案得失對比",
-        en: "Option A vs. Option B Comparison"
+        zhCN: "两条路直接对比",
+        zhTW: "兩條路直接對比",
+        en: "Option A vs. Option B"
     )
     public static let practicalStepsHeader = LocalizedText(
-        zhCN: "接下来最值得做的行动",
-        zhTW: "接下來最值得做的行動",
-        en: "Recommended Next Steps"
+        zhCN: "现在最该做的事",
+        zhTW: "現在最該做的事",
+        en: "What to Do Next"
     )
     public static let watchOutHeader = LocalizedText(
-        zhCN: "避坑与节奏提醒",
-        zhTW: "避坑與節奏提醒",
-        en: "Blind Spot & Timing"
+        zhCN: "避坑与时机",
+        zhTW: "避坑與時機",
+        en: "Watch-Out & Timing"
     )
     public static let supportingCardsHeader = LocalizedText(
-        zhCN: "你抽到的牌面详解（点击牌面可看百科）",
-        zhTW: "你抽到的牌面詳解（點擊牌面可看百科）",
-        en: "Your Drawn Cards Explained (Tap Any Card to Study)"
+        zhCN: "本次抽到的牌（点牌聚焦 · 可查百科）",
+        zhTW: "本次抽到的牌（點牌聚焦 · 可查百科）",
+        en: "Drawn Cards (Tap to Focus or Open Wiki)"
     )
     public static let advancedMechanicsToggle = LocalizedText(
-        zhCN: "展开专业塔罗元素与大阿卡纳分析",
-        zhTW: "展開專業塔羅元素與大阿爾克那分析",
-        en: "Show Traditional Tarot Elemental & Arcana Mechanics"
+        zhCN: "查看传统元素与大阿卡纳统计",
+        zhTW: "查看傳統元素與大阿爾克那統計",
+        en: "View Traditional Elemental & Arcana Stats"
     )
     public static let askAnotherQuestionButton = LocalizedText(
-        zhCN: "完成并再问一个问题",
-        zhTW: "完成並再問一個問題",
+        zhCN: "再问一个问题",
+        zhTW: "再問一個問題",
         en: "Ask Another Question"
     )
 
@@ -324,14 +351,14 @@ public enum TarotStrings {
         en: "Birth Arcana"
     )
     public static let classicSpreadsSectionSubtitle = LocalizedText(
-        zhCN: "自选传统塔罗牌阵，完整体验凝神定念、洗牌切牌与星扇抽牌。",
-        zhTW: "自選傳統塔羅牌陣，完整體驗凝神定念、洗牌切牌與星扇抽牌。",
-        en: "Choose a traditional spread and experience intention, shuffle, cut, and card draw."
+        zhCN: "按你想解决的问题挑一个牌阵，每点一张牌当即翻开存入。",
+        zhTW: "按你想解決的問題挑一個牌陣，每點一張牌當即翻開存入。",
+        en: "Pick a spread for your situation—every tap flips and locks a card right away."
     )
     public static let cardTableSwipeHint = LocalizedText(
-        zhCN: "左右滑动 78 张星牌 · 轻触最吸引你的一张",
-        zhTW: "左右滑動 78 張星牌 · 輕觸最吸引你的一張",
-        en: "Swipe across 78 cards · Tap whichever draws your eye"
+        zhCN: "左右滑动 78 张牌 · 点任意 1 张当即翻开存入牌槽",
+        zhTW: "左右滑動 78 張牌 · 點任意 1 張當即翻開存入牌槽",
+        en: "Swipe 78 cards · Tap any card to flip & lock into its slot"
     )
     public static let savedReadingsCountLabel = LocalizedText(
         zhCN: "已存问答",

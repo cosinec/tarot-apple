@@ -441,46 +441,46 @@ public enum QuestionDivinationAdvisor {
                 ? TarotSpreadsRegistry.dailySpread
                 : TarotSpreadsRegistry.yesNoSpread
             plainModeTitle = LocalizedText(
-                zhCN: "1张直觉速答 · 直接给出倾向与核心建议",
-                zhTW: "1張直覺速答 · 直接給出傾向與核心建議",
-                en: "1-Card Direct Verdict · Clear lean & core advice"
+                zhCN: "1张速答 · 点 1 张牌直接给结论",
+                zhTW: "1張速答 · 點 1 張牌直接給結論",
+                en: "1-Card Quick Verdict · Immediate conclusion"
             )
             matchReason = hasPolarSignal
                 ? LocalizedText(
-                    zhCN: "识别到你想获得明确的是非/可行性结论，抽 1 张牌直击答案最清晰。",
-                    zhTW: "識別到你想獲得明確的是非/可行性結論，抽 1 張牌直擊答案最清晰。",
-                    en: "Detected a Yes/No question—1 focused card delivers the sharpest verdict."
+                    zhCN: "是非题抽 1 张牌最准：直接告诉你能不能成、关键卡在哪。",
+                    zhTW: "是非題抽 1 張牌最準：直接告訴你能不能成、關鍵卡在哪。",
+                    en: "Yes/No question detected—1 card gives the clearest verdict and key condition."
                 )
                 : LocalizedText(
-                    zhCN: "无需了解复杂牌阵，抽 1 张牌立刻获取针对当下困惑的直接答案。",
-                    zhTW: "無需了解複雜牌陣，抽 1 張牌立刻獲取針對當下困惑的直接答案。",
-                    en: "Zero Tarot jargon—draw 1 card for an immediate, focused answer."
+                    zhCN: "不用懂牌阵，点 1 张牌直接看重点结论和最该做的一步。",
+                    zhTW: "不用懂牌陣，點 1 張牌直接看重點結論和最該做的一步。",
+                    en: "Tap 1 card for a plain-spoken conclusion and your best next move."
                 )
 
         case .storyThree:
             if topic == .growth {
                 spread = TarotSpreadsRegistry.threeMindBodySpiritSpread
                 plainModeTitle = LocalizedText(
-                    zhCN: "3张内在梳理 · 想法 × 现实行动 × 内心真实答案",
-                    zhTW: "3張內在梳理 · 想法 × 現實行動 × 內心真實答案",
-                    en: "3-Card Inner Clarity · Thoughts × Action × True Voice"
+                    zhCN: "3张解内耗 · 纠结的事 × 实际动作 × 真实想法",
+                    zhTW: "3張解內耗 · 糾結的事 × 實際動作 × 真實想法",
+                    en: "3-Card Clarity · Mental Knot × Real Action × True Desire"
                 )
                 matchReason = LocalizedText(
-                    zhCN: "从「头脑纠结 → 现实行动 → 内心真正需求」三步帮你解开内耗、找到答案。",
-                    zhTW: "從「頭腦糾結 → 現實行動 → 內心真正需求」三步幫你解開內耗、找到答案。",
-                    en: "Untangles overthinking across your mind, practical reality, and deeper intuition."
+                    zhCN: "分 3 步拆开脑子瞎想的、现实该干的、心里真正要的，不再原地打转。",
+                    zhTW: "分 3 步拆開腦子瞎想的、現實該幹的、心裡真正要的，不再原地打轉。",
+                    en: "Separates overthinking, concrete action, and your true priority in 3 quick draws."
                 )
             } else {
                 spread = TarotSpreadsRegistry.threeTimeSpread
                 plainModeTitle = LocalizedText(
-                    zhCN: "3张来龙去脉 · 起因背景 × 当下关键 × 最终走向",
-                    zhTW: "3張來龍去脈 · 起因背景 × 當下關鍵 × 最終走向",
-                    en: "3-Card Storyline · Root Cause × Key Lever × Outcome"
+                    zhCN: "3张看全局 · 起因 × 眼下关键 × 最终结果",
+                    zhTW: "3張看全局 · 起因 × 眼下關鍵 × 最終結果",
+                    en: "3-Card Storyline · Cause × Key Now × Outcome"
                 )
                 matchReason = LocalizedText(
-                    zhCN: "最适合零基础提问：3 张牌依次看清「为什么会这样、现在关键在哪、最终结果如何」。",
-                    zhTW: "最適合零基礎提問：3 張牌依次看清「為什麼會這樣、現在關鍵在哪、最終結果如何」。",
-                    en: "Ideal for most questions—maps how things started, what matters now, and where it leads."
+                    zhCN: "3 道小题依次翻牌：看清怎么走到这一步、现在抓哪件事、最后结果如何。",
+                    zhTW: "3 道小題依次翻牌：看清怎麼走到這一步、現在抓哪件事、最後結果如何。",
+                    en: "3 guided draws reveal how it started, what lever matters now, and where it lands."
                 )
             }
 
@@ -488,32 +488,32 @@ public enum QuestionDivinationAdvisor {
             if topic == .love && !hasTwoChoiceSignal {
                 spread = TarotSpreadsRegistry.loveVenusSpread
                 plainModeTitle = LocalizedText(
-                    zhCN: "5张关系透视 · 你的状态 × 对方心意 × 卡点与未来",
-                    zhTW: "5張關係透視 · 你的狀態 × 對方心意 × 卡點與未來",
-                    en: "5-Card Relationship Mirror · You × Them × Blocks & Future"
+                    zhCN: "5张看关系 · 你 × TA 的真心 × 卡点与走向",
+                    zhTW: "5張看關係 · 你 × TA 的真心 × 卡點與走向",
+                    en: "5-Card Relationship · You × Them × Block & Future"
                 )
                 matchReason = LocalizedText(
-                    zhCN: "专为感情问题匹配：同时照见你的状态、TA的真实想法、两人阻碍与关系走向。",
-                    zhTW: "專為感情問題匹配：同時照見你的狀態、TA的真實想法、兩人阻礙與關係走向。",
-                    en: "Tailored for relationships—reveals your heart, their feelings, hidden blocks, and future."
+                    zhCN: "5 道小题把你的状态、TA 的真实想法、两人卡点和后续结局一次摊开。",
+                    zhTW: "5 道小題把你的狀態、TA 的真實想法、兩人卡點和後續結局一次攤開。",
+                    en: "5 draws lay out your side, their true view, main block, and relationship outcome."
                 )
             } else {
                 spread = TarotSpreadsRegistry.twoPathsSpread
                 plainModeTitle = LocalizedText(
-                    zhCN: "5张双方案对比 · 平行推演两条路的体验与结果",
-                    zhTW: "5張雙方案對比 · 平行推演兩條路的體驗與結果",
-                    en: "5-Card Two-Path Comparison · Weigh Option A vs Option B"
+                    zhCN: "5张二选一 · 方案 A 和方案 B 直接比得失",
+                    zhTW: "5張二選一 · 方案 A 和方案 B 直接比得失",
+                    en: "5-Card A vs. B · Side-by-Side Comparison"
                 )
                 matchReason = hasTwoChoiceSignal
                     ? LocalizedText(
-                        zhCN: "识别到你在两个选择间纠结，5 张牌平行对比方案 A 与方案 B 的过程和结局。",
-                        zhTW: "識別到你在兩個選擇間糾結，5 張牌平行對比方案 A 與方案 B 的過程和結局。",
-                        en: "Detected two choices—contrasts the journey and outcome of Path A vs Path B side by side."
+                        zhCN: "你在两条路之间纠结，5 张牌直接对比选 A 和选 B 的过程体验与最终结果。",
+                        zhTW: "你在兩條路之間糾結，5 張牌直接對比選 A 和選 B 的過程體驗與最終結果。",
+                        en: "Compares walking Option A vs. Option B side by side—process and final result."
                     )
                     : LocalizedText(
-                        zhCN: "深度对比「积极主动推进（方案 A）」与「稳守调整观望（方案 B）」两条路径的得失。",
-                        zhTW: "深度對比「積極主動推進（方案 A）」與「穩守調整觀望（方案 B）」兩條路徑的得失。",
-                        en: "Compares pushing ahead proactively (Path A) vs. consolidating and waiting (Path B)."
+                        zhCN: "直接对比「主动推进（选 A）」和「稳守观望（选 B）」两条路的真实结果。",
+                        zhTW: "直接對比「主動推進（選 A）」和「穩守觀望（選 B）」兩條路的真實結果。",
+                        en: "Contrasts pushing ahead (Option A) vs. holding steady (Option B)."
                     )
             }
         }
@@ -640,39 +640,39 @@ public enum QuestionDivinationAdvisor {
         switch topic {
         case .general:
             return LocalizedText(
-                zhCN: "关于近期整体局势：我当下最该看清的答案与方向是什么？",
-                zhTW: "關於近期整體局勢：我當下最該看清的答案與方向是什麼？",
-                en: "For my current path: what clear answer and direction should guide me now?"
+                zhCN: "近期重点与破局方向",
+                zhTW: "近期重點與破局方向",
+                en: "Current Priority & Best Direction"
             )
         case .love:
             return LocalizedText(
-                zhCN: "关于感情关系：这段连接的真实状态与接下来最好的走向是什么？",
-                zhTW: "關於感情關係：這段連接的真實狀態與接下來最好的走向是什麼？",
-                en: "In love & relationships: what is the true dynamic and best path ahead?"
+                zhCN: "这段关系的真实状态与走向",
+                zhTW: "這段關係的真實狀態與走向",
+                en: "True Relationship State & Next Trend"
             )
         case .career:
             return LocalizedText(
-                zhCN: "关于事业与学业：当前的破局关键与接下来的发展趋势是什么？",
-                zhTW: "關於事業與學業：當前的破局關鍵與接下來的發展趨勢是什麼？",
-                en: "For career & study: what is the key breakthrough and trajectory ahead?"
+                zhCN: "事业/学业眼下关键与结果",
+                zhTW: "事業/學業眼下關鍵與結果",
+                en: "Career & Study Key Lever & Outcome"
             )
         case .wealth:
             return LocalizedText(
-                zhCN: "关于财富与机遇：近期如何把握增收机会并避开财务盲点？",
-                zhTW: "關於財富與機遇：近期如何把握增收機會並避開財務盲點？",
-                en: "For wealth & resources: how can I seize opportunities and avoid blind spots?"
+                zhCN: "近期财运机会与避坑重点",
+                zhTW: "近期財運機會與避坑重點",
+                en: "Financial Opportunity & Risk Check"
             )
         case .decision:
             return LocalizedText(
-                zhCN: "站在分岔路口：两条路径各自的得失与更契合我的选择是什么？",
-                zhTW: "站在分岔路口：兩條路徑各自的得失與更契合我的選擇是什麼？",
-                en: "At this crossroads: how do both options compare and which fits me better?"
+                zhCN: "两条路对比与选哪边更划算",
+                zhTW: "兩條路對比與選哪邊更划算",
+                en: "Option A vs. B — Which Fits Better"
             )
         case .growth:
             return LocalizedText(
-                zhCN: "关于内在状态：如何解开当下的情绪卡点、找回笃定与力量？",
-                zhTW: "關於內在狀態：如何解開當下的情緒卡點、找回篤定與力量？",
-                en: "For inner clarity: how do I release emotional friction and restore calm strength?"
+                zhCN: "解开内耗与下一步行动重点",
+                zhTW: "解開內耗與下一步行動重點",
+                en: "Clearing Mental Noise & Next Step"
             )
         }
     }
@@ -705,9 +705,9 @@ public enum QuestionDivinationAdvisor {
                 return (
                     .favorable,
                     LocalizedText(
-                        zhCN: "倾向肯定 · 顺势推进胜算高",
-                        zhTW: "傾向肯定 · 順勢推進勝算高",
-                        en: "Favorable · Green Light to Proceed"
+                        zhCN: "能成 · 可以果断推进",
+                        zhTW: "能成 · 可以果斷推進",
+                        en: "Yes · Green Light to Move"
                     ),
                     verdict.confidence
                 )
@@ -715,9 +715,9 @@ public enum QuestionDivinationAdvisor {
                 return (
                     .conditional,
                     LocalizedText(
-                        zhCN: "事在人为 · 调整关键细节后可行",
-                        zhTW: "事在人為 · 調整關鍵細節後可行",
-                        en: "Conditional · Viable With Key Adjustment"
+                        zhCN: "有戏 · 补齐关键条件就能成",
+                        zhTW: "有戲 · 補齊關鍵條件就能成",
+                        en: "Viable · Fix One Detail First"
                     ),
                     verdict.confidence
                 )
@@ -725,9 +725,9 @@ public enum QuestionDivinationAdvisor {
                 return (
                     .cautious,
                     LocalizedText(
-                        zhCN: "建议暂缓 · 先避开阻力再做决定",
-                        zhTW: "建議暫緩 · 先避開阻力再做決定",
-                        en: "Hold Back · Address Friction Before Committing"
+                        zhCN: "先缓一缓 · 硬推容易踩坑",
+                        zhTW: "先緩一緩 · 硬推容易踩坑",
+                        en: "Hold Off · Avoid Forcing Now"
                     ),
                     verdict.confidence
                 )
@@ -749,9 +749,9 @@ public enum QuestionDivinationAdvisor {
             return (
                 .favorable,
                 LocalizedText(
-                    zhCN: "局势向好 · 积极信号占上风",
-                    zhTW: "局勢向好 · 積極信號佔上風",
-                    en: "Promising Outlook · Momentum Favors You"
+                    zhCN: "势头很好 · 顺着推进胜算大",
+                    zhTW: "勢頭很好 · 順著推進勝算大",
+                    en: "Strong Momentum · Push Ahead"
                 ),
                 blended
             )
@@ -759,9 +759,9 @@ public enum QuestionDivinationAdvisor {
             return (
                 .conditional,
                 LocalizedText(
-                    zhCN: "稳中有转机 · 把握主动权可破局",
-                    zhTW: "穩中有轉機 · 把握主動權可破局",
-                    en: "Turning Point · Your Next Move Tips the Scale"
+                    zhCN: "有机会 · 抓准关键一步就能翻盘",
+                    zhTW: "有機會 · 抓準關鍵一步就能翻盤",
+                    en: "Open Window · Your Move Decides It"
                 ),
                 blended
             )
@@ -769,9 +769,9 @@ public enum QuestionDivinationAdvisor {
             return (
                 .cautious,
                 LocalizedText(
-                    zhCN: "宜先稳住阵脚 · 厘清卡点再发力",
-                    zhTW: "宜先穩住陣腳 · 釐清卡點再發力",
-                    en: "Proceed Mindfully · Clear Hidden Blocks First"
+                    zhCN: "先稳住 · 解开眼前卡点再动",
+                    zhTW: "先穩住 · 解開眼前卡點再動",
+                    en: "Steady First · Clear the Main Block"
                 ),
                 blended
             )
@@ -800,9 +800,9 @@ public enum QuestionDivinationAdvisor {
 
         if let verdict = yesNoVerdict, pairs.count == 1 {
             return LocalizedText(
-                zhCN: "\(verdict.rationale.zhCN) 具体到你关心的重点：\(outcomeMeaning.zhCN) 当下最关键的做法是——\(outcomeAdvice.zhCN)",
-                zhTW: "\(verdict.rationale.zhTW) 具體到你關心的重點：\(outcomeMeaning.zhTW) 當下最關鍵的做法是——\(outcomeAdvice.zhTW)",
-                en: "\(verdict.rationale.en) Specifically for what you asked: \(outcomeMeaning.en) Your clearest move right now: \(outcomeAdvice.en)"
+                zhCN: "\(verdict.rationale.zhCN) 核心原因：\(outcomeMeaning.zhCN) 现在最管用的做法：\(outcomeAdvice.zhCN)",
+                zhTW: "\(verdict.rationale.zhTW) 核心原因：\(outcomeMeaning.zhTW) 現在最管用的做法：\(outcomeAdvice.zhTW)",
+                en: "\(verdict.rationale.en) Core reason: \(outcomeMeaning.en) Best move now: \(outcomeAdvice.en)"
             )
         }
 
@@ -810,28 +810,28 @@ public enum QuestionDivinationAdvisor {
         switch tone {
         case .favorable:
             leadPrefix = LocalizedText(
-                zhCN: "直接给你定心丸：这件事整体朝着对你有利的方向演进。",
-                zhTW: "直接給你定心丸：這件事整體朝著對你有利的方向演進。",
-                en: "Here is the direct takeaway: the trajectory leans genuinely in your favor."
+                zhCN: "整体走势对你有利，这件事能往下推进。",
+                zhTW: "整體走勢對你有利，這件事能往下推進。",
+                en: "Momentum is on your side—this can move forward well."
             )
         case .conditional:
             leadPrefix = LocalizedText(
-                zhCN: "直接回答你的困惑：这件事并非定局，结果很大程度取决于你接下来的应对方式。",
-                zhTW: "直接回答你的困惑：這件事並非定局，結果很大程度取決於你接下來的應對方式。",
-                en: "Direct answer: the outcome isn't locked in—it hinges directly on how you handle the present turning point."
+                zhCN: "事情还没定死，成败就看你接下来怎么拿捏关键一步。",
+                zhTW: "事情還沒定死，成敗就看你接下來怎麼拿捏關鍵一步。",
+                en: "Nothing is locked in yet—your next practical move decides how it lands."
             )
         case .cautious, .optionA, .optionB, .balancedPaths:
             leadPrefix = LocalizedText(
-                zhCN: "坦诚回应你的问题：眼下存在需要先化解的现实阻力或情绪卡点，不宜硬推。",
-                zhTW: "坦誠回應你的問題：眼下存在需要先化解的現實阻力或情緒卡點，不宜硬推。",
-                en: "Candid answer: real friction or unspoken blocks need attention right now before pushing hard."
+                zhCN: "眼下有实打实的阻力或卡点，先别硬推，把疙瘩解开更重要。",
+                zhTW: "眼下有實打實的阻力或卡點，先別硬推，把疙瘩解開更重要。",
+                en: "Real friction stands in the way right now—clear the knot before pushing hard."
             )
         }
 
         return LocalizedText(
-            zhCN: "\(leadPrefix.zhCN) 决定最终走向的落点牌是「\(outNameCN)」，它直接提示：\(outcomeMeaning.zhCN) 只要你顺应「\(outcomeAdvice.zhCN)」，局面就能稳步打开。",
-            zhTW: "\(leadPrefix.zhTW) 決定最終走向的落點牌是「\(outNameTW)」，它直接提示：\(outcomeMeaning.zhTW) 只要你順應「\(outcomeAdvice.zhTW)」，局面就能穩步打開。",
-            en: "\(leadPrefix.en) Your outcome anchor card is \(outNameEN), showing: \(outcomeMeaning.en) When you act on \"\(outcomeAdvice.en)\", the path opens steadily."
+            zhCN: "\(leadPrefix.zhCN) 结果牌落在「\(outNameCN)」：\(outcomeMeaning.zhCN) 下一步直接抓这点：\(outcomeAdvice.zhCN)",
+            zhTW: "\(leadPrefix.zhTW) 結果牌落在「\(outNameTW)」：\(outcomeMeaning.zhTW) 下一步直接抓這點：\(outcomeAdvice.zhTW)",
+            en: "\(leadPrefix.en) Outcome card \(outNameEN) points straight to this: \(outcomeMeaning.en) Focus on: \(outcomeAdvice.en)"
         )
     }
 
@@ -846,33 +846,33 @@ public enum QuestionDivinationAdvisor {
             let focus = c.meaning(for: d.orientation).focusText(for: topic)
             let summary = c.meaning(for: d.orientation).summary
             return LocalizedText(
-                zhCN: "抽到的「\(c.name.zhCN)（\(d.orientation.localizedName.zhCN)）」点出了核心本质：\(summary.zhCN) 结合你的问题来看，\(focus.zhCN)",
-                zhTW: "抽到的「\(c.name.zhTW)（\(d.orientation.localizedName.zhTW)）」點出了核心本質：\(summary.zhTW) 結合你的問題來看，\(focus.zhTW)",
-                en: "\(c.name.en) (\(d.orientation.localizedName.en)) highlights the core truth: \(summary.en) Applied to your question, \(focus.en)"
+                zhCN: "「\(c.name.zhCN)（\(d.orientation.localizedName.zhCN)）」点得很直接：\(summary.zhCN) 落到这件事上，\(focus.zhCN)",
+                zhTW: "「\(c.name.zhTW)（\(d.orientation.localizedName.zhTW)）」點得很直接：\(summary.zhTW) 落到這件事上，\(focus.zhTW)",
+                en: "\(c.name.en) (\(d.orientation.localizedName.en)) gets straight to the point: \(summary.en) In practice, \(focus.en)"
             )
 
         case .threeTime where pairs.count >= 3:
             let past = pairs[0], now = pairs[1], future = pairs[2]
             return LocalizedText(
-                zhCN: "1. 事情起因（\(past.1.name.zhCN)·\(past.0.orientation.localizedName.zhCN)）：\(past.1.meaning(for: past.0.orientation).focusText(for: topic).zhCN)\n2. 当下关键（\(now.1.name.zhCN)·\(now.0.orientation.localizedName.zhCN)）：\(now.1.meaning(for: now.0.orientation).focusText(for: topic).zhCN)\n3. 后续结果（\(future.1.name.zhCN)·\(future.0.orientation.localizedName.zhCN)）：\(future.1.meaning(for: future.0.orientation).focusText(for: topic).zhCN)",
-                zhTW: "1. 事情起因（\(past.1.name.zhTW)·\(past.0.orientation.localizedName.zhTW)）：\(past.1.meaning(for: past.0.orientation).focusText(for: topic).zhTW)\n2. 當下關鍵（\(now.1.name.zhTW)·\(now.0.orientation.localizedName.zhTW)）：\(now.1.meaning(for: now.0.orientation).focusText(for: topic).zhTW)\n3. 後續結果（\(future.1.name.zhTW)·\(future.0.orientation.localizedName.zhTW)）：\(future.1.meaning(for: future.0.orientation).focusText(for: topic).zhTW)",
-                en: "1. How It Started (\(past.1.name.en) · \(past.0.orientation.localizedName.en)): \(past.1.meaning(for: past.0.orientation).focusText(for: topic).en)\n2. What Matters Now (\(now.1.name.en) · \(now.0.orientation.localizedName.en)): \(now.1.meaning(for: now.0.orientation).focusText(for: topic).en)\n3. Where It Leads (\(future.1.name.en) · \(future.0.orientation.localizedName.en)): \(future.1.meaning(for: future.0.orientation).focusText(for: topic).en)"
+                zhCN: "1. 起因（\(past.1.name.zhCN)·\(past.0.orientation.localizedName.zhCN)）：\(past.1.meaning(for: past.0.orientation).focusText(for: topic).zhCN)\n2. 眼下关键（\(now.1.name.zhCN)·\(now.0.orientation.localizedName.zhCN)）：\(now.1.meaning(for: now.0.orientation).focusText(for: topic).zhCN)\n3. 最终结果（\(future.1.name.zhCN)·\(future.0.orientation.localizedName.zhCN)）：\(future.1.meaning(for: future.0.orientation).focusText(for: topic).zhCN)",
+                zhTW: "1. 起因（\(past.1.name.zhTW)·\(past.0.orientation.localizedName.zhTW)）：\(past.1.meaning(for: past.0.orientation).focusText(for: topic).zhTW)\n2. 眼下關鍵（\(now.1.name.zhTW)·\(now.0.orientation.localizedName.zhTW)）：\(now.1.meaning(for: now.0.orientation).focusText(for: topic).zhTW)\n3. 最終結果（\(future.1.name.zhTW)·\(future.0.orientation.localizedName.zhTW)）：\(future.1.meaning(for: future.0.orientation).focusText(for: topic).zhTW)",
+                en: "1. Cause (\(past.1.name.en) · \(past.0.orientation.localizedName.en)): \(past.1.meaning(for: past.0.orientation).focusText(for: topic).en)\n2. Key Now (\(now.1.name.en) · \(now.0.orientation.localizedName.en)): \(now.1.meaning(for: now.0.orientation).focusText(for: topic).en)\n3. Outcome (\(future.1.name.en) · \(future.0.orientation.localizedName.en)): \(future.1.meaning(for: future.0.orientation).focusText(for: topic).en)"
             )
 
         case .threeMindBodySpirit where pairs.count >= 3:
             let mind = pairs[0], body = pairs[1], spirit = pairs[2]
             return LocalizedText(
-                zhCN: "1. 头脑里的纠结（\(mind.1.name.zhCN)·\(mind.0.orientation.localizedName.zhCN)）：\(mind.1.meaning(for: mind.0.orientation).summary.zhCN)\n2. 现实中的行动支点（\(body.1.name.zhCN)·\(body.0.orientation.localizedName.zhCN)）：\(body.1.meaning(for: body.0.orientation).advice.zhCN)\n3. 内心真正的答案（\(spirit.1.name.zhCN)·\(spirit.0.orientation.localizedName.zhCN)）：\(spirit.1.affirmation.zhCN)",
-                zhTW: "1. 頭腦裡的糾結（\(mind.1.name.zhTW)·\(mind.0.orientation.localizedName.zhTW)）：\(mind.1.meaning(for: mind.0.orientation).summary.zhTW)\n2. 現實中的行動支點（\(body.1.name.zhTW)·\(body.0.orientation.localizedName.zhTW)）：\(body.1.meaning(for: body.0.orientation).advice.zhTW)\n3. 內心真正的答案（\(spirit.1.name.zhTW)·\(spirit.0.orientation.localizedName.zhTW)）：\(spirit.1.affirmation.zhTW)",
-                en: "1. What Your Mind Is Weighing (\(mind.1.name.en) · \(mind.0.orientation.localizedName.en)): \(mind.1.meaning(for: mind.0.orientation).summary.en)\n2. Practical Grounding (\(body.1.name.en) · \(body.0.orientation.localizedName.en)): \(body.1.meaning(for: body.0.orientation).advice.en)\n3. Your Inner Truth (\(spirit.1.name.en) · \(spirit.0.orientation.localizedName.en)): \(spirit.1.affirmation.en)"
+                zhCN: "1. 脑子纠结的（\(mind.1.name.zhCN)·\(mind.0.orientation.localizedName.zhCN)）：\(mind.1.meaning(for: mind.0.orientation).summary.zhCN)\n2. 现实该做的（\(body.1.name.zhCN)·\(body.0.orientation.localizedName.zhCN)）：\(body.1.meaning(for: body.0.orientation).advice.zhCN)\n3. 心里真正要的（\(spirit.1.name.zhCN)·\(spirit.0.orientation.localizedName.zhCN)）：\(spirit.1.affirmation.zhCN)",
+                zhTW: "1. 腦子糾結的（\(mind.1.name.zhTW)·\(mind.0.orientation.localizedName.zhTW)）：\(mind.1.meaning(for: mind.0.orientation).summary.zhTW)\n2. 現實該做的（\(body.1.name.zhTW)·\(body.0.orientation.localizedName.zhTW)）：\(body.1.meaning(for: body.0.orientation).advice.zhTW)\n3. 心裡真正要的（\(spirit.1.name.zhTW)·\(spirit.0.orientation.localizedName.zhTW)）：\(spirit.1.affirmation.zhTW)",
+                en: "1. Mental Knot (\(mind.1.name.en) · \(mind.0.orientation.localizedName.en)): \(mind.1.meaning(for: mind.0.orientation).summary.en)\n2. Real Action (\(body.1.name.en) · \(body.0.orientation.localizedName.en)): \(body.1.meaning(for: body.0.orientation).advice.en)\n3. True Desire (\(spirit.1.name.en) · \(spirit.0.orientation.localizedName.en)): \(spirit.1.affirmation.en)"
             )
 
         case .loveVenus where pairs.count >= 5:
             let you = pairs[0], partner = pairs[1], bond = pairs[2], block = pairs[3], future = pairs[4]
             return LocalizedText(
-                zhCN: "• 你的状态（\(you.1.name.zhCN)）：\(you.1.meaning(for: you.0.orientation).love.zhCN)\n• 对方的真实心意（\(partner.1.name.zhCN)）：\(partner.1.meaning(for: partner.0.orientation).love.zhCN)\n• 两人当前连接（\(bond.1.name.zhCN)）：\(bond.1.meaning(for: bond.0.orientation).summary.zhCN)\n• 需要化解的卡点（\(block.1.name.zhCN)）：\(block.1.meaning(for: block.0.orientation).advice.zhCN)\n• 关系接下来走向（\(future.1.name.zhCN)）：\(future.1.meaning(for: future.0.orientation).love.zhCN)",
-                zhTW: "• 你的狀態（\(you.1.name.zhTW)）：\(you.1.meaning(for: you.0.orientation).love.zhTW)\n• 對方的真實心意（\(partner.1.name.zhTW)）：\(partner.1.meaning(for: partner.0.orientation).love.zhTW)\n• 兩人當前連接（\(bond.1.name.zhTW)）：\(bond.1.meaning(for: bond.0.orientation).summary.zhTW)\n• 需要化解的卡點（\(block.1.name.zhTW)）：\(block.1.meaning(for: block.0.orientation).advice.zhTW)\n• 關係接下來走向（\(future.1.name.zhTW)）：\(future.1.meaning(for: future.0.orientation).love.zhTW)",
-                en: "• Your Heart (\(you.1.name.en)): \(you.1.meaning(for: you.0.orientation).love.en)\n• Their True Feelings (\(partner.1.name.en)): \(partner.1.meaning(for: partner.0.orientation).love.en)\n• Present Dynamic (\(bond.1.name.en)): \(bond.1.meaning(for: bond.0.orientation).summary.en)\n• Key Friction to Ease (\(block.1.name.en)): \(block.1.meaning(for: block.0.orientation).advice.en)\n• Relationship Trajectory (\(future.1.name.en)): \(future.1.meaning(for: future.0.orientation).love.en)"
+                zhCN: "• 你这边（\(you.1.name.zhCN)）：\(you.1.meaning(for: you.0.orientation).love.zhCN)\n• TA 心里（\(partner.1.name.zhCN)）：\(partner.1.meaning(for: partner.0.orientation).love.zhCN)\n• 当前氛围（\(bond.1.name.zhCN)）：\(bond.1.meaning(for: bond.0.orientation).summary.zhCN)\n• 核心卡点（\(block.1.name.zhCN)）：\(block.1.meaning(for: block.0.orientation).advice.zhCN)\n• 后续结果（\(future.1.name.zhCN)）：\(future.1.meaning(for: future.0.orientation).love.zhCN)",
+                zhTW: "• 你這邊（\(you.1.name.zhTW)）：\(you.1.meaning(for: you.0.orientation).love.zhTW)\n• TA 心裡（\(partner.1.name.zhTW)）：\(partner.1.meaning(for: partner.0.orientation).love.zhTW)\n• 當前氛圍（\(bond.1.name.zhTW)）：\(bond.1.meaning(for: bond.0.orientation).summary.zhTW)\n• 核心卡點（\(block.1.name.zhTW)）：\(block.1.meaning(for: block.0.orientation).advice.zhTW)\n• 後續結果（\(future.1.name.zhTW)）：\(future.1.meaning(for: future.0.orientation).love.zhTW)",
+                en: "• Your Side (\(you.1.name.en)): \(you.1.meaning(for: you.0.orientation).love.en)\n• Their View (\(partner.1.name.en)): \(partner.1.meaning(for: partner.0.orientation).love.en)\n• Chemistry Now (\(bond.1.name.en)): \(bond.1.meaning(for: bond.0.orientation).summary.en)\n• Main Block (\(block.1.name.en)): \(block.1.meaning(for: block.0.orientation).advice.en)\n• Outcome (\(future.1.name.en)): \(future.1.meaning(for: future.0.orientation).love.en)"
             )
 
         default:
@@ -881,9 +881,9 @@ public enum QuestionDivinationAdvisor {
             let mid = pairs[pairs.count / 2]
             let end = pairs[pairs.count - 1]
             return LocalizedText(
-                zhCN: "• 核心处境（\(core.1.name.zhCN)·\(core.0.orientation.localizedName.zhCN)）：\(core.1.meaning(for: core.0.orientation).focusText(for: topic).zhCN)\n• 关键转折力量（\(mid.1.name.zhCN)·\(mid.0.orientation.localizedName.zhCN)）：\(mid.1.meaning(for: mid.0.orientation).focusText(for: topic).zhCN)\n• 远期最终落点（\(end.1.name.zhCN)·\(end.0.orientation.localizedName.zhCN)）：\(end.1.meaning(for: end.0.orientation).focusText(for: topic).zhCN)",
-                zhTW: "• 核心處境（\(core.1.name.zhTW)·\(core.0.orientation.localizedName.zhTW)）：\(core.1.meaning(for: core.0.orientation).focusText(for: topic).zhTW)\n• 關鍵轉折力量（\(mid.1.name.zhTW)·\(mid.0.orientation.localizedName.zhTW)）：\(mid.1.meaning(for: mid.0.orientation).focusText(for: topic).zhTW)\n• 遠期最終落點（\(end.1.name.zhTW)·\(end.0.orientation.localizedName.zhTW)）：\(end.1.meaning(for: end.0.orientation).focusText(for: topic).zhTW)",
-                en: "• Core Reality (\(core.1.name.en) · \(core.0.orientation.localizedName.en)): \(core.1.meaning(for: core.0.orientation).focusText(for: topic).en)\n• Turning Force (\(mid.1.name.en) · \(mid.0.orientation.localizedName.en)): \(mid.1.meaning(for: mid.0.orientation).focusText(for: topic).en)\n• Final Destination (\(end.1.name.en) · \(end.0.orientation.localizedName.en)): \(end.1.meaning(for: end.0.orientation).focusText(for: topic).en)"
+                zhCN: "• 眼下处境（\(core.1.name.zhCN)·\(core.0.orientation.localizedName.zhCN)）：\(core.1.meaning(for: core.0.orientation).focusText(for: topic).zhCN)\n• 关键转折（\(mid.1.name.zhCN)·\(mid.0.orientation.localizedName.zhCN)）：\(mid.1.meaning(for: mid.0.orientation).focusText(for: topic).zhCN)\n• 最终结局（\(end.1.name.zhCN)·\(end.0.orientation.localizedName.zhCN)）：\(end.1.meaning(for: end.0.orientation).focusText(for: topic).zhCN)",
+                zhTW: "• 眼下處境（\(core.1.name.zhTW)·\(core.0.orientation.localizedName.zhTW)）：\(core.1.meaning(for: core.0.orientation).focusText(for: topic).zhTW)\n• 關鍵轉折（\(mid.1.name.zhTW)·\(mid.0.orientation.localizedName.zhTW)）：\(mid.1.meaning(for: mid.0.orientation).focusText(for: topic).zhTW)\n• 最終結局（\(end.1.name.zhTW)·\(end.0.orientation.localizedName.zhTW)）：\(end.1.meaning(for: end.0.orientation).focusText(for: topic).zhTW)",
+                en: "• Right Now (\(core.1.name.en) · \(core.0.orientation.localizedName.en)): \(core.1.meaning(for: core.0.orientation).focusText(for: topic).en)\n• Turning Point (\(mid.1.name.en) · \(mid.0.orientation.localizedName.en)): \(mid.1.meaning(for: mid.0.orientation).focusText(for: topic).en)\n• Final Outcome (\(end.1.name.en) · \(end.0.orientation.localizedName.en)): \(end.1.meaning(for: end.0.orientation).focusText(for: topic).en)"
             )
         }
     }
@@ -915,70 +915,70 @@ public enum QuestionDivinationAdvisor {
         if delta >= 5 {
             tone = .optionA
             badge = LocalizedText(
-                zhCN: "更推荐方案 A · 顺畅度与结果更优",
-                zhTW: "更推薦方案 A · 順暢度與結果更優",
-                en: "Path A Favored · Stronger Flow & Outcome"
+                zhCN: "优先选方案 A · 更顺、结果更好",
+                zhTW: "優先選方案 A · 更順、結果更好",
+                en: "Pick Option A · Better Flow & Payoff"
             )
             heroDirect = LocalizedText(
-                zhCN: "针对你的抉择，牌面明确偏向「方案 A（第一条路）」。选择这条路更能顺势打开局面：\(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).zhCN) 建议优先围绕方案 A 推进落地。",
-                zhTW: "針對你的抉擇，牌面明確偏向「方案 A（第一條路）」。選擇這條路更能順勢打開局面：\(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).zhTW) 建議優先圍繞方案 A 推進落地。",
-                en: "For your choice, the cards clearly favor Option A (first path). Moving down this path opens stronger momentum: \(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).en)"
+                zhCN: "牌面明确偏向「方案 A（第一条路）」。走这条路更容易打开局面：\(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).zhCN) 直接围绕方案 A 推进最划算。",
+                zhTW: "牌面明確偏向「方案 A（第一條路）」。走這條路更容易打開局面：\(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).zhTW) 直接圍繞方案 A 推進最划算。",
+                en: "The cards clearly favor Option A. Walking this path opens stronger momentum: \(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).en)"
             )
             rec = LocalizedText(
-                zhCN: "双路径对比结论：方案 A 综合契合度 \(scoreA)%（高于方案 B 的 \(scoreB)%），最终落点在「\(aOut.1.name.zhCN)」，推进阻力更小、兑现度更高。",
-                zhTW: "雙路徑對比結論：方案 A 綜合契合度 \(scoreA)%（高於方案 B 的 \(scoreB)%），最終落點在「\(aOut.1.name.zhTW)」，推進阻力更小、兌現度更高。",
-                en: "Side-by-side verdict: Path A aligns at \(scoreA)% (vs \(scoreB)% for Path B), landing on \(aOut.1.name.en) with smoother execution."
+                zhCN: "方案 A 契合度 \(scoreA)%（高于方案 B 的 \(scoreB)%），结局落在「\(aOut.1.name.zhCN)」，阻力更小、兑现度更高。",
+                zhTW: "方案 A 契合度 \(scoreA)%（高於方案 B 的 \(scoreB)%），結局落在「\(aOut.1.name.zhTW)」，阻力更小、兌現度更高。",
+                en: "Option A scores \(scoreA)% (vs \(scoreB)% for Option B), landing on \(aOut.1.name.en) with smoother execution."
             )
         } else if delta <= -5 {
             tone = .optionB
             badge = LocalizedText(
-                zhCN: "更推荐方案 B · 长远回报更稳妥",
-                zhTW: "更推薦方案 B · 長遠回報更穩妥",
-                en: "Path B Favored · Steadier Long-Term Payoff"
+                zhCN: "优先选方案 B · 后劲更稳更扎实",
+                zhTW: "優先選方案 B · 後勁更穩更紮實",
+                en: "Pick Option B · Steadier Payoff"
             )
             heroDirect = LocalizedText(
-                zhCN: "针对你的抉择，牌面更建议选择「方案 B（第二条路）」。相比急于走第一条路，方案 B 的远期回馈更扎实：\(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).zhCN)",
-                zhTW: "針對你的抉擇，牌面更建議選擇「方案 B（第二條路）」。相比急於走第一條路，方案 B 的遠期回饋更紮實：\(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).zhTW)",
-                en: "For your choice, the cards lean toward Option B (second path). Its long-term payoff is noticeably steadier: \(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).en)"
+                zhCN: "牌面更建议选「方案 B（第二条路）」。比起急着冲第一条路，方案 B 的长远回报更稳：\(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).zhCN)",
+                zhTW: "牌面更建議選「方案 B（第二條路）」。比起急著衝第一條路，方案 B 的長遠回報更穩：\(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).zhTW)",
+                en: "The cards lean toward Option B. Its long-term payoff is noticeably steadier: \(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).en)"
             )
             rec = LocalizedText(
-                zhCN: "双路径对比结论：方案 B 综合契合度 \(scoreB)%（高于方案 A 的 \(scoreA)%），最终落点在「\(bOut.1.name.zhCN)」，走起来隐患更少、后劲更足。",
-                zhTW: "雙路徑對比結論：方案 B 綜合契合度 \(scoreB)%（高於方案 A 的 \(scoreA)%），最終落點在「\(bOut.1.name.zhTW)」，走起來隱患更少、後勁更足。",
-                en: "Side-by-side verdict: Path B aligns at \(scoreB)% (vs \(scoreA)% for Path B), culminating in \(bOut.1.name.en) with fewer hidden risks."
+                zhCN: "方案 B 契合度 \(scoreB)%（高于方案 A 的 \(scoreA)%），结局落在「\(bOut.1.name.zhCN)」，隐患更少、后劲更足。",
+                zhTW: "方案 B 契合度 \(scoreB)%（高於方案 A 的 \(scoreA)%），結局落在「\(bOut.1.name.zhTW)」，隱患更少、後勁更足。",
+                en: "Option B scores \(scoreB)% (vs \(scoreA)% for Option A), landing on \(bOut.1.name.en) with fewer hidden risks."
             )
         } else {
             tone = .balancedPaths
             badge = LocalizedText(
-                zhCN: "两条路势均力敌 · 按你最看重的诉求拍板",
-                zhTW: "兩條路勢均力敵 · 按你最看重的訴求拍板",
-                en: "Closely Matched · Choose by Your Top Priority"
+                zhCN: "两条路都能成 · 看你要突破还是求稳",
+                zhTW: "兩條路都能成 · 看你要突破還是求穩",
+                en: "Both Viable · Pick Momentum vs. Stability"
             )
             heroDirect = LocalizedText(
-                zhCN: "两条路径并非对错之分，整体成算十分接近：如果你想追求新突破与主动权，选方案 A；如果你更看重稳妥过渡与确定性，选方案 B 同样能走通。",
-                zhTW: "兩條路徑並非對錯之分，整體成算十分接近：如果你想追求新突破與主動權，選方案 A；如果你更看重穩妥過渡與確定性，選方案 B 同樣能走通。",
-                en: "Neither path is a mistake—both carry comparable promise. Choose Option A if you prize fresh momentum and initiative, or Option B if you value steady certainty."
+                zhCN: "两条路成算很接近：想冲新机会、拿主动权就选方案 A；想稳妥过渡、要确定性就选方案 B，都不会选错。",
+                zhTW: "兩條路成算很接近：想衝新機會、拿主動權就選方案 A；想穩妥過渡、要確定性就選方案 B，都不會選錯。",
+                en: "Both options carry similar odds: pick Option A for fresh momentum, or Option B for steady certainty."
             )
             rec = LocalizedText(
-                zhCN: "双路径对比结论：方案 A（\(scoreA)%）主打「\(aOut.1.uprightKeywords.zhCN.first ?? "突破")」，方案 B（\(scoreB)%）主打「\(bOut.1.uprightKeywords.zhCN.first ?? "稳健")」，按当下最核心诉求定夺即可。",
-                zhTW: "雙路徑對比結論：方案 A（\(scoreA)%）主打「\(aOut.1.uprightKeywords.zhTW.first ?? "突破")」，方案 B（\(scoreB)%）主打「\(bOut.1.uprightKeywords.zhTW.first ?? "穩健")」，按當下最核心訴求定奪即可。",
-                en: "Side-by-side verdict: Path A (\(scoreA)%) emphasizes \(aOut.1.uprightKeywords.en.first ?? "momentum"), while Path B (\(scoreB)%) emphasizes \(bOut.1.uprightKeywords.en.first ?? "stability")."
+                zhCN: "方案 A（\(scoreA)%）重在「\(aOut.1.uprightKeywords.zhCN.first ?? "突破")」，方案 B（\(scoreB)%）重在「\(bOut.1.uprightKeywords.zhCN.first ?? "稳健")」，按你最看重的一点拍板即可。",
+                zhTW: "方案 A（\(scoreA)%）重在「\(aOut.1.uprightKeywords.zhTW.first ?? "突破")」，方案 B（\(scoreB)%）重在「\(bOut.1.uprightKeywords.zhTW.first ?? "穩健")」，按你最看重的一點拍板即可。",
+                en: "Option A (\(scoreA)%) favors \(aOut.1.uprightKeywords.en.first ?? "momentum"); Option B (\(scoreB)%) favors \(bOut.1.uprightKeywords.en.first ?? "stability")."
             )
         }
 
         let summaryA = LocalizedText(
-            zhCN: "过程（\(aProc.1.name.zhCN)·\(aProc.0.orientation.localizedName.zhCN)）：\(aProc.1.meaning(for: aProc.0.orientation).summary.zhCN) 远期结果（\(aOut.1.name.zhCN)·\(aOut.0.orientation.localizedName.zhCN)）：\(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).zhCN)",
-            zhTW: "過程（\(aProc.1.name.zhTW)·\(aProc.0.orientation.localizedName.zhTW)）：\(aProc.1.meaning(for: aProc.0.orientation).summary.zhTW) 遠期結果（\(aOut.1.name.zhTW)·\(aOut.0.orientation.localizedName.zhTW)）：\(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).zhTW)",
-            en: "Process (\(aProc.1.name.en) · \(aProc.0.orientation.localizedName.en)): \(aProc.1.meaning(for: aProc.0.orientation).summary.en) Outcome (\(aOut.1.name.en) · \(aOut.0.orientation.localizedName.en)): \(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).en)"
+            zhCN: "过程（\(aProc.1.name.zhCN)·\(aProc.0.orientation.localizedName.zhCN)）：\(aProc.1.meaning(for: aProc.0.orientation).summary.zhCN) 结果（\(aOut.1.name.zhCN)·\(aOut.0.orientation.localizedName.zhCN)）：\(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).zhCN)",
+            zhTW: "過程（\(aProc.1.name.zhTW)·\(aProc.0.orientation.localizedName.zhTW)）：\(aProc.1.meaning(for: aProc.0.orientation).summary.zhTW) 結果（\(aOut.1.name.zhTW)·\(aOut.0.orientation.localizedName.zhTW)）：\(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).zhTW)",
+            en: "Process (\(aProc.1.name.en) · \(aProc.0.orientation.localizedName.en)): \(aProc.1.meaning(for: aProc.0.orientation).summary.en) Result (\(aOut.1.name.en) · \(aOut.0.orientation.localizedName.en)): \(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).en)"
         )
 
         let summaryB = LocalizedText(
-            zhCN: "过程（\(bProc.1.name.zhCN)·\(bProc.0.orientation.localizedName.zhCN)）：\(bProc.1.meaning(for: bProc.0.orientation).summary.zhCN) 远期结果（\(bOut.1.name.zhCN)·\(bOut.0.orientation.localizedName.zhCN)）：\(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).zhCN)",
-            zhTW: "過程（\(bProc.1.name.zhTW)·\(bProc.0.orientation.localizedName.zhTW)）：\(bProc.1.meaning(for: bProc.0.orientation).summary.zhTW) 遠期結果（\(bOut.1.name.zhTW)·\(bOut.0.orientation.localizedName.zhTW)）：\(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).zhTW)",
-            en: "Process (\(bProc.1.name.en) · \(bProc.0.orientation.localizedName.en)): \(bProc.1.meaning(for: bProc.0.orientation).summary.en) Outcome (\(bOut.1.name.en) · \(bOut.0.orientation.localizedName.en)): \(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).en)"
+            zhCN: "过程（\(bProc.1.name.zhCN)·\(bProc.0.orientation.localizedName.zhCN)）：\(bProc.1.meaning(for: bProc.0.orientation).summary.zhCN) 结果（\(bOut.1.name.zhCN)·\(bOut.0.orientation.localizedName.zhCN)）：\(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).zhCN)",
+            zhTW: "過程（\(bProc.1.name.zhTW)·\(bProc.0.orientation.localizedName.zhTW)）：\(bProc.1.meaning(for: bProc.0.orientation).summary.zhTW) 結果（\(bOut.1.name.zhTW)·\(bOut.0.orientation.localizedName.zhTW)）：\(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).zhTW)",
+            en: "Process (\(bProc.1.name.en) · \(bProc.0.orientation.localizedName.en)): \(bProc.1.meaning(for: bProc.0.orientation).summary.en) Result (\(bOut.1.name.en) · \(bOut.0.orientation.localizedName.en)): \(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).en)"
         )
 
         let comparison = TwoPathComparisonSummary(
-            pathATitle: LocalizedText(zhCN: "方案 A（第一选择 / 积极推进）", zhTW: "方案 A（第一選擇 / 積極推進）", en: "Option A (First Choice / Proactive)"),
+            pathATitle: LocalizedText(zhCN: "方案 A（第一选择 / 主动推进）", zhTW: "方案 A（第一選擇 / 主動推進）", en: "Option A (First Choice / Proactive)"),
             pathAScore: scoreA,
             pathASummary: summaryA,
             pathBTitle: LocalizedText(zhCN: "方案 B（第二选择 / 稳守替代）", zhTW: "方案 B（第二選擇 / 穩守替代）", en: "Option B (Second Choice / Steady)"),
@@ -990,9 +990,9 @@ public enum QuestionDivinationAdvisor {
         let cleanAdviceCN = stance.1.meaning(for: stance.0.orientation).advice.zhCN.trimmingCharacters(in: CharacterSet(charactersIn: "。.!！"))
         let cleanAdviceTW = stance.1.meaning(for: stance.0.orientation).advice.zhTW.trimmingCharacters(in: CharacterSet(charactersIn: "。.!！"))
         let stanceNote = LocalizedText(
-            zhCN: "你站在岔路口的真实状态由「\(stance.1.name.zhCN)（\(stance.0.orientation.localizedName.zhCN)）」映照：\(stance.1.meaning(for: stance.0.orientation).summary.zhCN) 只要守住「\(cleanAdviceCN)」这条原则，你就不会选错。",
-            zhTW: "你站在岔路口的真實狀態由「\(stance.1.name.zhTW)（\(stance.0.orientation.localizedName.zhTW)）」映照：\(stance.1.meaning(for: stance.0.orientation).summary.zhTW) 只要守住「\(cleanAdviceTW)」這條原則，你就不會選錯。",
-            en: "Your present footing at this crossroads is mirrored by \(stance.1.name.en) (\(stance.0.orientation.localizedName.en)): \(stance.1.meaning(for: stance.0.orientation).summary.en) Anchor yourself in: \(stance.1.meaning(for: stance.0.orientation).advice.en)"
+            zhCN: "你的底线牌是「\(stance.1.name.zhCN)（\(stance.0.orientation.localizedName.zhCN)）」：\(stance.1.meaning(for: stance.0.orientation).summary.zhCN) 守住「\(cleanAdviceCN)」，选哪边都稳。",
+            zhTW: "你的底線牌是「\(stance.1.name.zhTW)（\(stance.0.orientation.localizedName.zhTW)）」：\(stance.1.meaning(for: stance.0.orientation).summary.zhTW) 守住「\(cleanAdviceTW)」，選哪邊都穩。",
+            en: "Your core-need card is \(stance.1.name.en) (\(stance.0.orientation.localizedName.en)): \(stance.1.meaning(for: stance.0.orientation).summary.en) Hold fast to: \(stance.1.meaning(for: stance.0.orientation).advice.en)"
         )
 
         return QuestionReadingAnswer(
@@ -1045,25 +1045,25 @@ public enum QuestionDivinationAdvisor {
         if spread.id == .loveVenus, pairs.count > 3 {
             let (d, c) = pairs[3]
             return LocalizedText(
-                zhCN: "感情避坑提醒（\(c.name.zhCN)）：\(c.meaning(for: d.orientation).love.zhCN)",
-                zhTW: "感情避坑提醒（\(c.name.zhTW)）：\(c.meaning(for: d.orientation).love.zhTW)",
-                en: "Relationship Watch-Out (\(c.name.en)): \(c.meaning(for: d.orientation).love.en)"
+                zhCN: "最该避开的坑（\(c.name.zhCN)）：\(c.meaning(for: d.orientation).love.zhCN)",
+                zhTW: "最該避開的坑（\(c.name.zhTW)）：\(c.meaning(for: d.orientation).love.zhTW)",
+                en: "Key Pitfall (\(c.name.en)): \(c.meaning(for: d.orientation).love.en)"
             )
         }
         if let reversedPair = pairs.first(where: { $0.0.orientation == .reversed }) {
             let c = reversedPair.1
             return LocalizedText(
-                zhCN: "需要留意的盲区（\(c.name.zhCN)·逆位）：\(c.reversedMeaning.summary.zhCN)",
-                zhTW: "需要留意的盲區（\(c.name.zhTW)·逆位）：\(c.reversedMeaning.summary.zhTW)",
-                en: "Blind Spot to Avoid (\(c.name.en) Reversed): \(c.reversedMeaning.summary.en)"
+                zhCN: "最该留心的卡点（\(c.name.zhCN)·逆位）：\(c.reversedMeaning.summary.zhCN)",
+                zhTW: "最該留心的卡點（\(c.name.zhTW)·逆位）：\(c.reversedMeaning.summary.zhTW)",
+                en: "Blind Spot (\(c.name.en) Reversed): \(c.reversedMeaning.summary.en)"
             )
         }
         let first = pairs[0].1
         let kws = first.reversedKeywords
         return LocalizedText(
-            zhCN: "推进过程中请避免滑向「\(kws.zhCN.joined(separator: "、"))」，保持节奏稳健即可。",
-            zhTW: "推進過程中請避免滑向「\(kws.zhTW.joined(separator: "、"))」，保持節奏穩健即可。",
-            en: "As you move forward, avoid slipping into \(kws.en.joined(separator: ", "))—steady pacing wins."
+            zhCN: "别掉进「\(kws.zhCN.joined(separator: "、"))」的坑，按节奏稳步走就行。",
+            zhTW: "別掉進「\(kws.zhTW.joined(separator: "、"))」的坑，按節奏穩步走就行。",
+            en: "Avoid slipping into \(kws.en.joined(separator: ", "))—steady pacing wins."
         )
     }
 
@@ -1074,41 +1074,41 @@ public enum QuestionDivinationAdvisor {
     ) -> LocalizedText {
         if Double(reversedCount) / Double(max(1, total)) > 0.5 {
             return LocalizedText(
-                zhCN: "行动时机：先给自己 3–7 天沉淀信息、厘清思绪，不必在情绪上头时仓促拍板。",
-                zhTW: "行動時機：先給自己 3–7 天沉澱資訊、釐清思緒，不必在情緒上頭時倉促拍板。",
-                en: "Timing Signal: Give yourself 3–7 days to let facts settle before making a permanent call."
+                zhCN: "节奏建议：先缓 3–7 天把信息摸清，别在情绪上头时急着定死。",
+                zhTW: "節奏建議：先緩 3–7 天把資訊摸清，別在情緒上頭時急著定死。",
+                en: "Timing: Pause 3–7 days to let facts settle before locking in a big call."
             )
         }
         switch dominant {
         case .fire:
             return LocalizedText(
-                zhCN: "行动时机：节奏偏快，未来 1–2 周内趁热打铁主动迈出第一步效果最佳。",
-                zhTW: "行動時機：節奏偏快，未來 1–2 週內趁熱打鐵主動邁出第一步效果最佳。",
-                en: "Timing Signal: Fast momentum—taking your first concrete step within 1–2 weeks works best."
+                zhCN: "节奏建议：宜快不宜拖，1–2 周内趁热打铁迈出第一步最管用。",
+                zhTW: "節奏建議：宜快不宜拖，1–2 週內趁熱打鐵邁出第一步最管用。",
+                en: "Timing: Act within 1–2 weeks while momentum is hot."
             )
         case .air:
             return LocalizedText(
-                zhCN: "行动时机：关键在沟通与信息确认，本周内把话说开或把方案列清就能迅速推进。",
-                zhTW: "行動時機：關鍵在溝通與資訊確認，本週內把話說開或把方案列清就能迅速推進。",
-                en: "Timing Signal: Clarity unlocks speed—have the candid conversation or map the facts this week."
+                zhCN: "节奏建议：本周内把话说开或把条件列清楚，事情很快就能推进。",
+                zhTW: "節奏建議：本週內把話說開或把條件列清楚，事情很快就能推進。",
+                en: "Timing: Clear the air or list the facts this week for quick progress."
             )
         case .water:
             return LocalizedText(
-                zhCN: "行动时机：重在循序升温与建立信任，顺着互动默契在未来 2–4 周自然推进最稳。",
-                zhTW: "行動時機：重在循序升溫與建立信任，順著互動默契在未來 2–4 週自然推進最穩。",
-                en: "Timing Signal: Gentle pacing—let trust and emotional rapport build naturally over 2–4 weeks."
+                zhCN: "节奏建议：急不得，未来 2–4 周顺着互动把信任攒够最稳。",
+                zhTW: "節奏建議：急不得，未來 2–4 週順著互動把信任攢夠最穩。",
+                en: "Timing: Build rapport naturally over the next 2–4 weeks."
             )
         case .earth:
             return LocalizedText(
-                zhCN: "行动时机：属于长期主义见效期，按部就班落地执行，1–3 个月内会看到扎实回报。",
-                zhTW: "行動時機：屬於長期主義見效期，按部就班落地執行，1–3 個月內會看到紮實回報。",
-                en: "Timing Signal: Steady compounding—consistent execution brings tangible results over 1–3 months."
+                zhCN: "节奏建议：拼执行和耐力，踏实做 1–3 个月就能看到实打实的回报。",
+                zhTW: "節奏建議：拼執行和耐力，踏實做 1–3 個月就能看到實打實的回報。",
+                en: "Timing: Steady execution pays off tangibly over 1–3 months."
             )
         case .spirit:
             return LocalizedText(
-                zhCN: "行动时机：正处在关键转折窗口，留意近期出现的契机信号，顺势而为事半功倍。",
-                zhTW: "行動時機：正處在關鍵轉折窗口，留意近期出現的契機信號，順勢而為事半功倍。",
-                en: "Timing Signal: Pivotal window—watch for upcoming synchronicities and align decisively."
+                zhCN: "节奏建议：正赶上转折窗口，近期一旦出现新机会就果断接住。",
+                zhTW: "節奏建議：正趕上轉折窗口，近期一旦出現新機會就果斷接住。",
+                en: "Timing: Key window open—step in decisively when the next opening appears."
             )
         }
     }
@@ -1124,7 +1124,7 @@ public enum QuestionDivinationAdvisor {
                 : SpreadPosition(
                     index: drawn.positionIndex,
                     key: "slot_\(drawn.positionIndex)",
-                    title: LocalizedText(zhCN: "核心指引", zhTW: "核心指引", en: "Core Insight"),
+                    title: LocalizedText(zhCN: "核心重点", zhTW: "核心重點", en: "Key Point"),
                     description: LocalizedText(zhCN: "", zhTW: "", en: ""),
                     normalizedX: 0.5,
                     normalizedY: 0.5
@@ -1145,41 +1145,41 @@ public enum QuestionDivinationAdvisor {
     public static func plainSlotRoleTitle(positionKey: String, fallback: LocalizedText) -> LocalizedText {
         switch positionKey {
         case "daily_core":
-            return LocalizedText(zhCN: "今日核心提示", zhTW: "今日核心提示", en: "Today's Core Message")
+            return LocalizedText(zhCN: "今天最该抓的重点", zhTW: "今天最該抓的重點", en: "Today's Main Focus")
         case "yes_no_verdict":
-            return LocalizedText(zhCN: "针对你问题的直接结论", zhTW: "針對你問題的直接結論", en: "Direct Verdict for Your Question")
+            return LocalizedText(zhCN: "这件事能不能成 · 直接结论", zhTW: "這件事能不能成 · 直接結論", en: "Direct Yes / No Verdict")
         case "past":
-            return LocalizedText(zhCN: "第1步 · 事情为什么会走到这一步", zhTW: "第1步 · 事情為什麼會走到這一步", en: "Step 1 · How Things Got Here")
+            return LocalizedText(zhCN: "事情为什么走到这一步", zhTW: "事情為什麼走到這一步", en: "Why Things Got Here")
         case "present":
-            return LocalizedText(zhCN: "第2步 · 眼下最关键的核心焦点", zhTW: "第2步 · 眼下最關鍵的核心焦點", en: "Step 2 · What Matters Most Right Now")
+            return LocalizedText(zhCN: "眼下最关键的一步", zhTW: "眼下最關鍵的一步", en: "Key Lever Right Now")
         case "future":
-            return LocalizedText(zhCN: "第3步 · 事情接下来的发展与结果", zhTW: "第3步 · 事情接下來的發展與結果", en: "Step 3 · Where This Naturally Leads")
+            return LocalizedText(zhCN: "接下来的最终结果", zhTW: "接下來的最終結果", en: "Where This Lands")
         case "mind":
-            return LocalizedText(zhCN: "第1面 · 你头脑里正在纠结的事", zhTW: "第1面 · 你頭腦裡正在糾結的事", en: "Lens 1 · What Your Mind Is Overthinking")
+            return LocalizedText(zhCN: "你脑子里在纠结什么", zhTW: "你腦子裡在糾結什麼", en: "What You're Overthinking")
         case "body":
-            return LocalizedText(zhCN: "第2面 · 现实生活中最该做的行动", zhTW: "第2面 · 現實生活中最該做的行動", en: "Lens 2 · Concrete Action in Real Life")
+            return LocalizedText(zhCN: "现实里最管用的行动", zhTW: "現實裡最管用的行動", en: "Most Effective Real Move")
         case "spirit":
-            return LocalizedText(zhCN: "第3面 · 你内心深处真正想要的答案", zhTW: "第3面 · 你內心深處真正想要的答案", en: "Lens 3 · What Your Heart Truly Wants")
+            return LocalizedText(zhCN: "你心里真正想要的答案", zhTW: "你心裡真正想要的答案", en: "What You Truly Want")
         case "chooser_core":
-            return LocalizedText(zhCN: "立足点 · 你做选择时最该看清的本心", zhTW: "立足點 · 你做選擇時最該看清的本心", en: "Your Stance · What You Truly Need")
+            return LocalizedText(zhCN: "做选择最不能妥协的底线", zhTW: "做選擇最不能妥協的底線", en: "Your Core Bottom Line")
         case "path_a_process":
-            return LocalizedText(zhCN: "方案 A · 选这条路的过程体验", zhTW: "方案 A · 選這條路的過程體驗", en: "Option A · What the Journey Feels Like")
+            return LocalizedText(zhCN: "选方案 A · 走起来顺不顺", zhTW: "選方案 A · 走起來順不順", en: "Option A · Day-to-Day")
         case "path_a_outcome":
-            return LocalizedText(zhCN: "方案 A · 选这条路的最终结果", zhTW: "方案 A · 選這條路的最終結果", en: "Option A · Where It Ultimately Leads")
+            return LocalizedText(zhCN: "选方案 A · 最后结果如何", zhTW: "選方案 A · 最後結果如何", en: "Option A · Final Result")
         case "path_b_process":
-            return LocalizedText(zhCN: "方案 B · 选这条路的过程体验", zhTW: "方案 B · 選這條路的過程體驗", en: "Option B · What the Journey Feels Like")
+            return LocalizedText(zhCN: "选方案 B · 走起来顺不顺", zhTW: "選方案 B · 走起來順不順", en: "Option B · Day-to-Day")
         case "path_b_outcome":
-            return LocalizedText(zhCN: "方案 B · 选这条路的最终结果", zhTW: "方案 B · 選這條路的最終結果", en: "Option B · Where It Ultimately Leads")
+            return LocalizedText(zhCN: "选方案 B · 最后结果如何", zhTW: "選方案 B · 最後結果如何", en: "Option B · Final Result")
         case "your_heart":
-            return LocalizedText(zhCN: "你的状态 · 你在这段关系里的真实投入", zhTW: "你的狀態 · 你在這段關係裡的真實投入", en: "Your Side · Your True Emotional Stance")
+            return LocalizedText(zhCN: "你在这段关系里的真实状态", zhTW: "你在這段關係裡的真實狀態", en: "Your True Stance")
         case "partner_heart":
-            return LocalizedText(zhCN: "对方心意 · TA内心对你的真实想法", zhTW: "對方心意 · TA內心對你的真實想法", en: "Their Side · How They Truly Feel")
+            return LocalizedText(zhCN: "TA 心里对你的真实想法", zhTW: "TA 心裡對你的真實想法", en: "How They Truly Feel")
         case "bond_core":
-            return LocalizedText(zhCN: "关系现状 · 你们之间真实的连接默契", zhTW: "關係現狀 · 你們之間真實的連接默契", en: "Current Bond · Shared Chemistry Now")
+            return LocalizedText(zhCN: "你们现在的默契与距离", zhTW: "你們現在的默契與距離", en: "Your Chemistry Right Now")
         case "hidden_challenge":
-            return LocalizedText(zhCN: "核心卡点 · 阻碍关系升温的隐患", zhTW: "核心卡點 · 阻礙關係升溫的隱患", en: "Hidden Block · What Needs Gentle Care")
+            return LocalizedText(zhCN: "挡在中间的核心卡点", zhTW: "擋在中間的核心卡點", en: "Main Unspoken Block")
         case "love_future":
-            return LocalizedText(zhCN: "关系走向 · 接下来最可能的发展结果", zhTW: "關係走向 · 接下來最可能的發展結果", en: "Future Trend · Where This Bond Leads")
+            return LocalizedText(zhCN: "关系接下来的最终走向", zhTW: "關係接下來的最終走向", en: "Where This Bond Goes")
         default:
             return fallback
         }

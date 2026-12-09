@@ -497,6 +497,9 @@ public struct TarotSettingsView: View {
                 .padding(TarotSpacing.md)
                 .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
 
+                // Tarot Deck & Card Style Gallery (4 Selectable Procedural Deck Editions)
+                deckEditionGallerySection
+
                 // Liquid Glass Celestial & Studio Slate Palette Picker
                 VStack(alignment: .leading, spacing: TarotSpacing.sm) {
                     TarotCardHeaderBar(
@@ -592,5 +595,110 @@ public struct TarotSettingsView: View {
             .frame(maxWidth: 620)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    private var deckEditionGallerySection: some View {
+        let previewCard = TarotDeckCatalog.card(id: "major-17") ?? TarotDeckCatalog.allCards[0]
+
+        return VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+            TarotCardHeaderBar(
+                title: TarotStrings.deckEditionLabel.resolve(store.locale),
+                systemImage: "rectangle.portrait.on.rectangle.portrait.angled.fill"
+            ) {
+                TarotStatusPill(
+                    store.preferences.deckEdition.shortName.resolve(store.locale),
+                    tone: .gold,
+                    showDot: false
+                )
+            }
+
+            Text(TarotStrings.deckEditionSectionSubtitle.resolve(store.locale))
+                .tarotFont(.support)
+                .foregroundStyle(Color(rgba: palette.textSecondary))
+                .fixedSize(horizontal: false, vertical: true)
+
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 10),
+                    GridItem(.flexible(), spacing: 10),
+                ],
+                spacing: 10
+            ) {
+                ForEach(TarotDeckEdition.allCases) { edition in
+                    let selected = store.preferences.deckEdition == edition
+                    Button {
+                        store.setDeckEdition(edition)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                TarotCardBackView(
+                                    compact: true,
+                                    isHighlighted: selected,
+                                    edition: edition
+                                )
+                                .frame(width: 64, height: 104)
+                                .scaleEffect(0.62)
+                                .frame(width: 40, height: 65)
+
+                                ProceduralTarotCardFaceView(
+                                    card: previewCard,
+                                    orientation: .upright,
+                                    locale: store.locale,
+                                    compact: true,
+                                    edition: edition
+                                )
+                                .frame(width: 64, height: 104)
+                                .scaleEffect(0.62)
+                                .frame(width: 40, height: 65)
+
+                                Spacer(minLength: 0)
+
+                                if selected {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .tarotFont(.control, weight: .bold)
+                                        .foregroundStyle(Color(rgba: palette.accentGold))
+                                }
+                            }
+
+                            Text(edition.traditionBadge.resolve(store.locale))
+                                .tarotFont(.micro, weight: .bold)
+                                .foregroundStyle(Color(rgba: palette.accentGold))
+                                .lineLimit(1)
+
+                            Text(edition.localizedName.resolve(store.locale))
+                                .tarotFont(.support, weight: .bold)
+                                .foregroundStyle(Color(rgba: palette.textPrimary))
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            Text(edition.plainSummary.resolve(store.locale))
+                                .tarotFont(.micro)
+                                .foregroundStyle(Color(rgba: palette.textSecondary))
+                                .multilineTextAlignment(.leading)
+                                .lineLimit(3)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .background(
+                            RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                                .fill(Color.white.opacity(selected ? 0.14 : 0.04))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                                        .strokeBorder(
+                                            selected ? Color(rgba: palette.accentGold) : Color(rgba: palette.hairlineRing),
+                                            lineWidth: selected ? 1.5 : 1.0
+                                        )
+                                )
+                        )
+                    }
+                    .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityIdentifier("tarot.settings.deck.\(edition.rawValue)")
+                }
+            }
+        }
+        .padding(TarotSpacing.md)
+        .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
     }
 }

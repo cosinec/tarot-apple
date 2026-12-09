@@ -20,6 +20,8 @@ public struct SanctuaryHomeView: View {
             VStack(alignment: .leading, spacing: TarotSpacing.md) {
                 questionDivinationHeroConsole
 
+                deckEditionQuickStrip
+
                 dailyOracleCompactCard
 
                 exploreClassicSpreadsShortcut
@@ -388,6 +390,87 @@ public struct SanctuaryHomeView: View {
         .buttonStyle(LiquidGlassInteractiveButtonStyle())
         .accessibilityAddTraits(isActive ? .isSelected : [])
         .accessibilityIdentifier("tarot.home.depth.\(depth.rawValue)")
+    }
+
+    // MARK: - 1.5 Compact 4-Deck Style Switcher Strip
+
+    private var deckEditionQuickStrip: some View {
+        let activeEdition = store.preferences.deckEdition
+
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "rectangle.portrait.on.rectangle.portrait.angled.fill")
+                    .tarotFont(.micro, weight: .semibold)
+                    .foregroundStyle(Color(rgba: palette.accentGold))
+                Text(TarotStrings.deckEditionLabel.resolve(store.locale))
+                    .tarotFont(.support, weight: .semibold)
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                Spacer()
+                Text(activeEdition.traditionBadge.resolve(store.locale))
+                    .tarotFont(.micro, weight: .medium)
+                    .foregroundStyle(Color(rgba: palette.accentGold))
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(TarotDeckEdition.allCases) { edition in
+                        let isSelected = (activeEdition == edition)
+                        Button {
+                            isQuestionFieldFocused = false
+                            store.setDeckEdition(edition)
+                        } label: {
+                            HStack(spacing: 7) {
+                                TarotCardBackView(
+                                    compact: true,
+                                    isHighlighted: isSelected,
+                                    edition: edition
+                                )
+                                .frame(width: 20, height: 32)
+
+                                Text(edition.shortName.resolve(store.locale))
+                                    .tarotFont(.support, weight: isSelected ? .bold : .medium)
+                                    .foregroundStyle(
+                                        isSelected
+                                            ? Color(rgba: palette.textPrimary)
+                                            : Color(rgba: palette.textSecondary)
+                                    )
+                            }
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 7)
+                            .background(
+                                RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                                    .fill(
+                                        isSelected
+                                            ? Color(rgba: palette.accentGold).opacity(0.18)
+                                            : Color.white.opacity(0.04)
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                                            .strokeBorder(
+                                                isSelected
+                                                    ? Color(rgba: palette.accentGold).opacity(0.85)
+                                                    : Color(rgba: palette.hairlineRing),
+                                                lineWidth: isSelected ? 1.3 : 0.85
+                                            )
+                                    )
+                            )
+                        }
+                        .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        .accessibilityIdentifier("tarot.home.deck.\(edition.rawValue)")
+                    }
+                }
+            }
+
+            Text(activeEdition.plainSummary.resolve(store.locale))
+                .tarotFont(.micro)
+                .foregroundStyle(Color(rgba: palette.textSecondary))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(TarotSpacing.md)
+        .tarotGlassSurface(.card, cornerRadius: TarotRadius.lg)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tarot.home.deckSwitcher")
     }
 
     // MARK: - 2. Compact Daily Oracle Strip

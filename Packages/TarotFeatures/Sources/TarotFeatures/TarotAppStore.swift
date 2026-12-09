@@ -90,6 +90,8 @@ public struct ActiveRitualSession: Sendable, Equatable, Identifiable {
     public var drawnCards: [DrawnCard]
     public var synthesis: SpreadSynthesis?
     public var focusedPositionIndex: Int?
+    public var lastFlippedPositionIndex: Int?
+    public var deckDealGeneration: Int
     public var savedReadingId: String?
     public var isGuidedQuestionFlow: Bool
 
@@ -106,6 +108,8 @@ public struct ActiveRitualSession: Sendable, Equatable, Identifiable {
         drawnCards: [DrawnCard] = [],
         synthesis: SpreadSynthesis? = nil,
         focusedPositionIndex: Int? = nil,
+        lastFlippedPositionIndex: Int? = nil,
+        deckDealGeneration: Int = 0,
         savedReadingId: String? = nil,
         isGuidedQuestionFlow: Bool = false
     ) {
@@ -121,6 +125,8 @@ public struct ActiveRitualSession: Sendable, Equatable, Identifiable {
         self.drawnCards = drawnCards
         self.synthesis = synthesis
         self.focusedPositionIndex = focusedPositionIndex
+        self.lastFlippedPositionIndex = lastFlippedPositionIndex
+        self.deckDealGeneration = deckDealGeneration
         self.savedReadingId = savedReadingId
         self.isGuidedQuestionFlow = isGuidedQuestionFlow
     }
@@ -190,6 +196,8 @@ public final class TarotAppStore {
     #if os(iOS)
     @ObservationIgnored private lazy var softHapticGenerator = UIImpactFeedbackGenerator(style: .soft)
     @ObservationIgnored private lazy var mediumHapticGenerator = UIImpactFeedbackGenerator(style: .medium)
+    @ObservationIgnored private lazy var rigidHapticGenerator = UIImpactFeedbackGenerator(style: .rigid)
+    @ObservationIgnored private lazy var notificationHapticGenerator = UINotificationFeedbackGenerator()
     #endif
 
     public func openClassicSpreadsInPlayground() {
@@ -342,6 +350,13 @@ public final class TarotAppStore {
         triggerSoftHaptic()
     }
 
+    public func setDeckEdition(_ edition: TarotDeckEdition) {
+        guard preferences.deckEdition != edition else { return }
+        preferences.deckEdition = edition
+        persistence.savePreferences(preferences)
+        triggerSoftHaptic()
+    }
+
     public func setFontScale(_ scale: TarotFontScale) {
         guard preferences.fontScale != scale else { return }
         preferences.fontScale = scale
@@ -414,12 +429,13 @@ public final class TarotAppStore {
             shuffleCount: 2,
             cutRatio: cutRatio,
             shuffledDeck: readyDeck,
+            deckDealGeneration: 1,
             isGuidedQuestionFlow: true
         )
-        triggerMediumHaptic()
+        triggerDeckUnfurlHaptic()
     }
 
-    /// Reshuffles the active deck directly inside the Card Selection Table.
+    /// Reshuffles the active deck directly inside the Card Selection Table and resets any partially flipped tray slots.
     public func reshuffleActiveFanDeck() {
         guard var session = activeRitual, session.stage == .fanDraw else { return }
         var adapter = AnyRandomSourceAdapter(wrapped: rng)
@@ -429,9 +445,13 @@ public final class TarotAppStore {
         session.cutRatio = cutRatio
         session.shuffleCount += 1
         session.selectedDeckIndices = []
+        session.drawnCards = []
+        session.lastFlippedPositionIndex = nil
+        session.focusedPositionIndex = nil
+        session.deckDealGeneration += 1
         rng = adapter.wrapped
         activeRitual = session
-        triggerMediumHaptic()
+        triggerDeckUnfurlHaptic()
     }
 
     public func startRitual(
@@ -548,52 +568,107 @@ public final class TarotAppStore {
         session.shuffledDeck = TarotShuffleEngine.cut(session.shuffledDeck, ratio: session.cutRatio)
         session.selectedDeckIndices = []
         session.drawnCards = []
+        session.lastFlippedPositionIndex = nil
+        session.focusedPositionIndex = nil
+        session.deckDealGeneration += 1
         session.stage = .fanDraw
         activeRitual = session
-        triggerMediumHaptic()
+        triggerDeckUnfurlHaptic()
     }
 
+    /// Gacha-style 1-prompt-1-tap draw: tapping a card immediately flips it face-up (`isRevealed = true`)
+    /// into its tray slot, fires crisp flip + deposit haptics, and advances to the next prompt.
     public func selectCardFromFan(deckIndex: Int) {
         guard var session = activeRitual, session.stage == .fanDraw else { return }
-        guard !session.selectedDeckIndices.contains(deckIndex) else { return }
-        guard session.selectedDeckIndices.count < session.spread.cardCount else { return }
+        let deckCount = max(1, session.shuffledDeck.count)
+        let normalizedIndex = ((deckIndex % deckCount) + deckCount) % deckCount
+        guard !session.selectedDeckIndices.contains(normalizedIndex) else { return }
+        let slotIndex = session.drawnCards.count
+        guard slotIndex < session.spread.cardCount else { return }
 
-        session.selectedDeckIndices.append(deckIndex)
-        triggerSoftHaptic()
-
-        if session.selectedDeckIndices.count == session.spread.cardCount {
-            finalizeDraw(for: &session)
-        }
-        activeRitual = session
-    }
-
-    public func quickDrawRemainingCards() {
-        guard var session = activeRitual, session.stage == .fanDraw else { return }
-        while session.selectedDeckIndices.count < session.spread.cardCount {
-            let candidate = Int(rng.nextUInt64() % UInt64(max(1, session.shuffledDeck.count)))
-            if !session.selectedDeckIndices.contains(candidate) {
-                session.selectedDeckIndices.append(candidate)
-            }
-        }
-        finalizeDraw(for: &session)
-        activeRitual = session
-        triggerMediumHaptic()
-    }
-
-    private func finalizeDraw(for session: inout ActiveRitualSession) {
         var adapter = AnyRandomSourceAdapter(wrapped: rng)
-        let drawn = TarotShuffleEngine.draw(
+        let singleDraw = TarotShuffleEngine.draw(
             from: session.shuffledDeck,
-            selectedDeckIndices: session.selectedDeckIndices,
+            selectedDeckIndices: [normalizedIndex],
             allowReversals: preferences.allowReversals,
             using: &adapter
         )
         rng = adapter.wrapped
-        session.drawnCards = drawn
+        guard let rawCard = singleDraw.first else { return }
+
+        let revealedCard = DrawnCard(
+            positionIndex: slotIndex,
+            cardId: rawCard.cardId,
+            orientation: rawCard.orientation,
+            isRevealed: true,
+            drawnAt: rawCard.drawnAt
+        )
+        session.selectedDeckIndices.append(normalizedIndex)
+        session.drawnCards.append(revealedCard)
+        session.lastFlippedPositionIndex = slotIndex
+        session.focusedPositionIndex = slotIndex
+
+        if session.drawnCards.count == session.spread.cardCount {
+            completeDrawnReading(for: &session)
+            activeRitual = session
+            triggerReadingCompleteHaptic()
+            autoPersistIfAllRevealed()
+        } else {
+            activeRitual = session
+            triggerCardFlipAndDepositHaptic()
+        }
+    }
+
+    public func quickDrawRemainingCards() {
+        guard var session = activeRitual, session.stage == .fanDraw else { return }
+        let deckCount = max(1, session.shuffledDeck.count)
+        var newIndices: [Int] = []
+        while session.selectedDeckIndices.count + newIndices.count < session.spread.cardCount {
+            let candidate = Int(rng.nextUInt64() % UInt64(deckCount))
+            if !session.selectedDeckIndices.contains(candidate) && !newIndices.contains(candidate) {
+                newIndices.append(candidate)
+            }
+        }
+
+        if !newIndices.isEmpty {
+            var adapter = AnyRandomSourceAdapter(wrapped: rng)
+            let batchDrawn = TarotShuffleEngine.draw(
+                from: session.shuffledDeck,
+                selectedDeckIndices: newIndices,
+                allowReversals: preferences.allowReversals,
+                using: &adapter
+            )
+            rng = adapter.wrapped
+
+            for (offset, rawCard) in batchDrawn.enumerated() {
+                let slotIndex = session.drawnCards.count
+                if offset < newIndices.count {
+                    session.selectedDeckIndices.append(newIndices[offset])
+                }
+                session.drawnCards.append(
+                    DrawnCard(
+                        positionIndex: slotIndex,
+                        cardId: rawCard.cardId,
+                        orientation: rawCard.orientation,
+                        isRevealed: true,
+                        drawnAt: rawCard.drawnAt
+                    )
+                )
+            }
+            session.lastFlippedPositionIndex = max(0, session.drawnCards.count - 1)
+        }
+
+        completeDrawnReading(for: &session)
+        activeRitual = session
+        triggerReadingCompleteHaptic()
+        autoPersistIfAllRevealed()
+    }
+
+    private func completeDrawnReading(for session: inout ActiveRitualSession) {
         session.synthesis = SpreadSynthesisEngine.synthesize(
             spread: session.spread,
             topic: session.topic,
-            drawnCards: drawn,
+            drawnCards: session.drawnCards,
             question: session.question
         )
         session.focusedPositionIndex = 0
@@ -609,8 +684,10 @@ public final class TarotAppStore {
         activeRitual = session
 
         if !wasRevealed {
-            triggerSoftHaptic()
+            triggerCardFlipAndDepositHaptic()
             autoPersistIfAllRevealed()
+        } else {
+            triggerSoftHaptic()
         }
     }
 
@@ -930,6 +1007,51 @@ public final class TarotAppStore {
         guard preferences.enableHaptics else { return }
         #if os(iOS)
         mediumHapticGenerator.impactOccurred()
+        #endif
+    }
+
+    /// Multi-pulse tactile feedback when the 78-card spread unfurls onto the table or reshuffles.
+    private func triggerDeckUnfurlHaptic() {
+        guard preferences.enableHaptics else { return }
+        #if os(iOS)
+        softHapticGenerator.prepare()
+        mediumHapticGenerator.prepare()
+        softHapticGenerator.impactOccurred(intensity: 0.72)
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(90))
+            guard let self, self.preferences.enableHaptics else { return }
+            self.mediumHapticGenerator.impactOccurred(intensity: 0.90)
+        }
+        #endif
+    }
+
+    /// Crisp gacha-style card flip snap + velvet slot deposit pulse when tapping a card.
+    private func triggerCardFlipAndDepositHaptic() {
+        guard preferences.enableHaptics else { return }
+        #if os(iOS)
+        rigidHapticGenerator.prepare()
+        softHapticGenerator.prepare()
+        rigidHapticGenerator.impactOccurred(intensity: 0.95)
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(115))
+            guard let self, self.preferences.enableHaptics else { return }
+            self.softHapticGenerator.impactOccurred(intensity: 0.80)
+        }
+        #endif
+    }
+
+    /// Crisp flip + completion notification chime when the final slot is filled and the reading opens.
+    private func triggerReadingCompleteHaptic() {
+        guard preferences.enableHaptics else { return }
+        #if os(iOS)
+        rigidHapticGenerator.prepare()
+        notificationHapticGenerator.prepare()
+        rigidHapticGenerator.impactOccurred(intensity: 1.0)
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(130))
+            guard let self, self.preferences.enableHaptics else { return }
+            self.notificationHapticGenerator.notificationOccurred(.success)
+        }
         #endif
     }
 }

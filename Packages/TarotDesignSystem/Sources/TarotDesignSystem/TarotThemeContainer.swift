@@ -23,6 +23,10 @@ private struct TarotFontScaleEnvironmentKey: EnvironmentKey {
     static let defaultValue: TarotFontScale = .standard
 }
 
+private struct TarotDeckEditionEnvironmentKey: EnvironmentKey {
+    static let defaultValue: TarotDeckEdition = .classicWaite
+}
+
 private struct TarotModalSheetEnvironmentKey: EnvironmentKey {
     static let defaultValue: Bool = false
 }
@@ -36,6 +40,11 @@ public extension EnvironmentValues {
     var tarotFontScale: TarotFontScale {
         get { self[TarotFontScaleEnvironmentKey.self] }
         set { self[TarotFontScaleEnvironmentKey.self] = newValue }
+    }
+
+    var tarotDeckEdition: TarotDeckEdition {
+        get { self[TarotDeckEditionEnvironmentKey.self] }
+        set { self[TarotDeckEditionEnvironmentKey.self] = newValue }
     }
 
     var tarotIsModalSheet: Bool {
@@ -168,6 +177,7 @@ public struct TarotThemeContainer<Content: View>: View {
         }
         .environment(\.tarotPalette, palette)
         .environment(\.tarotFontScale, preferences.fontScale)
+        .environment(\.tarotDeckEdition, preferences.deckEdition)
         .environment(\.tarotIsModalSheet, isSheetPresentation)
         .preferredColorScheme(.dark)
     }
