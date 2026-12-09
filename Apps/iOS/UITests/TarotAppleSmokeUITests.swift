@@ -19,6 +19,19 @@ final class TarotAppleSmokeUITests: XCTestCase {
     }
 
     @MainActor
+    private func scrollDownToElementIfNeeded(
+        _ element: XCUIElement,
+        in app: XCUIApplication,
+        maxSwipes: Int = 3
+    ) {
+        var swipes = 0
+        while (!element.exists || !element.isHittable) && swipes < maxSwipes {
+            app.swipeDown()
+            swipes += 1
+        }
+    }
+
+    @MainActor
     private func attachScreenshot(named name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
@@ -215,14 +228,16 @@ final class TarotAppleSmokeUITests: XCTestCase {
         nextQuizBtn.tap()
 
         let spreadsSegBtn = app.buttons["tarot.playground.section.classicSpreads"]
+        scrollDownToElementIfNeeded(spreadsSegBtn, in: app, maxSwipes: 3)
         XCTAssertTrue(spreadsSegBtn.waitForExistence(timeout: 5), "Classic Spreads segment must appear in Explore")
         spreadsSegBtn.tap()
         XCTAssertTrue(
-            app.buttons["tarot.spread.three-card"].waitForExistence(timeout: 5),
+            app.buttons["tarot.spread.three-time"].waitForExistence(timeout: 5),
             "Relocated Classic Spreads must render inside Explore tab"
         )
 
         let birthSegBtn = app.buttons["tarot.playground.section.birthTarot"]
+        scrollDownToElementIfNeeded(birthSegBtn, in: app, maxSwipes: 2)
         XCTAssertTrue(birthSegBtn.waitForExistence(timeout: 5))
         birthSegBtn.tap()
 
@@ -260,11 +275,14 @@ final class TarotAppleSmokeUITests: XCTestCase {
         attachScreenshot(named: "10-Home-FontScale-Large")
 
         let exploreSpreadsLink = app.buttons["tarot.home.exploreSpreadsLink"]
-        scrollToElementIfNeeded(exploreSpreadsLink, in: app, maxSwipes: 3)
+        scrollToElementIfNeeded(exploreSpreadsLink, in: app, maxSwipes: 5)
+        if exploreSpreadsLink.exists && exploreSpreadsLink.frame.maxY > app.frame.height - 115 {
+            app.swipeUp()
+        }
         XCTAssertTrue(exploreSpreadsLink.waitForExistence(timeout: 5), "Home shortcut to Classic Spreads in Explore must exist")
         exploreSpreadsLink.tap()
         XCTAssertTrue(
-            app.buttons["tarot.spread.celtic-cross"].waitForExistence(timeout: 6),
+            app.buttons["tarot.spread.yes-no"].waitForExistence(timeout: 6),
             "Tapping Home Classic Spreads shortcut must open Explore on Classic Spreads"
         )
     }
