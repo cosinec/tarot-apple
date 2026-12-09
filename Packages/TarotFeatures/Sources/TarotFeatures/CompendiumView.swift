@@ -19,12 +19,14 @@ public struct CompendiumView: View {
                 // Search & Suit Filter Bar
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass")
+                        .tarotFont(.control, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                     TextField(
                         TarotStrings.searchCardsPlaceholder.resolve(store.locale),
                         text: $store.compendiumSearchQuery
                     )
                     .textFieldStyle(.plain)
+                    .tarotFont(.body)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                     .accessibilityIdentifier("tarot.compendium.searchField")
 
@@ -73,7 +75,7 @@ public struct CompendiumView: View {
 
                                     if let unlock {
                                         Text("×\(unlock.drawCount)")
-                                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                                            .tarotFont(.micro, weight: .bold, monospacedDigits: true)
                                             .foregroundStyle(Color(rgba: palette.canvasBottom))
                                             .padding(.horizontal, 6)
                                             .padding(.vertical, 2)
@@ -83,9 +85,10 @@ public struct CompendiumView: View {
                                 }
 
                                 Text(card.name.resolve(store.locale))
-                                    .font(.system(.caption, design: .serif).weight(.semibold))
+                                    .tarotFont(.support, weight: .semibold, design: .serif)
                                     .foregroundStyle(Color(rgba: palette.textPrimary))
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.82)
                             }
                         }
                         .buttonStyle(LiquidGlassInteractiveButtonStyle())
@@ -110,7 +113,7 @@ public struct CompendiumView: View {
             store.compendiumSuitFilter = suit
         } label: {
             Text(label)
-                .font(.system(.caption, design: .rounded).weight(.semibold))
+                .tarotFont(.control, weight: .semibold)
                 .foregroundStyle(selected ? Color(rgba: palette.canvasBottom) : Color(rgba: palette.textPrimary))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
@@ -157,7 +160,7 @@ public struct CardDetailSheetView: View {
                         dismiss()
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.title2)
+                            .tarotFont(.heroTitle)
                             .foregroundStyle(Color(rgba: palette.textSecondary))
                             .frame(width: 38, height: 38)
                     }
@@ -195,10 +198,10 @@ public struct CardDetailSheetView: View {
 
                 VStack(spacing: 6) {
                     Text(card.name.resolve(locale))
-                        .font(.system(.title, design: .serif).weight(.bold))
+                        .tarotFont(.heroTitle)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                     Text("\(card.element.localizedName.resolve(locale)) · \(card.astrology.resolve(locale))")
-                        .font(.system(.subheadline, design: .rounded))
+                        .tarotFont(.body, weight: .medium)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                 }
 
@@ -219,10 +222,10 @@ public struct CardDetailSheetView: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(TarotStrings.affirmationTitle.resolve(locale))
-                        .font(.caption.weight(.bold))
+                        .tarotFont(.support, weight: .bold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                     Text("“\(card.affirmation.resolve(locale))”")
-                        .font(.system(.body, design: .serif).italic())
+                        .tarotFont(.leadBody, design: .serif, italic: true)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                 }
                 .padding(TarotSpacing.md)
@@ -238,10 +241,10 @@ public struct CardDetailSheetView: View {
     private func dimensionBlock(icon: String, title: String, body: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Label(title, systemImage: icon)
-                .font(.system(.caption, design: .rounded).weight(.bold))
+                .tarotFont(.control, weight: .bold)
                 .foregroundStyle(Color(rgba: palette.accentGold))
             Text(body)
-                .font(.system(.subheadline, design: .rounded))
+                .tarotFont(.body)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
                 .fixedSize(horizontal: false, vertical: true)
         }

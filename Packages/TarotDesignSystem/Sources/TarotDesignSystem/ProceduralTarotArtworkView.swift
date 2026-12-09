@@ -11,6 +11,7 @@ public struct ProceduralTarotCardFaceView: View {
     public let compact: Bool
 
     @Environment(\.tarotPalette) private var palette
+    @Environment(\.tarotFontScale) private var fontScale
 
     public init(
         card: TarotCard,
@@ -58,34 +59,50 @@ public struct ProceduralTarotCardFaceView: View {
                     )
 
                     // Double Art-Nouveau golden filigree frame + procedural sacred symbol
+                    // (rotates 180° when reversed while keeping the card nameplate upright for readability)
                     SacredCardCanvas(
                         card: card,
                         gold: Color(rgba: palette.accentGold),
                         elementColor: Color(rgba: elemTint),
                         compact: compact
                     )
+                    .rotationEffect(orientation == .reversed ? .degrees(180) : .zero)
 
                     VStack(spacing: 0) {
-                        // Roman numeral header cartouche
-                        Text(card.roman)
-                            .font(.system(size: compact ? 9 : 12, weight: .semibold, design: .serif))
-                            .tracking(1.4)
-                            .foregroundStyle(Color(rgba: palette.accentGold))
+                        let isTinyCard = w < 78
+                        let romanBaseSize: CGFloat = isTinyCard ? 9.5 : (compact ? 11.0 : 12.5)
+                        let titleBaseSize: CGFloat = isTinyCard ? 10.0 : (compact ? 12.0 : 14.5)
+                        let elementBaseSize: CGFloat = 12.0
+                        let cardScale = isTinyCard ? 1.0 : CGFloat(fontScale.chromeScaleFactor)
+
+                        // Roman numeral header cartouche (with subtle reversal glyph when reversed)
+                        Text(orientation == .reversed ? "\(card.roman) ↺" : card.roman)
+                            .font(.system(size: (romanBaseSize * cardScale).rounded(), weight: .semibold, design: .serif))
+                            .tracking(1.1)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .foregroundStyle(
+                                orientation == .reversed
+                                    ? Color(rgba: palette.accentSecondary)
+                                    : Color(rgba: palette.accentGold)
+                            )
                             .padding(.top, compact ? 7 : 12)
 
                         Spacer(minLength: 4)
 
-                        // Card title cartouche
+                        // Upright card title cartouche so card names remain effortlessly legible
                         VStack(spacing: compact ? 1 : 3) {
                             Text(card.name.resolve(locale))
-                                .font(.system(size: compact ? 10 : 13, weight: .bold, design: .serif))
+                                .font(.system(size: (titleBaseSize * cardScale).rounded(), weight: .bold, design: .serif))
                                 .foregroundStyle(Color(rgba: palette.textPrimary))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.72)
 
                             if !compact {
                                 Text(card.element.localizedName.resolve(locale))
-                                    .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                                    .font(.system(size: (elementBaseSize * cardScale).rounded(), weight: .medium, design: .rounded))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
                                     .foregroundStyle(Color(rgba: elemTint))
                             }
                         }
@@ -93,7 +110,7 @@ public struct ProceduralTarotCardFaceView: View {
                         .padding(.vertical, compact ? 4 : 6)
                         .background(
                             Capsule(style: .continuous)
-                                .fill(Color(rgba: palette.canvasBottom).opacity(0.78))
+                                .fill(Color(rgba: palette.canvasBottom).opacity(0.82))
                                 .overlay(
                                     Capsule(style: .continuous)
                                         .strokeBorder(Color(rgba: palette.accentGold).opacity(0.42), lineWidth: 0.8)
@@ -103,7 +120,6 @@ public struct ProceduralTarotCardFaceView: View {
                     }
                     .frame(width: w, height: h)
                 }
-                .rotationEffect(orientation == .reversed ? .degrees(180) : .zero)
             }
         }
         .clipShape(shape)

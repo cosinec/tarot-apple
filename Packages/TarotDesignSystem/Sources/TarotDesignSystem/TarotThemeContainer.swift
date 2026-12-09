@@ -19,14 +19,117 @@ private struct TarotPaletteEnvironmentKey: EnvironmentKey {
     static let defaultValue: CelestialPalette = .palette(for: .aetherAbyss)
 }
 
+private struct TarotFontScaleEnvironmentKey: EnvironmentKey {
+    static let defaultValue: TarotFontScale = .standard
+}
+
 public extension EnvironmentValues {
     var tarotPalette: CelestialPalette {
         get { self[TarotPaletteEnvironmentKey.self] }
         set { self[TarotPaletteEnvironmentKey.self] = newValue }
     }
+
+    var tarotFontScale: TarotFontScale {
+        get { self[TarotFontScaleEnvironmentKey.self] }
+        set { self[TarotFontScaleEnvironmentKey.self] = newValue }
+    }
 }
 
-/// Root theme container supplying Liquid Glass celestial palette tokens and deep starlight backdrop.
+/// Unified typography modifier reactive to the user's `TarotFontScale` preference.
+public struct TarotScaledFontModifier: ViewModifier {
+    private let style: TarotTextStyle
+    private let weightOverride: Font.Weight?
+    private let designOverride: Font.Design?
+    private let monospacedDigits: Bool
+    private let isItalic: Bool
+
+    @Environment(\.tarotFontScale) private var fontScale
+
+    public init(
+        style: TarotTextStyle,
+        weight: Font.Weight? = nil,
+        design: Font.Design? = nil,
+        monospacedDigits: Bool = false,
+        italic: Bool = false
+    ) {
+        self.style = style
+        self.weightOverride = weight
+        self.designOverride = design
+        self.monospacedDigits = monospacedDigits
+        self.isItalic = italic
+    }
+
+    @ViewBuilder
+    public func body(content: Content) -> some View {
+        let size = CGFloat(TarotTypography.pointSize(for: style, scale: fontScale))
+        let spacing = CGFloat(TarotTypography.lineSpacing(for: style, scale: fontScale))
+        let resolvedFont: Font = {
+            var f = Font.system(
+                size: size,
+                weight: weightOverride ?? defaultWeight,
+                design: designOverride ?? defaultDesign
+            )
+            if monospacedDigits {
+                f = f.monospacedDigit()
+            }
+            if isItalic {
+                f = f.italic()
+            }
+            return f
+        }()
+
+        switch style {
+        case .heroTitle, .sectionTitle, .cardTitle, .leadBody, .body:
+            content
+                .font(resolvedFont)
+                .lineSpacing(spacing)
+        case .control, .support, .micro:
+            // Omit paragraph `.lineSpacing` on compact chrome/control tokens so SwiftUI
+            // single-line `.minimumScaleFactor(...)` shrinks cleanly instead of truncating with `...`.
+            content
+                .font(resolvedFont)
+        }
+    }
+
+    private var defaultWeight: Font.Weight {
+        switch style {
+        case .heroTitle, .sectionTitle, .cardTitle:
+            return .bold
+        case .leadBody:
+            return .medium
+        case .body, .support:
+            return .regular
+        case .control, .micro:
+            return .semibold
+        }
+    }
+
+    private var defaultDesign: Font.Design {
+        TarotTypography.usesSerifByDefault(style) ? .serif : .rounded
+    }
+}
+
+public extension View {
+    func tarotFont(
+        _ style: TarotTextStyle,
+        weight: Font.Weight? = nil,
+        design: Font.Design? = nil,
+        monospacedDigits: Bool = false,
+        italic: Bool = false
+    ) -> some View {
+        modifier(
+            TarotScaledFontModifier(
+                style: style,
+                weight: weight,
+                design: design,
+                monospacedDigits: monospacedDigits,
+                italic: italic
+            )
+        )
+    }
+}
+
+/// Root theme container supplying Liquid Glass celestial palette tokens, unified font scaling, and deep starlight backdrop.
 public struct TarotThemeContainer<Content: View>: View {
     private let preferences: TarotUserPreferences
     private let content: Content
@@ -47,6 +150,7 @@ public struct TarotThemeContainer<Content: View>: View {
             content
         }
         .environment(\.tarotPalette, palette)
+        .environment(\.tarotFontScale, preferences.fontScale)
         .preferredColorScheme(.dark)
     }
 }

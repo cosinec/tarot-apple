@@ -9,6 +9,7 @@ public struct SanctuaryHomeView: View {
     @Bindable var store: TarotAppStore
     @FocusState private var isQuestionFieldFocused: Bool
     @Environment(\.tarotPalette) private var palette
+    @Environment(\.tarotFontScale) private var fontScale
 
     public init(store: TarotAppStore) {
         self.store = store
@@ -50,11 +51,11 @@ public struct SanctuaryHomeView: View {
                 )
 
                 Text(TarotStrings.questionConsoleTitle.resolve(store.locale))
-                    .font(.system(.title2, design: .serif).weight(.bold))
+                    .tarotFont(.heroTitle)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
 
                 Text(TarotStrings.questionConsoleSubtitle.resolve(store.locale))
-                    .font(.system(.caption, design: .rounded))
+                    .tarotFont(.body)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -64,15 +65,20 @@ public struct SanctuaryHomeView: View {
             // Step 1: 3x2 Always-Visible Topic Grid + Live Topic Subtitle Banner
             VStack(alignment: .leading, spacing: TarotSpacing.sm) {
                 Text(TarotStrings.stepOneTopicLabel.resolve(store.locale))
-                    .font(.system(.caption, design: .rounded).weight(.bold))
+                    .tarotFont(.control, weight: .bold)
                     .foregroundStyle(Color(rgba: palette.accentGold))
 
                 LazyVGrid(
-                    columns: [
-                        GridItem(.flexible(), spacing: 8),
-                        GridItem(.flexible(), spacing: 8),
-                        GridItem(.flexible(), spacing: 8),
-                    ],
+                    columns: (fontScale == .extraLarge || store.locale == .en)
+                        ? [
+                            GridItem(.flexible(), spacing: 8),
+                            GridItem(.flexible(), spacing: 8),
+                        ]
+                        : [
+                            GridItem(.flexible(), spacing: 8),
+                            GridItem(.flexible(), spacing: 8),
+                            GridItem(.flexible(), spacing: 8),
+                        ],
                     spacing: 8
                 ) {
                     ForEach(ReadingTopic.allCases) { item in
@@ -83,10 +89,10 @@ public struct SanctuaryHomeView: View {
                 // Live visual confirmation banner reflecting the selected topic's scope
                 HStack(spacing: 8) {
                     Image(systemName: topic.systemImage)
-                        .font(.caption.weight(.bold))
+                        .tarotFont(.support, weight: .bold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                     Text(topic.beginnerSubtitle.resolve(store.locale))
-                        .font(.system(.caption, design: .rounded).weight(.medium))
+                        .tarotFont(.support, weight: .medium)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
@@ -110,7 +116,7 @@ public struct SanctuaryHomeView: View {
             VStack(alignment: .leading, spacing: TarotSpacing.sm) {
                 HStack {
                     Text(TarotStrings.stepTwoQuestionLabel.resolve(store.locale))
-                        .font(.system(.caption, design: .rounded).weight(.bold))
+                        .tarotFont(.control, weight: .bold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
 
                     Spacer()
@@ -123,7 +129,7 @@ public struct SanctuaryHomeView: View {
                                 Image(systemName: "xmark.circle.fill")
                                 Text(TarotStrings.clearQuestionLabel.resolve(store.locale))
                             }
-                            .font(.system(.caption2, design: .rounded).weight(.semibold))
+                            .tarotFont(.support, weight: .semibold)
                             .foregroundStyle(Color(rgba: palette.textSecondary))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
@@ -143,7 +149,7 @@ public struct SanctuaryHomeView: View {
                     .lineLimit(2...4)
                     .focused($isQuestionFieldFocused)
                     .textFieldStyle(.plain)
-                    .font(.system(.subheadline, design: .rounded))
+                    .tarotFont(.leadBody, weight: .regular)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                     .accessibilityIdentifier("tarot.home.questionField")
 
@@ -157,7 +163,7 @@ public struct SanctuaryHomeView: View {
                                     TarotStrings.keyboardDoneButton.resolve(store.locale),
                                     systemImage: "keyboard.chevron.compact.down"
                                 )
-                                .font(.system(.caption, design: .rounded).weight(.semibold))
+                                .tarotFont(.support, weight: .semibold)
                                 .foregroundStyle(Color(rgba: palette.accentGold))
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
@@ -197,30 +203,38 @@ public struct SanctuaryHomeView: View {
             // Step 3: Zero-Jargon Reading Depth Selector + Smart Recommendation Reason
             VStack(alignment: .leading, spacing: TarotSpacing.sm) {
                 Text(TarotStrings.stepThreeDepthLabel.resolve(store.locale))
-                    .font(.system(.caption, design: .rounded).weight(.bold))
+                    .tarotFont(.control, weight: .bold)
                     .foregroundStyle(Color(rgba: palette.accentGold))
 
-                HStack(spacing: 8) {
-                    ForEach(ReadingDepthMode.allCases) { depth in
-                        depthChipButton(depth: depth, plan: plan)
+                if fontScale == .extraLarge || store.locale == .en {
+                    VStack(spacing: 8) {
+                        ForEach(ReadingDepthMode.allCases) { depth in
+                            depthChipButton(depth: depth, plan: plan)
+                        }
+                    }
+                } else {
+                    HStack(spacing: 8) {
+                        ForEach(ReadingDepthMode.allCases) { depth in
+                            depthChipButton(depth: depth, plan: plan)
+                        }
                     }
                 }
 
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "wand.and.stars")
-                        .font(.caption.weight(.semibold))
+                        .tarotFont(.support, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.accentSecondary))
                         .padding(.top, 2)
 
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
                             Text(plan.plainModeTitle.resolve(store.locale))
-                                .font(.system(.caption, design: .rounded).weight(.bold))
+                                .tarotFont(.control, weight: .bold)
                                 .foregroundStyle(Color(rgba: palette.textPrimary))
 
                             if store.homePreferredDepth == nil {
                                 Text(TarotStrings.autoRecommendedBadge.resolve(store.locale))
-                                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                                    .tarotFont(.micro, weight: .bold)
                                     .foregroundStyle(Color(rgba: palette.canvasBottom))
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
@@ -232,7 +246,7 @@ public struct SanctuaryHomeView: View {
                         }
 
                         Text(plan.matchReason.resolve(store.locale))
-                            .font(.system(.caption2, design: .rounded))
+                            .tarotFont(.support)
                             .foregroundStyle(Color(rgba: palette.textSecondary))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -260,7 +274,7 @@ public struct SanctuaryHomeView: View {
                     Image(systemName: "sparkles")
                     Text(TarotStrings.startQuestionDrawButton.resolve(store.locale))
                     Image(systemName: "arrow.right")
-                        .font(.caption.weight(.bold))
+                        .tarotFont(.support, weight: .bold)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 3)
@@ -280,13 +294,14 @@ public struct SanctuaryHomeView: View {
             isQuestionFieldFocused = false
             store.selectHomeTopic(topic)
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 Image(systemName: topic.systemImage)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .tarotFont(.support, weight: .semibold)
                 Text(topic.localizedName.resolve(store.locale))
-                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                    .tarotFont(.control, weight: .semibold)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.82)
+                    .allowsTightening(true)
+                    .minimumScaleFactor(0.75)
             }
             .foregroundStyle(
                 isSelected
@@ -294,7 +309,7 @@ public struct SanctuaryHomeView: View {
                     : Color(rgba: palette.textPrimary)
             )
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 6)
             .padding(.vertical, 11)
             .background {
                 if isSelected {
@@ -339,7 +354,7 @@ public struct SanctuaryHomeView: View {
         } label: {
             HStack(spacing: 10) {
                 Text(preset.tag.resolve(store.locale))
-                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .tarotFont(.micro, weight: .bold)
                     .foregroundStyle(
                         isChosen
                             ? Color(rgba: palette.canvasBottom)
@@ -357,7 +372,7 @@ public struct SanctuaryHomeView: View {
                     )
 
                 Text(resolvedText)
-                    .font(.system(.caption, design: .rounded).weight(isChosen ? .semibold : .regular))
+                    .tarotFont(.body, weight: isChosen ? .semibold : .regular)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -365,7 +380,7 @@ public struct SanctuaryHomeView: View {
                 Spacer(minLength: 4)
 
                 Image(systemName: isChosen ? "checkmark.circle.fill" : "plus.circle")
-                    .font(.subheadline)
+                    .tarotFont(.control)
                     .foregroundStyle(
                         isChosen
                             ? Color(rgba: palette.accentGold)
@@ -407,15 +422,16 @@ public struct SanctuaryHomeView: View {
             }
         } label: {
             VStack(spacing: 3) {
-                HStack(spacing: 4) {
+                HStack(spacing: 3) {
                     if isAutoRecommended {
                         Image(systemName: "sparkle")
-                            .font(.system(size: 9.5, weight: .bold))
+                            .tarotFont(.micro, weight: .bold)
                     }
                     Text(depth.cardCountLabel.resolve(store.locale))
-                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                        .tarotFont(.support, weight: .semibold)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.78)
+                        .allowsTightening(true)
+                        .minimumScaleFactor(0.72)
                 }
             }
             .foregroundStyle(
@@ -424,7 +440,7 @@ public struct SanctuaryHomeView: View {
                     : Color(rgba: palette.textPrimary)
             )
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 5)
             .padding(.vertical, 10)
             .background {
                 if isActive {
@@ -469,11 +485,11 @@ public struct SanctuaryHomeView: View {
 
                 if let todayCard, let resolvedAnswer {
                     Text("\(todayCard.name.resolve(store.locale)) · \(todayOrientation.localizedName.resolve(store.locale))")
-                        .font(.system(.headline, design: .serif).weight(.bold))
+                        .tarotFont(.cardTitle)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
 
                     Text(resolvedAnswer.directAnswer.resolve(store.locale))
-                        .font(.system(.caption, design: .rounded))
+                        .tarotFont(.body)
                         .foregroundStyle(Color(rgba: palette.textSecondary))
                         .lineLimit(3)
 
@@ -489,11 +505,11 @@ public struct SanctuaryHomeView: View {
                     .buttonStyle(LiquidGlassPrimaryButtonStyle(isProminent: false))
                 } else {
                     Text(TarotSpreadsRegistry.dailySpread.tagline.resolve(store.locale))
-                        .font(.system(.subheadline, design: .serif).weight(.bold))
+                        .tarotFont(.cardTitle)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
 
                     Text(TarotSpreadsRegistry.dailySpread.description.resolve(store.locale))
-                        .font(.system(.caption, design: .rounded))
+                        .tarotFont(.body)
                         .foregroundStyle(Color(rgba: palette.textSecondary))
                         .lineLimit(2)
 
@@ -552,14 +568,14 @@ public struct SanctuaryHomeView: View {
             HStack(spacing: TarotSpacing.sm) {
                 HStack(spacing: 10) {
                     Image(systemName: "flame.fill")
+                        .tarotFont(.control, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(TarotStrings.streakLabel.resolve(store.locale))
-                            .font(.caption2)
+                            .tarotFont(.micro, weight: .medium)
                             .foregroundStyle(Color(rgba: palette.textMuted))
                         Text("\(store.collection.dailyStreak)")
-                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                            .monospacedDigit()
+                            .tarotFont(.cardTitle, design: .rounded, monospacedDigits: true)
                             .foregroundStyle(Color(rgba: palette.textPrimary))
                     }
                     Spacer(minLength: 4)
@@ -580,13 +596,12 @@ public struct SanctuaryHomeView: View {
                         lineWidth: 2.6,
                         tint: palette.accentSecondary
                     )
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(TarotStrings.collectionProgressLabel.resolve(store.locale))
-                            .font(.caption2)
+                            .tarotFont(.micro, weight: .medium)
                             .foregroundStyle(Color(rgba: palette.textMuted))
                         Text("\(unlockedCount) / 78")
-                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                            .monospacedDigit()
+                            .tarotFont(.cardTitle, design: .rounded, monospacedDigits: true)
                             .foregroundStyle(Color(rgba: palette.textPrimary))
                     }
                 }
@@ -597,10 +612,10 @@ public struct SanctuaryHomeView: View {
 
             HStack(spacing: 10) {
                 Image(systemName: "moon.stars.fill")
-                    .font(.title3)
+                    .tarotFont(.sectionTitle)
                     .foregroundStyle(Color(rgba: palette.accentGold))
                 Text(moon.ritualGuidance.resolve(store.locale))
-                    .font(.system(.caption, design: .rounded))
+                    .tarotFont(.body)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -618,7 +633,7 @@ public struct SanctuaryHomeView: View {
         return VStack(alignment: .leading, spacing: TarotSpacing.sm) {
             HStack {
                 Text(TarotStrings.classicSpreadsDisclosureTitle.resolve(store.locale))
-                    .font(.system(.headline, design: .serif).weight(.bold))
+                    .tarotFont(.cardTitle)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                 Spacer()
                 TarotGlassBadge(
@@ -663,7 +678,7 @@ private struct SpreadGlassCard: View {
             VStack(alignment: .leading, spacing: TarotSpacing.sm) {
                 HStack(alignment: .top) {
                     Image(systemName: spread.systemImage)
-                        .font(.title3.weight(.semibold))
+                        .tarotFont(.sectionTitle, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                         .frame(width: 38, height: 38)
                         .background(
@@ -686,11 +701,11 @@ private struct SpreadGlassCard: View {
                 }
 
                 Text(spread.name.resolve(locale))
-                    .font(.system(.headline, design: .serif).weight(.bold))
+                    .tarotFont(.cardTitle)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
 
                 Text(spread.tagline.resolve(locale))
-                    .font(.system(.caption, design: .rounded))
+                    .tarotFont(.body)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
@@ -709,10 +724,11 @@ private struct SpreadGlassCard: View {
                         showDot: false
                     )
                     Text("~\(spread.estimatedMinutes) min")
-                        .font(.caption2.monospacedDigit())
+                        .tarotFont(.micro, weight: .medium, monospacedDigits: true)
                         .foregroundStyle(Color(rgba: palette.textMuted))
                     Spacer()
                     Image(systemName: "arrow.up.right.circle.fill")
+                        .tarotFont(.control)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                 }
             }

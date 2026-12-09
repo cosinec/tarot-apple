@@ -90,11 +90,13 @@ public struct TarotRootView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Image(systemName: "sparkles")
+                        .tarotFont(.control, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                     Text(TarotStrings.appTitle.resolve(store.locale))
-                        .font(.system(.title3, design: .serif).weight(.bold))
+                        .tarotFont(.sectionTitle)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
                 TarotStatusPill(
                     "\(moon.name.resolve(store.locale)) · \(moon.illuminationPercent)%",
@@ -126,7 +128,7 @@ public struct TarotRootView: View {
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: store.currentAccount?.provider.systemImage ?? "person.crop.circle")
-                        .font(.caption.weight(.semibold))
+                        .tarotFont(.support, weight: .semibold)
                         .foregroundStyle(
                             store.isSignedIn
                                 ? Color(rgba: palette.accentGold)
@@ -136,9 +138,10 @@ public struct TarotRootView: View {
                         store.currentAccount.map { String($0.compactBadgeLabel.prefix(9)) }
                             ?? TarotStrings.loginPillGuestLabel.resolve(store.locale)
                     )
-                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                    .tarotFont(.support, weight: .semibold)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.82)
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
@@ -164,9 +167,11 @@ public struct TarotRootView: View {
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "globe")
-                        .font(.caption.weight(.semibold))
+                        .tarotFont(.support, weight: .semibold)
                     Text(store.locale.shortBadge)
-                        .font(.system(.caption, design: .rounded).weight(.semibold))
+                        .tarotFont(.support, weight: .semibold)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
                 .foregroundStyle(Color(rgba: palette.textPrimary))
                 .padding(.horizontal, 10)
@@ -184,7 +189,7 @@ public struct TarotRootView: View {
                 store.isShowingSettingsSheet = true
             } label: {
                 Image(systemName: "slider.horizontal.3")
-                    .font(.subheadline.weight(.semibold))
+                    .tarotFont(.control, weight: .semibold)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                     .frame(width: 38, height: 38)
                     .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
@@ -224,10 +229,11 @@ public struct FloatingGlassTabBar: View {
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: tab.systemImage)
-                            .font(.system(size: 15.5, weight: isSelected ? .semibold : .medium))
+                            .tarotFont(.control, weight: isSelected ? .semibold : .medium)
                         Text(tab.title.resolve(locale))
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .tarotFont(.micro, weight: isSelected ? .semibold : .medium)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.82)
                     }
                     .foregroundStyle(
                         isSelected

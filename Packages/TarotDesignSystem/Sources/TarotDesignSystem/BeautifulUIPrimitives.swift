@@ -42,7 +42,7 @@ public struct TarotStatusPill: View {
         HStack(spacing: 6) {
             if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .tarotFont(.micro, weight: .semibold)
                     .foregroundStyle(Color(rgba: resolved))
             } else if showDot {
                 Circle()
@@ -51,9 +51,9 @@ public struct TarotStatusPill: View {
             }
 
             Text(text)
-                .font(.system(size: 12, weight: .medium, design: .rounded))
-                .monospacedDigit()
+                .tarotFont(.micro, weight: .medium, monospacedDigits: true)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .foregroundStyle(foregroundTextColor(for: resolved))
         }
         .padding(.horizontal, 10)
@@ -114,12 +114,19 @@ public struct TarotGlideSegmentedControl<Option: Hashable>: View {
         public let value: Option
         public let label: String
         public let systemImage: String?
+        public let accessibilityId: String?
         public var id: Option { value }
 
-        public init(value: Option, label: String, systemImage: String? = nil) {
+        public init(
+            value: Option,
+            label: String,
+            systemImage: String? = nil,
+            accessibilityId: String? = nil
+        ) {
             self.value = value
             self.label = label
             self.systemImage = systemImage
+            self.accessibilityId = accessibilityId
         }
     }
 
@@ -137,48 +144,7 @@ public struct TarotGlideSegmentedControl<Option: Hashable>: View {
     public var body: some View {
         HStack(spacing: 4) {
             ForEach(segments) { segment in
-                let isSelected = (segment.value == selection)
-                Button {
-                    if reduceMotion {
-                        selection = segment.value
-                    } else {
-                        withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
-                            selection = segment.value
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 5) {
-                        if let systemImage = segment.systemImage {
-                            Image(systemName: systemImage)
-                                .font(.system(size: 11.5, weight: .semibold))
-                        }
-                        Text(segment.label)
-                            .font(.system(size: 12.5, weight: .medium, design: .rounded))
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(
-                        isSelected
-                            ? Color(rgba: palette.textPrimary)
-                            : Color(rgba: palette.textMuted)
-                    )
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
-                    .padding(.horizontal, 10)
-                    .background {
-                        if isSelected {
-                            Capsule(style: .continuous)
-                                .fill(Color(rgba: palette.glassElevatedFill))
-                                .overlay(
-                                    Capsule(style: .continuous)
-                                        .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
-                                )
-                                .shadow(color: Color.black.opacity(0.22), radius: 3, x: 0, y: 1)
-                                .matchedGeometryEffect(id: "tarot.glide.thumb", in: glideNamespace)
-                        }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                segmentButton(for: segment)
             }
         }
         .padding(3)
@@ -190,6 +156,59 @@ public struct TarotGlideSegmentedControl<Option: Hashable>: View {
                         .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
                 )
         )
+    }
+
+    @ViewBuilder
+    private func segmentButton(for segment: Segment) -> some View {
+        let isSelected = (segment.value == selection)
+        let btn = Button {
+            if reduceMotion {
+                selection = segment.value
+            } else {
+                withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
+                    selection = segment.value
+                }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                if let systemImage = segment.systemImage {
+                    Image(systemName: systemImage)
+                        .tarotFont(.micro, weight: .semibold)
+                }
+                Text(segment.label)
+                    .tarotFont(.support, weight: isSelected ? .semibold : .medium)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(
+                isSelected
+                    ? Color(rgba: palette.textPrimary)
+                    : Color(rgba: palette.textMuted)
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 8)
+            .background {
+                if isSelected {
+                    Capsule(style: .continuous)
+                        .fill(Color(rgba: palette.glassElevatedFill))
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
+                        )
+                        .shadow(color: Color.black.opacity(0.22), radius: 3, x: 0, y: 1)
+                        .matchedGeometryEffect(id: "tarot.glide.thumb", in: glideNamespace)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+
+        if let accessibilityId = segment.accessibilityId {
+            btn.accessibilityIdentifier(accessibilityId)
+        } else {
+            btn
+        }
     }
 }
 
@@ -286,11 +305,11 @@ public struct TarotCardHeaderBar<Trailing: View>: View {
             HStack(spacing: 8) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 13, weight: .semibold))
+                        .tarotFont(.control, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                 }
                 Text(title)
-                    .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                    .tarotFont(.control, weight: .semibold)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                 Spacer(minLength: 8)
                 trailing
@@ -338,7 +357,7 @@ public struct TarotDormantAIThinkingDrawer: View {
                     TarotStatusPill(headline, tone: .accent, showDot: true)
                     Spacer()
                     Image(systemName: isReasoningExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption.weight(.semibold))
+                        .tarotFont(.micro, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.textMuted))
                 }
             }
@@ -349,10 +368,10 @@ public struct TarotDormantAIThinkingDrawer: View {
                     ForEach(Array(reasoningSteps.enumerated()), id: \.offset) { idx, step in
                         HStack(alignment: .top, spacing: 8) {
                             Text("\(idx + 1).")
-                                .font(.caption2.monospacedDigit())
+                                .tarotFont(.support, weight: .medium, monospacedDigits: true)
                                 .foregroundStyle(Color(rgba: palette.textMuted))
                             Text(step)
-                                .font(.system(.caption, design: .rounded))
+                                .tarotFont(.support)
                                 .foregroundStyle(Color(rgba: palette.textSecondary))
                         }
                     }
@@ -367,7 +386,7 @@ public struct TarotDormantAIThinkingDrawer: View {
 
             if !streamedAnswer.isEmpty {
                 Text(streamedAnswer)
-                    .font(.system(.subheadline, design: .rounded))
+                    .tarotFont(.body)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
             }
         }

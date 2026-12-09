@@ -63,7 +63,7 @@ public struct RitualExperienceView: View {
                 store.dismissRitual()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.subheadline.weight(.bold))
+                    .tarotFont(.control, weight: .bold)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                     .frame(width: 38, height: 38)
                     .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
@@ -112,7 +112,9 @@ public struct RitualExperienceView: View {
         return HStack(spacing: 4) {
             ForEach(steps, id: \.id) { step in
                 Text(step.label)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .tarotFont(.support, weight: .semibold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
                     .foregroundStyle(
                         step.active
                             ? Color(rgba: palette.textPrimary)
@@ -150,7 +152,9 @@ public struct RitualExperienceView: View {
                 let active = step == session.stage
                 let completed = step < session.stage
                 Text(step.title.resolve(store.locale))
-                    .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                    .tarotFont(.micro, weight: .medium)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
                     .foregroundStyle(
                         active
                             ? Color(rgba: palette.textPrimary)
@@ -199,16 +203,16 @@ public struct RitualExperienceView: View {
                     systemImage: session.topic.systemImage
                 )
                 Text(TarotStrings.yourQuestionHeader.resolve(store.locale))
-                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                    .tarotFont(.support, weight: .semibold)
                     .foregroundStyle(Color(rgba: palette.textMuted))
                 Spacer()
                 Text("\(session.spread.cardCount) Cards")
-                    .font(.system(.caption2, design: .monospaced).weight(.semibold))
+                    .tarotFont(.micro, weight: .semibold, monospacedDigits: true)
                     .foregroundStyle(Color(rgba: palette.accentGold))
             }
 
             Text("“\(resolvedDisplayQuestion(for: session))”")
-                .font(.system(.headline, design: .serif).weight(.bold))
+                .tarotFont(.cardTitle)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -229,10 +233,10 @@ public struct RitualExperienceView: View {
                     systemImage: session.spread.systemImage
                 )
                 Text(session.spread.name.resolve(store.locale))
-                    .font(.system(.title, design: .serif).weight(.bold))
+                    .tarotFont(.heroTitle)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                 Text(session.spread.description.resolve(store.locale))
-                    .font(.system(.subheadline, design: .rounded))
+                    .tarotFont(.body)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -255,7 +259,7 @@ public struct RitualExperienceView: View {
                         store.updateRitualTopic(topic)
                     } label: {
                         Label(topic.localizedName.resolve(store.locale), systemImage: topic.systemImage)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .tarotFont(.control, weight: .semibold)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .foregroundStyle(selected ? Color(rgba: palette.canvasBottom) : Color(rgba: palette.textPrimary))
@@ -284,13 +288,13 @@ public struct RitualExperienceView: View {
                 .lineLimit(2...4)
                 .focused($isTextFieldFocused)
                 .textFieldStyle(.plain)
-                .font(.system(.body, design: .rounded))
+                .tarotFont(.leadBody, weight: .regular)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
                 .padding(TarotSpacing.md)
                 .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
 
                 Text(TarotStrings.inspirationPromptsLabel.resolve(store.locale))
-                    .font(.caption.weight(.semibold))
+                    .tarotFont(.control, weight: .semibold)
                     .foregroundStyle(Color(rgba: palette.accentGold))
 
                 ForEach(TarotSpreadsRegistry.suggestedPrompts(for: session.topic, locale: store.locale), id: \.self) { suggestion in
@@ -300,10 +304,10 @@ public struct RitualExperienceView: View {
                     } label: {
                         HStack {
                             Image(systemName: "sparkle")
-                                .font(.caption2)
+                                .tarotFont(.micro, weight: .semibold)
                                 .foregroundStyle(Color(rgba: palette.accentGold))
                             Text(suggestion)
-                                .font(.system(.caption, design: .rounded))
+                                .tarotFont(.body)
                                 .foregroundStyle(Color(rgba: palette.textPrimary))
                                 .multilineTextAlignment(.leading)
                             Spacer()
@@ -370,11 +374,11 @@ public struct RitualExperienceView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(TarotStrings.cutRatioLabel.resolve(store.locale))
-                        .font(.system(.subheadline, design: .rounded).weight(.medium))
+                        .tarotFont(.body, weight: .medium)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                     Spacer()
                     Text("\(Int((session.cutRatio * 78).rounded())) / 78")
-                        .font(.system(.caption, design: .monospaced).weight(.semibold))
+                        .tarotFont(.support, weight: .semibold, monospacedDigits: true)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                 }
                 Slider(
@@ -439,7 +443,7 @@ public struct RitualExperienceView: View {
                     }
 
                     Text("\(TarotStrings.currentSlotPromptPrefix.resolve(store.locale))\(plainRole)")
-                        .font(.system(.subheadline, design: .rounded).weight(.medium))
+                        .tarotFont(.body, weight: .medium)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                         .multilineTextAlignment(.center)
                 }
@@ -457,9 +461,9 @@ public struct RitualExperienceView: View {
 
                             HStack(spacing: 6) {
                                 Image(systemName: filled ? "checkmark.circle.fill" : (isCurrent ? "sparkle" : "circle.dashed"))
-                                    .font(.caption2.weight(.bold))
+                                    .tarotFont(.micro, weight: .bold)
                                 Text("\(pos.index + 1). \(slotRole)")
-                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                    .tarotFont(.micro, weight: .semibold)
                                     .lineLimit(1)
                             }
                             .foregroundStyle(
@@ -498,7 +502,7 @@ public struct RitualExperienceView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Image(systemName: "hand.draw")
-                        .font(.caption2.weight(.semibold))
+                        .tarotFont(.micro, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                     Text(
                         LocalizedText(
@@ -507,7 +511,7 @@ public struct RitualExperienceView: View {
                             en: "Swipe across all 78 cards — tap whichever draws your eye first"
                         ).resolve(store.locale)
                     )
-                    .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                    .tarotFont(.support, weight: .medium)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
                     Spacer()
                 }
@@ -534,7 +538,7 @@ public struct RitualExperienceView: View {
 
                                             if alreadyChosen {
                                                 Image(systemName: "checkmark.circle.fill")
-                                                    .font(.caption.weight(.bold))
+                                                    .tarotFont(.support, weight: .bold)
                                                     .foregroundStyle(Color(rgba: palette.accentGold))
                                                     .padding(4)
                                             }
@@ -604,7 +608,7 @@ public struct RitualExperienceView: View {
 
                 HStack {
                     Text(TarotStrings.tapCardToFlipHint.resolve(store.locale))
-                        .font(.system(.subheadline, design: .rounded).weight(.medium))
+                        .tarotFont(.body, weight: .medium)
                         .foregroundStyle(Color(rgba: palette.textSecondary))
 
                     Spacer()
@@ -685,7 +689,7 @@ public struct RitualExperienceView: View {
                     } label: {
                         VStack(spacing: 8) {
                             Text(plainRole)
-                                .font(.system(.caption, design: .rounded).weight(.bold))
+                                .tarotFont(.support, weight: .bold)
                                 .foregroundStyle(Color(rgba: palette.accentGold))
                                 .lineLimit(1)
 
@@ -700,9 +704,10 @@ public struct RitualExperienceView: View {
 
                             if drawn.isRevealed {
                                 Text(card.name.resolve(store.locale))
-                                    .font(.system(.caption, design: .serif).weight(.bold))
+                                    .tarotFont(.control, weight: .bold, design: .serif)
                                     .foregroundStyle(Color(rgba: palette.textPrimary))
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.82)
 
                                 TarotGlassBadge(
                                     text: drawn.orientation.localizedName.resolve(store.locale),
@@ -750,11 +755,11 @@ public struct RitualExperienceView: View {
             // Question block
             VStack(alignment: .leading, spacing: 4) {
                 Text(TarotStrings.yourQuestionHeader.resolve(store.locale))
-                    .font(.system(.caption, design: .rounded).weight(.bold))
+                    .tarotFont(.support, weight: .bold)
                     .foregroundStyle(Color(rgba: palette.accentGold))
 
                 Text("“\(answer.displayQuestion.resolve(store.locale))”")
-                    .font(.system(.title3, design: .serif).weight(.bold))
+                    .tarotFont(.sectionTitle)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -778,7 +783,7 @@ public struct RitualExperienceView: View {
                 )
 
                 Text("\(answer.confidencePercent)%")
-                    .font(.system(.caption, design: .monospaced).weight(.bold))
+                    .tarotFont(.support, weight: .bold, monospacedDigits: true)
                     .foregroundStyle(Color(rgba: palette.accentGold))
             }
 
@@ -788,13 +793,12 @@ public struct RitualExperienceView: View {
                     TarotStrings.directAnswerHeader.resolve(store.locale),
                     systemImage: answer.tone.systemImage
                 )
-                .font(.system(.caption, design: .rounded).weight(.bold))
+                .tarotFont(.control, weight: .bold)
                 .foregroundStyle(Color(rgba: palette.accentGold))
 
                 Text(answer.directAnswer.resolve(store.locale))
-                    .font(.system(.body, design: .rounded).weight(.medium))
+                    .tarotFont(.leadBody)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
-                    .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(TarotSpacing.md)
@@ -839,7 +843,7 @@ public struct RitualExperienceView: View {
             }
 
             Text(comparison.recommendation.resolve(store.locale))
-                .font(.system(.subheadline, design: .rounded).weight(.medium))
+                .tarotFont(.body, weight: .medium)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -858,11 +862,11 @@ public struct RitualExperienceView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(title)
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .tarotFont(.control, weight: .bold)
                     .foregroundStyle(isHighlighted ? Color(rgba: palette.accentGold) : Color(rgba: palette.textPrimary))
                 Spacer()
                 Text("\(score)%")
-                    .font(.system(.caption, design: .monospaced).weight(.bold))
+                    .tarotFont(.support, weight: .bold, monospacedDigits: true)
                     .foregroundStyle(isHighlighted ? Color(rgba: palette.accentGold) : Color(rgba: palette.textSecondary))
             }
 
@@ -878,7 +882,7 @@ public struct RitualExperienceView: View {
             .frame(height: 6)
 
             Text(summary)
-                .font(.system(.caption, design: .rounded))
+                .tarotFont(.body)
                 .foregroundStyle(Color(rgba: palette.textSecondary))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -905,9 +909,8 @@ public struct RitualExperienceView: View {
             )
 
             Text(answer.plainBreakdown.resolve(store.locale))
-                .font(.system(.subheadline, design: .rounded))
+                .tarotFont(.body)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
-                .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(TarotSpacing.lg)
@@ -928,13 +931,13 @@ public struct RitualExperienceView: View {
                 ForEach(Array(answer.actionSteps.enumerated()), id: \.offset) { idx, step in
                     HStack(alignment: .top, spacing: 10) {
                         Text("\(idx + 1)")
-                            .font(.system(size: 11.5, weight: .bold, design: .monospaced))
+                            .tarotFont(.micro, weight: .bold, monospacedDigits: true)
                             .foregroundStyle(Color(rgba: palette.canvasBottom))
                             .frame(width: 22, height: 22)
                             .background(Circle().fill(Color(rgba: palette.accentGold)))
 
                         Text(step.resolve(store.locale))
-                            .font(.system(.subheadline, design: .rounded))
+                            .tarotFont(.body)
                             .foregroundStyle(Color(rgba: palette.textPrimary))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -948,21 +951,21 @@ public struct RitualExperienceView: View {
                     TarotStrings.watchOutHeader.resolve(store.locale),
                     systemImage: "exclamationmark.triangle.fill"
                 )
-                .font(.system(.caption, design: .rounded).weight(.bold))
+                .tarotFont(.control, weight: .bold)
                 .foregroundStyle(Color(rgba: palette.accentSecondary))
 
                 Text(answer.watchOut.resolve(store.locale))
-                    .font(.system(.caption, design: .rounded))
+                    .tarotFont(.body)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
 
                 HStack(alignment: .top, spacing: 6) {
                     Image(systemName: "clock.fill")
-                        .font(.caption2)
+                        .tarotFont(.support)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                         .padding(.top, 2)
                     Text(answer.timingHint.resolve(store.locale))
-                        .font(.system(.caption, design: .rounded).weight(.medium))
+                        .tarotFont(.body, weight: .medium)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -981,7 +984,7 @@ public struct RitualExperienceView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: TarotSpacing.sm) {
             Text(TarotStrings.supportingCardsHeader.resolve(store.locale))
-                .font(.system(.subheadline, design: .serif).weight(.bold))
+                .tarotFont(.cardTitle)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
 
             ForEach(session.drawnCards) { drawn in
@@ -1024,12 +1027,14 @@ public struct RitualExperienceView: View {
             VStack(alignment: .leading, spacing: TarotSpacing.sm) {
                 HStack {
                     Text(roleLabel)
-                        .font(.system(.caption, design: .rounded).weight(.bold))
+                        .tarotFont(.support, weight: .bold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                     Spacer()
                     Text("\(card.roman) · \(card.name.resolve(store.locale)) (\(drawn.orientation.localizedName.resolve(store.locale)))")
-                        .font(.system(.subheadline, design: .serif).weight(.bold))
+                        .tarotFont(.cardTitle)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
                 }
 
                 HStack(spacing: 6) {
@@ -1042,12 +1047,12 @@ public struct RitualExperienceView: View {
                 }
 
                 Text(directMeaning)
-                    .font(.system(.subheadline, design: .rounded))
+                    .tarotFont(.body)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                     .multilineTextAlignment(.leading)
 
                 Text(tipText)
-                    .font(.system(.caption, design: .rounded))
+                    .tarotFont(.support)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
                     .multilineTextAlignment(.leading)
             }
@@ -1067,13 +1072,14 @@ public struct RitualExperienceView: View {
             } label: {
                 HStack {
                     Image(systemName: synthesis.dominantElement.symbolName)
+                        .tarotFont(.control, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                     Text(TarotStrings.advancedMechanicsToggle.resolve(store.locale))
-                        .font(.system(.caption, design: .rounded).weight(.semibold))
+                        .tarotFont(.control, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.textSecondary))
                     Spacer()
                     Image(systemName: showAdvancedMechanics ? "chevron.up" : "chevron.down")
-                        .font(.caption.weight(.bold))
+                        .tarotFont(.support, weight: .bold)
                         .foregroundStyle(Color(rgba: palette.textMuted))
                 }
                 .padding(TarotSpacing.md)
@@ -1112,11 +1118,11 @@ public struct RitualExperienceView: View {
             }
 
             Text(synthesis.headline.resolve(store.locale))
-                .font(.system(.headline, design: .serif).weight(.bold))
+                .tarotFont(.cardTitle)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
 
             Text(synthesis.narrative.resolve(store.locale))
-                .font(.system(.caption, design: .rounded))
+                .tarotFont(.body)
                 .foregroundStyle(Color(rgba: palette.textSecondary))
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -1151,7 +1157,7 @@ public struct RitualExperienceView: View {
                             _ = store.saveActiveRitualToJournal(note: journalDraftNote, mood: mood)
                         } label: {
                             Text("\(mood.emoji) \(mood.localizedName.resolve(store.locale))")
-                                .font(.system(.caption, design: .rounded).weight(.medium))
+                                .tarotFont(.support, weight: .medium)
                                 .foregroundStyle(isChosen ? Color(rgba: palette.canvasBottom) : Color(rgba: palette.textPrimary))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 7)
@@ -1173,7 +1179,7 @@ public struct RitualExperienceView: View {
             .lineLimit(2...4)
             .focused($isTextFieldFocused)
             .textFieldStyle(.plain)
-            .font(.system(.subheadline, design: .rounded))
+            .tarotFont(.body)
             .foregroundStyle(Color(rgba: palette.textPrimary))
             .padding(TarotSpacing.sm)
             .background(

@@ -206,9 +206,9 @@ public struct TarotAuthOverlayView: View {
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "globe")
-                        .font(.caption.weight(.semibold))
+                        .tarotFont(.support, weight: .semibold)
                     Text(store.locale.shortBadge)
-                        .font(.system(.caption, design: .rounded).weight(.semibold))
+                        .tarotFont(.support, weight: .semibold)
                 }
                 .foregroundStyle(Color(rgba: palette.textPrimary))
                 .padding(.horizontal, 11)
@@ -226,7 +226,7 @@ public struct TarotAuthOverlayView: View {
                 store.continueAsGuest()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.caption.weight(.bold))
+                    .tarotFont(.support, weight: .bold)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
                     .frame(width: 34, height: 34)
                     .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
@@ -262,16 +262,15 @@ public struct TarotAuthOverlayView: View {
             }
 
             Text(TarotStrings.authWelcomeTitle.resolve(store.locale))
-                .font(.system(.title, design: .serif).weight(.bold))
+                .tarotFont(.heroTitle)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("tarot.auth.title")
 
             Text(TarotStrings.authWelcomeSubtitle.resolve(store.locale))
-                .font(.system(.subheadline, design: .rounded))
+                .tarotFont(.body)
                 .foregroundStyle(Color(rgba: palette.textSecondary))
                 .multilineTextAlignment(.center)
-                .lineSpacing(3)
                 .padding(.horizontal, TarotSpacing.xs)
         }
     }
@@ -279,11 +278,11 @@ public struct TarotAuthOverlayView: View {
     private func errorBanner(message: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.subheadline.weight(.semibold))
+                .tarotFont(.control, weight: .semibold)
                 .foregroundStyle(Color(rgba: palette.statusCaution))
 
             Text(message)
-                .font(.system(.footnote, design: .rounded).weight(.medium))
+                .tarotFont(.body, weight: .medium)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -312,7 +311,7 @@ public struct TarotAuthOverlayView: View {
                     .fill(Color(rgba: palette.cardDivider))
                     .frame(height: 1)
                 Text(TarotStrings.authOrPhoneDivider.resolve(store.locale))
-                    .font(.system(.caption, design: .rounded).weight(.medium))
+                    .tarotFont(.support, weight: .medium)
                     .foregroundStyle(Color(rgba: palette.textMuted))
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
@@ -383,9 +382,9 @@ public struct TarotAuthOverlayView: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "apple.logo")
-                    .font(.system(size: 19, weight: .semibold))
+                    .tarotFont(.sectionTitle, weight: .semibold, design: .rounded)
                 Text(TarotStrings.signInWithAppleButton.resolve(store.locale))
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .tarotFont(.leadBody, weight: .semibold)
             }
             .foregroundStyle(Color.black)
             .frame(maxWidth: .infinity)
@@ -418,10 +417,10 @@ public struct TarotAuthOverlayView: View {
             } label: {
                 HStack(spacing: 4) {
                     Text(store.authPhoneRegion.shortBadge)
-                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                        .tarotFont(.control, weight: .semibold, monospacedDigits: true)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                     Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.bold))
+                        .tarotFont(.micro, weight: .bold)
                         .foregroundStyle(Color(rgba: palette.textMuted))
                 }
                 .padding(.horizontal, 12)
@@ -457,7 +456,7 @@ public struct TarotAuthOverlayView: View {
                 .textContentType(.telephoneNumber)
                 #endif
                 .textFieldStyle(.plain)
-                .font(.system(.body, design: .rounded).monospacedDigit())
+                .tarotFont(.leadBody, weight: .regular, monospacedDigits: true)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
                 .accessibilityIdentifier("tarot.auth.phoneField")
 
@@ -466,7 +465,7 @@ public struct TarotAuthOverlayView: View {
                         store.authPhoneInput = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.subheadline)
+                            .tarotFont(.control)
                             .foregroundStyle(Color(rgba: palette.textMuted))
                             .frame(width: 28, height: 28)
                     }
@@ -493,7 +492,7 @@ public struct TarotAuthOverlayView: View {
         return HStack(spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "key.horizontal.fill")
-                    .font(.caption.weight(.semibold))
+                    .tarotFont(.support, weight: .semibold)
                     .foregroundStyle(Color(rgba: palette.accentGold))
 
                 TextField(
@@ -511,7 +510,7 @@ public struct TarotAuthOverlayView: View {
                 .textContentType(.oneTimeCode)
                 #endif
                 .textFieldStyle(.plain)
-                .font(.system(.body, design: .rounded).monospacedDigit().weight(.semibold))
+                .tarotFont(.leadBody, weight: .semibold, monospacedDigits: true)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
                 .accessibilityIdentifier("tarot.auth.otpField")
             }
@@ -537,7 +536,7 @@ public struct TarotAuthOverlayView: View {
                         ? TarotStrings.resendOTPCountdown(store.authResendCountdownSeconds).resolve(store.locale)
                         : TarotStrings.sendOTPButton.resolve(store.locale)
                 )
-                .font(.system(.footnote, design: .rounded).weight(.semibold).monospacedDigit())
+                .tarotFont(.control, weight: .semibold, monospacedDigits: true)
                 .foregroundStyle(
                     isCoolingDown
                         ? Color(rgba: palette.textMuted)
@@ -567,21 +566,21 @@ public struct TarotAuthOverlayView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.caption)
+                    .tarotFont(.support)
                     .foregroundStyle(Color(rgba: palette.statusPositive))
                 Text(TarotStrings.otpSentToPhoneHint(challenge.maskedPhone).resolve(store.locale))
-                    .font(.system(.caption, design: .rounded))
+                    .tarotFont(.support, monospacedDigits: true)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
             }
 
             if let previewCode = challenge.previewCodeIfLocal {
                 HStack(spacing: 10) {
                     Image(systemName: "bolt.badge.checkmark.fill")
-                        .font(.subheadline)
+                        .tarotFont(.control)
                         .foregroundStyle(Color(rgba: palette.accentGold))
 
                     Text(TarotStrings.betaLocalOTPPreviewHint(previewCode).resolve(store.locale))
-                        .font(.system(.caption, design: .rounded).weight(.medium).monospacedDigit())
+                        .tarotFont(.support, weight: .medium, monospacedDigits: true)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -590,7 +589,7 @@ public struct TarotAuthOverlayView: View {
                         store.autofillBetaPreviewOTP()
                     } label: {
                         Text(TarotStrings.autofillPreviewOTPButton.resolve(store.locale))
-                            .font(.system(.caption, design: .rounded).weight(.bold))
+                            .tarotFont(.support, weight: .bold)
                             .foregroundStyle(Color(rgba: palette.canvasBottom))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
@@ -620,7 +619,7 @@ public struct TarotAuthOverlayView: View {
                 store.toggleAuthAgreement()
             } label: {
                 Image(systemName: store.authHasAcceptedAgreement ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 18, weight: .semibold))
+                    .tarotFont(.sectionTitle, weight: .semibold, design: .rounded)
                     .foregroundStyle(
                         store.authHasAcceptedAgreement
                             ? Color(rgba: palette.accentGold)
@@ -635,7 +634,7 @@ public struct TarotAuthOverlayView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(TarotStrings.agreementCheckboxPrefix.resolve(store.locale))
-                    .font(.system(.caption, design: .rounded))
+                    .tarotFont(.support)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
 
                 HStack(spacing: 8) {
@@ -643,7 +642,7 @@ public struct TarotAuthOverlayView: View {
                         inspectedLegalDoc = .terms
                     } label: {
                         Text(TarotStrings.termsOfServiceTitle.resolve(store.locale))
-                            .font(.system(.caption, design: .rounded).weight(.semibold))
+                            .tarotFont(.support, weight: .semibold)
                             .foregroundStyle(Color(rgba: palette.accentGold))
                     }
                     .buttonStyle(LiquidGlassInteractiveButtonStyle())
@@ -653,7 +652,7 @@ public struct TarotAuthOverlayView: View {
                         inspectedLegalDoc = .privacy
                     } label: {
                         Text(TarotStrings.privacyNoticeTitle.resolve(store.locale))
-                            .font(.system(.caption, design: .rounded).weight(.semibold))
+                            .tarotFont(.support, weight: .semibold)
                             .foregroundStyle(Color(rgba: palette.accentGold))
                     }
                     .buttonStyle(LiquidGlassInteractiveButtonStyle())
@@ -672,9 +671,9 @@ public struct TarotAuthOverlayView: View {
         } label: {
             HStack(spacing: 6) {
                 Text(TarotStrings.continueAsGuestButton.resolve(store.locale))
-                    .font(.system(.subheadline, design: .rounded).weight(.medium))
+                    .tarotFont(.control, weight: .medium)
                 Image(systemName: "arrow.right")
-                    .font(.caption.weight(.semibold))
+                    .tarotFont(.support, weight: .semibold)
             }
             .foregroundStyle(Color(rgba: palette.textSecondary))
             .padding(.horizontal, TarotSpacing.lg)
@@ -703,14 +702,14 @@ public struct TarotAuthOverlayView: View {
             VStack(alignment: .leading, spacing: TarotSpacing.md) {
                 HStack {
                     Text(title)
-                        .font(.system(.headline, design: .serif).weight(.bold))
+                        .tarotFont(.sectionTitle)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                     Spacer()
                     Button {
                         inspectedLegalDoc = nil
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.title3)
+                            .tarotFont(.heroTitle)
                             .foregroundStyle(Color(rgba: palette.textSecondary))
                             .frame(width: 32, height: 32)
                     }
@@ -719,9 +718,8 @@ public struct TarotAuthOverlayView: View {
                 }
 
                 Text(bodyText)
-                    .font(.system(.subheadline, design: .rounded))
+                    .tarotFont(.body)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
-                    .lineSpacing(4)
 
                 Button {
                     if !store.authHasAcceptedAgreement {
@@ -787,7 +785,7 @@ public struct TarotAccountCenterOverlayView: View {
     private var headerBar: some View {
         HStack {
             Text(TarotStrings.accountCenterTitle.resolve(store.locale))
-                .font(.system(.title2, design: .serif).weight(.bold))
+                .tarotFont(.heroTitle)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
 
             Spacer()
@@ -796,7 +794,7 @@ public struct TarotAccountCenterOverlayView: View {
                 store.dismissAccountCenterOverlay()
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.title2)
+                    .tarotFont(.heroTitle)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
                     .frame(width: 38, height: 38)
             }
@@ -819,7 +817,7 @@ public struct TarotAccountCenterOverlayView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(account.compactBadgeLabel)
-                        .font(.system(.title3, design: .serif).weight(.bold))
+                        .tarotFont(.sectionTitle)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                         .accessibilityIdentifier("tarot.account.displayName")
 
@@ -860,10 +858,10 @@ public struct TarotAccountCenterOverlayView: View {
             if let contact = account.maskedPhone ?? account.email {
                 HStack(spacing: 8) {
                     Image(systemName: account.maskedPhone != nil ? "phone.fill" : "envelope.fill")
-                        .font(.caption)
+                        .tarotFont(.support)
                         .foregroundStyle(Color(rgba: palette.textMuted))
                     Text(contact)
-                        .font(.system(.footnote, design: .rounded).monospacedDigit())
+                        .tarotFont(.body, monospacedDigits: true)
                         .foregroundStyle(Color(rgba: palette.textSecondary))
                 }
             }
@@ -895,15 +893,16 @@ public struct TarotAccountCenterOverlayView: View {
     private func statCell(value: String, label: String, icon: String) -> some View {
         VStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.caption.weight(.semibold))
+                .tarotFont(.support, weight: .semibold)
                 .foregroundStyle(Color(rgba: palette.accentGold))
             Text(value)
-                .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
+                .tarotFont(.sectionTitle, design: .rounded, monospacedDigits: true)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
             Text(label)
-                .font(.system(.caption2, design: .rounded))
+                .tarotFont(.support)
                 .foregroundStyle(Color(rgba: palette.textSecondary))
                 .lineLimit(1)
+                .minimumScaleFactor(0.82)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
@@ -913,7 +912,7 @@ public struct TarotAccountCenterOverlayView: View {
     private func nicknameEditorCard(account: TarotUserAccount) -> some View {
         VStack(alignment: .leading, spacing: TarotSpacing.sm) {
             Text(TarotStrings.accountDisplayNameLabel.resolve(store.locale))
-                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .tarotFont(.control, weight: .semibold)
                 .foregroundStyle(Color(rgba: palette.textSecondary))
 
             HStack(spacing: 10) {
@@ -922,7 +921,7 @@ public struct TarotAccountCenterOverlayView: View {
                     text: $store.accountNicknameDraft
                 )
                 .textFieldStyle(.plain)
-                .font(.system(.body, design: .rounded))
+                .tarotFont(.leadBody, weight: .regular)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
                 .padding(.horizontal, 14)
                 .frame(height: 44)
@@ -956,7 +955,7 @@ public struct TarotAccountCenterOverlayView: View {
             } label: {
                 HStack {
                     Label(TarotStrings.signOutButton.resolve(store.locale), systemImage: "rectangle.portrait.and.arrow.right")
-                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                        .tarotFont(.control, weight: .semibold)
                     Spacer()
                 }
                 .foregroundStyle(Color(rgba: palette.textPrimary))
@@ -973,20 +972,19 @@ public struct TarotAccountCenterOverlayView: View {
                         TarotStrings.deleteAccountConfirmTitle.resolve(store.locale),
                         systemImage: "exclamationmark.octagon.fill"
                     )
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .tarotFont(.control, weight: .bold)
                     .foregroundStyle(Color(rgba: palette.statusCaution))
 
                     Text(TarotStrings.deleteAccountConfirmMessage.resolve(store.locale))
-                        .font(.system(.caption, design: .rounded))
+                        .tarotFont(.body)
                         .foregroundStyle(Color(rgba: palette.textSecondary))
-                        .lineSpacing(3)
 
                     HStack(spacing: 10) {
                         Button {
                             store.isShowingDeleteAccountConfirm = false
                         } label: {
                             Text(TarotStrings.cancelActionLabel.resolve(store.locale))
-                                .font(.system(.footnote, design: .rounded).weight(.semibold))
+                                .tarotFont(.control, weight: .semibold)
                                 .foregroundStyle(Color(rgba: palette.textPrimary))
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 42)
@@ -999,7 +997,7 @@ public struct TarotAccountCenterOverlayView: View {
                             store.deleteCurrentAccountPermanently()
                         } label: {
                             Text(TarotStrings.confirmDeleteActionLabel.resolve(store.locale))
-                                .font(.system(.footnote, design: .rounded).weight(.bold))
+                                .tarotFont(.control, weight: .bold)
                                 .foregroundStyle(Color.white)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 42)
@@ -1030,7 +1028,7 @@ public struct TarotAccountCenterOverlayView: View {
                 } label: {
                     HStack {
                         Label(TarotStrings.deleteAccountButton.resolve(store.locale), systemImage: "trash.fill")
-                            .font(.system(.footnote, design: .rounded).weight(.semibold))
+                            .tarotFont(.control, weight: .semibold)
                         Spacer()
                     }
                     .foregroundStyle(Color(rgba: palette.statusCaution))
@@ -1046,11 +1044,11 @@ public struct TarotAccountCenterOverlayView: View {
     private var guestUpsellCard: some View {
         VStack(alignment: .leading, spacing: TarotSpacing.md) {
             Text(TarotStrings.guestModeCardTitle.resolve(store.locale))
-                .font(.system(.headline, design: .serif).weight(.bold))
+                .tarotFont(.sectionTitle)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
 
             Text(TarotStrings.guestModeCardSubtitle.resolve(store.locale))
-                .font(.system(.subheadline, design: .rounded))
+                .tarotFont(.body)
                 .foregroundStyle(Color(rgba: palette.textSecondary))
 
             Button {

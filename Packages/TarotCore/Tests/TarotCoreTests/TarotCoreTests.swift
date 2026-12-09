@@ -333,4 +333,55 @@ struct TarotCoreTests {
         #expect(auth.currentAccount == nil)
         #expect(persistence.loadReadings(accountId: deletedId).isEmpty)
     }
+
+    @Test("TarotFontScale presets scale monotonically and legacy TarotUserPreferences decode safely to standard")
+    func fontScalePresetsAndLegacyPreferencesCompatibility() throws {
+        let allScales = TarotFontScale.allCases
+        #expect(allScales == [.compact, .standard, .large, .extraLarge])
+
+        var previousBodyScale = 0.0
+        var previousChromeScale = 0.0
+        for scale in allScales {
+            #expect(scale.scaleFactor > previousBodyScale)
+            #expect(scale.chromeScaleFactor > previousChromeScale)
+            previousBodyScale = scale.scaleFactor
+            previousChromeScale = scale.chromeScaleFactor
+
+            for locale in TarotLocale.allCases {
+                #expect(!scale.localizedName.resolve(locale).isEmpty)
+                #expect(!TarotStrings.fontSizeLabel.resolve(locale).isEmpty)
+                #expect(!TarotStrings.fontSizePreviewTitle.resolve(locale).isEmpty)
+                #expect(!TarotStrings.fontSizePreviewSample.resolve(locale).isEmpty)
+            }
+        }
+        #expect(TarotFontScale.standard.scaleFactor == 1.0)
+        #expect(TarotFontScale.standard.chromeScaleFactor == 1.0)
+
+        // Legacy Build 11 JSON payload without `fontScale` key must decode cleanly to `.standard`
+        let legacyJSON = """
+        {
+          "locale": "zh-CN",
+          "themePreset": "aetherAbyss",
+          "enableHaptics": true,
+          "allowReversedCards": true
+        }
+        """
+        let legacyData = try #require(legacyJSON.data(using: .utf8))
+        let decodedLegacy = try JSONDecoder().decode(TarotUserPreferences.self, from: legacyData)
+        #expect(decodedLegacy.fontScale == .standard)
+        #expect(decodedLegacy.locale == .zhCN)
+        #expect(decodedLegacy.themePreset == .aetherAbyss)
+
+        // Round-trip persistence of user-chosen `.large` and `.extraLarge`
+        let suiteName = "io.cosine.tarot.fontscaletests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = TarotPersistenceStore(userDefaults: defaults)
+        var prefs = store.loadPreferences()
+        #expect(prefs.fontScale == .standard)
+        prefs.fontScale = .extraLarge
+        store.savePreferences(prefs)
+        #expect(store.loadPreferences().fontScale == .extraLarge)
+    }
 }

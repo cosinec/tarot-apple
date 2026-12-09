@@ -190,7 +190,7 @@ public struct LiquidGlassPrimaryButtonStyle: ButtonStyle {
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+            .tarotFont(.control, weight: .semibold)
             .foregroundStyle(
                 isProminent
                     ? Color(rgba: palette.canvasBottom)
@@ -277,11 +277,12 @@ public struct TarotGlassBadge: View {
         HStack(spacing: 5) {
             if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.caption2.weight(.semibold))
+                    .tarotFont(.micro, weight: .semibold)
             }
             Text(text)
-                .font(.system(.caption, design: .rounded).weight(.medium))
+                .tarotFont(.micro, weight: .medium)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
         }
         .foregroundStyle(Color(rgba: tint ?? palette.accentGold))
         .padding(.horizontal, 10)

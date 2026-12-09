@@ -267,19 +267,33 @@ struct TarotFeaturesTests {
         store.deleteCurrentAccountPermanently()
         #expect(store.isSignedIn == false)
         #expect(store.readings.isEmpty)
+
+        // Font scale selection updates live preferences and persists across store reloads
+        #expect(store.preferences.fontScale == .standard)
+        store.setFontScale(.large)
+        #expect(store.preferences.fontScale == .large)
+
+        let reloadedStore = TarotAppStore(
+            userDefaults: defaults,
+            featureFlags: .default,
+            authService: authService,
+            randomSource: SeededSplitMix64RandomSource(seed: 5152)
+        )
+        #expect(reloadedStore.preferences.fontScale == .large)
     }
 
     #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(UniformTypeIdentifiers)
     @MainActor
-    private func renderSnapshot(
-        of store: TarotAppStore,
+    private func renderViewSnapshot<V: View>(
+        _ view: V,
+        preferences: TarotUserPreferences,
         width: CGFloat = 393,
         height: CGFloat = 1120,
         fileName: String,
         exportDir: URL?
     ) throws -> CGImage {
-        let rootView = TarotThemeContainer(preferences: store.preferences) {
-            TarotRootView(store: store)
+        let rootView = TarotThemeContainer(preferences: preferences) {
+            view
         }
         .frame(width: width, height: height)
         .environment(\.colorScheme, .dark)
@@ -328,6 +342,24 @@ struct TarotFeaturesTests {
             }
         }
         return cgImage
+    }
+
+    @MainActor
+    private func renderSnapshot(
+        of store: TarotAppStore,
+        width: CGFloat = 393,
+        height: CGFloat = 1120,
+        fileName: String,
+        exportDir: URL?
+    ) throws -> CGImage {
+        try renderViewSnapshot(
+            TarotRootView(store: store),
+            preferences: store.preferences,
+            width: width,
+            height: height,
+            fileName: fileName,
+            exportDir: exportDir
+        )
     }
 
     @MainActor
@@ -410,6 +442,32 @@ struct TarotFeaturesTests {
         // 8. Personal Account Center with inline Guideline 5.1.1(v) Delete Account confirmation expanded
         store.isShowingDeleteAccountConfirm = true
         _ = try renderSnapshot(of: store, height: 960, fileName: "08_account_delete_confirm.png", exportDir: exportDir)
+
+        // 9. Home Question Console rasterized across Compact, Large, and Extra Large font scale presets
+        store.dismissAccountCenterOverlay()
+        store.selectedTab = .sanctuary
+        for scale in [TarotFontScale.compact, .large, .extraLarge] {
+            store.setFontScale(scale)
+            _ = try renderSnapshot(
+                of: store,
+                height: 1460,
+                fileName: "09_home_font_\(scale.rawValue).png",
+                exportDir: exportDir
+            )
+        }
+
+        // 10. Settings View showing the 4-preset Font Size selector & live preview card
+        for scale in [TarotFontScale.standard, .large, .extraLarge] {
+            store.setFontScale(scale)
+            _ = try renderViewSnapshot(
+                TarotSettingsView(store: store),
+                preferences: store.preferences,
+                width: 393,
+                height: 980,
+                fileName: "10_settings_font_\(scale.rawValue).png",
+                exportDir: exportDir
+            )
+        }
     }
     #endif
 }

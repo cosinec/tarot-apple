@@ -20,13 +20,13 @@ public struct ReadingJournalView: View {
                 if store.readings.isEmpty {
                     VStack(spacing: TarotSpacing.md) {
                         Image(systemName: "book.closed.circle.fill")
-                            .font(.system(size: 52))
+                            .font(.system(size: 48))
                             .foregroundStyle(Color(rgba: palette.accentGold).opacity(0.85))
                         Text(TarotStrings.emptyJournalTitle.resolve(store.locale))
-                            .font(.system(.title3, design: .serif).weight(.bold))
+                            .tarotFont(.sectionTitle)
                             .foregroundStyle(Color(rgba: palette.textPrimary))
                         Text(TarotStrings.emptyJournalSubtitle.resolve(store.locale))
-                            .font(.system(.subheadline, design: .rounded))
+                            .tarotFont(.body)
                             .foregroundStyle(Color(rgba: palette.textSecondary))
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 420)
@@ -74,12 +74,12 @@ public struct ReadingJournalView: View {
                 )
                 if let mood = record.mood {
                     Text("\(mood.emoji) \(mood.localizedName.resolve(store.locale))")
-                        .font(.caption)
+                        .tarotFont(.support, weight: .medium)
                         .foregroundStyle(Color(rgba: palette.textSecondary))
                 }
                 Spacer()
                 Text(record.createdAt, style: .date)
-                    .font(.caption2)
+                    .tarotFont(.micro, weight: .regular, monospacedDigits: true)
                     .foregroundStyle(Color(rgba: palette.textMuted))
             }
 
@@ -90,11 +90,11 @@ public struct ReadingJournalView: View {
             )
 
             Text("“\(answer.displayQuestion.resolve(store.locale))”")
-                .font(.system(.headline, design: .serif).weight(.bold))
+                .tarotFont(.cardTitle)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
 
             Text(answer.directAnswer.resolve(store.locale))
-                .font(.system(.subheadline, design: .rounded))
+                .tarotFont(.body)
                 .foregroundStyle(Color(rgba: palette.textSecondary))
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -112,10 +112,18 @@ public struct ReadingJournalView: View {
                                         locale: store.locale,
                                         compact: true
                                     )
-                                    .frame(width: 58, height: 95)
+                                    .frame(width: 60, height: 98)
                                     Text(card.name.resolve(store.locale))
-                                        .font(.system(size: 10.5, weight: .medium, design: .serif))
-                                        .foregroundStyle(Color(rgba: palette.textSecondary))
+                                        .tarotFont(.micro, weight: .semibold, design: .serif)
+                                        .foregroundStyle(Color(rgba: palette.textPrimary))
+                                        .lineLimit(1)
+                                    Text(drawn.orientation.localizedName.resolve(store.locale))
+                                        .tarotFont(.micro, weight: .medium)
+                                        .foregroundStyle(
+                                            drawn.orientation == .reversed
+                                                ? Color(rgba: palette.accentSecondary)
+                                                : Color(rgba: palette.accentGold)
+                                        )
                                         .lineLimit(1)
                                 }
                             }
@@ -127,7 +135,7 @@ public struct ReadingJournalView: View {
 
             if !record.journalNote.isEmpty {
                 Text(record.journalNote)
-                    .font(.system(.caption, design: .rounded))
+                    .tarotFont(.body)
                     .foregroundStyle(Color(rgba: palette.accentGold))
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -142,7 +150,7 @@ public struct ReadingJournalView: View {
                     editingRecord = record
                 } label: {
                     Label(TarotStrings.journalNotePlaceholder.resolve(store.locale), systemImage: "pencil")
-                        .font(.caption.weight(.semibold))
+                        .tarotFont(.support, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                         .lineLimit(1)
                         .padding(.vertical, 4)
@@ -155,7 +163,7 @@ public struct ReadingJournalView: View {
                     store.deleteReading(id: record.id)
                 } label: {
                     Image(systemName: "trash")
-                        .font(.caption.weight(.semibold))
+                        .tarotFont(.support, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.textMuted))
                         .frame(width: 32, height: 32)
                 }
@@ -189,14 +197,14 @@ private struct JournalNoteEditorSheet: View {
         VStack(alignment: .leading, spacing: TarotSpacing.lg) {
             HStack {
                 Text(TarotStrings.tabJournal.resolve(store.locale))
-                    .font(.system(.title3, design: .serif).weight(.bold))
+                    .tarotFont(.sectionTitle)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                 Spacer()
                 Button {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.title2)
+                        .tarotFont(.heroTitle)
                         .foregroundStyle(Color(rgba: palette.textSecondary))
                         .frame(width: 36, height: 36)
                 }
@@ -211,7 +219,7 @@ private struct JournalNoteEditorSheet: View {
                             mood = item
                         } label: {
                             Text("\(item.emoji) \(item.localizedName.resolve(store.locale))")
-                                .font(.caption.weight(.semibold))
+                                .tarotFont(.support, weight: .semibold)
                                 .foregroundStyle(active ? Color(rgba: palette.canvasBottom) : Color(rgba: palette.textPrimary))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 7)
@@ -224,6 +232,7 @@ private struct JournalNoteEditorSheet: View {
 
             TextEditor(text: $noteText)
                 .scrollContentBackground(.hidden)
+                .tarotFont(.body)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
                 .padding(TarotSpacing.sm)
                 .frame(minHeight: 140)
@@ -264,14 +273,14 @@ public struct TarotSettingsView: View {
                 if !isEmbeddedInMacSettings {
                     HStack {
                         Text(TarotStrings.settingsTitle.resolve(store.locale))
-                            .font(.system(.title2, design: .serif).weight(.bold))
+                            .tarotFont(.heroTitle)
                             .foregroundStyle(Color(rgba: palette.textPrimary))
                         Spacer()
                         Button {
                             dismiss()
                         } label: {
                             Image(systemName: "xmark.circle.fill")
-                                .font(.title2)
+                                .tarotFont(.heroTitle)
                                 .foregroundStyle(Color(rgba: palette.textSecondary))
                                 .frame(width: 38, height: 38)
                         }
@@ -290,7 +299,7 @@ public struct TarotSettingsView: View {
                     if let account = store.currentAccount {
                         HStack(spacing: TarotSpacing.sm) {
                             Image(systemName: account.provider.systemImage)
-                                .font(.title3.weight(.semibold))
+                                .tarotFont(.sectionTitle, weight: .semibold)
                                 .foregroundStyle(Color(rgba: palette.accentGold))
                                 .frame(width: 40, height: 40)
                                 .background(
@@ -300,10 +309,12 @@ public struct TarotSettingsView: View {
 
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(account.compactBadgeLabel)
-                                    .font(.system(.subheadline, design: .serif).weight(.bold))
+                                    .tarotFont(.cardTitle)
                                     .foregroundStyle(Color(rgba: palette.textPrimary))
                                 Text(account.maskedPhone ?? account.email ?? account.provider.localizedName.resolve(store.locale))
-                                    .font(.system(.caption, design: .rounded).monospacedDigit())
+                                    .tarotFont(.support, monospacedDigits: true)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
                                     .foregroundStyle(Color(rgba: palette.textSecondary))
                             }
 
@@ -314,7 +325,9 @@ public struct TarotSettingsView: View {
                                 store.handleTopAccountPillTap()
                             } label: {
                                 Text(TarotStrings.accountCenterTitle.resolve(store.locale))
-                                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                                    .tarotFont(.support, weight: .semibold)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
                                     .foregroundStyle(Color(rgba: palette.accentGold))
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 7)
@@ -325,9 +338,8 @@ public struct TarotSettingsView: View {
                         }
                     } else {
                         Text(TarotStrings.guestModeCardSubtitle.resolve(store.locale))
-                            .font(.system(.caption, design: .rounded))
+                            .tarotFont(.body)
                             .foregroundStyle(Color(rgba: palette.textSecondary))
-                            .lineSpacing(2)
 
                         Button {
                             dismiss()
@@ -357,7 +369,8 @@ public struct TarotSettingsView: View {
                         segments: TarotLocale.allCases.map { option in
                             TarotGlideSegmentedControl.Segment(
                                 value: option,
-                                label: option.displayName
+                                label: option.displayName,
+                                accessibilityId: "tarot.settings.locale.\(option.rawValue)"
                             )
                         },
                         selection: Binding(
@@ -365,6 +378,65 @@ public struct TarotSettingsView: View {
                             set: { store.setLocale($0) }
                         )
                     )
+                }
+                .padding(TarotSpacing.md)
+                .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+
+                // Unified Typography & User Font Size Picker + Live Preview
+                VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+                    TarotCardHeaderBar(
+                        title: TarotStrings.fontSizeLabel.resolve(store.locale),
+                        systemImage: "textformat.size"
+                    ) {
+                        TarotStatusPill(
+                            store.preferences.fontScale.localizedName.resolve(store.locale),
+                            tone: .gold,
+                            showDot: false
+                        )
+                    }
+
+                    TarotGlideSegmentedControl(
+                        segments: TarotFontScale.allCases.map { option in
+                            TarotGlideSegmentedControl.Segment(
+                                value: option,
+                                label: option.localizedName.resolve(store.locale),
+                                accessibilityId: "tarot.settings.fontScale.\(option.rawValue)"
+                            )
+                        },
+                        selection: Binding(
+                            get: { store.preferences.fontScale },
+                            set: { store.setFontScale($0) }
+                        )
+                    )
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "sparkles")
+                                .tarotFont(.support, weight: .semibold)
+                                .foregroundStyle(Color(rgba: palette.accentGold))
+                            Text(TarotStrings.fontSizePreviewTitle.resolve(store.locale))
+                                .tarotFont(.cardTitle)
+                                .foregroundStyle(Color(rgba: palette.textPrimary))
+                        }
+
+                        Text(TarotStrings.fontSizePreviewSample.resolve(store.locale))
+                            .tarotFont(.body)
+                            .foregroundStyle(Color(rgba: palette.textSecondary))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(TarotSpacing.sm)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                            .fill(Color(rgba: palette.insetFieldFill))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
+                                    .strokeBorder(Color(rgba: palette.hairlineRing), lineWidth: 1)
+                            )
+                    )
+                    .animation(.spring(response: 0.28, dampingFraction: 0.84), value: store.preferences.fontScale)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("tarot.settings.fontPreview")
                 }
                 .padding(TarotSpacing.md)
                 .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
@@ -403,7 +475,7 @@ public struct TarotSettingsView: View {
                                             Circle().strokeBorder(Color(rgba: sample.hairlineRing), lineWidth: 1)
                                         )
                                     Text(preset.localizedName.resolve(store.locale))
-                                        .font(.system(.caption, design: .rounded).weight(.semibold))
+                                        .tarotFont(.support, weight: .semibold)
                                         .foregroundStyle(Color(rgba: palette.textPrimary))
                                 }
                                 .frame(maxWidth: .infinity)
@@ -437,6 +509,7 @@ public struct TarotSettingsView: View {
                             set: { store.setAllowReversals($0) }
                         )
                     )
+                    .tarotFont(.control, weight: .medium)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                     .tint(Color(rgba: palette.accentGold))
 
@@ -449,6 +522,7 @@ public struct TarotSettingsView: View {
                             set: { store.setEnableHaptics($0) }
                         )
                     )
+                    .tarotFont(.control, weight: .medium)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                     .tint(Color(rgba: palette.accentGold))
                 }

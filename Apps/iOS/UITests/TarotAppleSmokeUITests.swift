@@ -211,12 +211,28 @@ final class TarotAppleSmokeUITests: XCTestCase {
         XCTAssertTrue(nextQuizBtn.waitForExistence(timeout: 6), "Answering quiz option must reveal explanation and Next Trial button")
         nextQuizBtn.tap()
 
-        // 3. Settings sheet & Liquid Glass palette switch
+        // 3. Settings sheet, user-selectable Font Size presets & Liquid Glass palette switch
         let settingsBtn = app.buttons["tarot.settings.button"]
         XCTAssertTrue(settingsBtn.waitForExistence(timeout: 6))
         settingsBtn.tap()
 
+        let fontPreview = app.descendants(matching: .any)["tarot.settings.fontPreview"].firstMatch
+        XCTAssertTrue(fontPreview.waitForExistence(timeout: 6), "Settings must display live Font Size preview card")
+
+        let largeFontBtn = app.buttons["tarot.settings.fontScale.large"]
+        let extraLargeFontBtn = app.buttons["tarot.settings.fontScale.extraLarge"]
+        let compactFontBtn = app.buttons["tarot.settings.fontScale.compact"]
+        XCTAssertTrue(largeFontBtn.waitForExistence(timeout: 6))
+        XCTAssertTrue(extraLargeFontBtn.waitForExistence(timeout: 6))
+        XCTAssertTrue(compactFontBtn.waitForExistence(timeout: 6))
+
+        extraLargeFontBtn.tap()
+        attachScreenshot(named: "09-Settings-FontScale-ExtraLarge")
+        compactFontBtn.tap()
+        largeFontBtn.tap()
+
         let amethystThemeBtn = app.buttons["tarot.settings.theme.nebulaAmethyst"]
+        scrollToElementIfNeeded(amethystThemeBtn, in: app, maxSwipes: 3)
         XCTAssertTrue(amethystThemeBtn.waitForExistence(timeout: 6))
         amethystThemeBtn.tap()
 
@@ -226,6 +242,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
 
         app.buttons["tarot.tab.sanctuary"].tap()
         XCTAssertTrue(app.buttons["tarot.home.startQuestionDraw"].waitForExistence(timeout: 6))
+        attachScreenshot(named: "10-Home-FontScale-Large")
     }
 
     @MainActor

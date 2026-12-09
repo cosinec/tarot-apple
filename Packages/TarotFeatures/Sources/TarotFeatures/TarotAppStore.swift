@@ -311,6 +311,13 @@ public final class TarotAppStore {
         triggerSoftHaptic()
     }
 
+    public func setFontScale(_ scale: TarotFontScale) {
+        guard preferences.fontScale != scale else { return }
+        preferences.fontScale = scale
+        persistence.savePreferences(preferences)
+        triggerSoftHaptic()
+    }
+
     public func setAllowReversals(_ enabled: Bool) {
         preferences.allowReversals = enabled
         persistence.savePreferences(preferences)

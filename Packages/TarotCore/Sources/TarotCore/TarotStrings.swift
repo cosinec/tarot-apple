@@ -355,6 +355,21 @@ public enum TarotStrings {
         zhTW: "介面與牌義語言",
         en: "Language"
     )
+    public static let fontSizeLabel = LocalizedText(
+        zhCN: "界面与阅读字号",
+        zhTW: "介面與閱讀字號",
+        en: "Font Size"
+    )
+    public static let fontSizePreviewTitle = LocalizedText(
+        zhCN: "星璃塔罗 · 字号实时预览",
+        zhTW: "星璃塔羅 · 字號即時預覽",
+        en: "Live Typography Preview"
+    )
+    public static let fontSizePreviewSample = LocalizedText(
+        zhCN: "选择最令双眼舒适的字号，全站问答解读、牌义百科与命运手札将同步协调缩放。",
+        zhTW: "選擇最令雙眼舒適的字號，全站問答解讀、牌義百科與命運手札將同步協調縮放。",
+        en: "Choose the text size most comfortable for your eyes—readings, card meanings, and journal notes scale harmoniously across the app."
+    )
     public static let themePresetLabel = LocalizedText(
         zhCN: "液态琉璃星色",
         zhTW: "液態琉璃星色",

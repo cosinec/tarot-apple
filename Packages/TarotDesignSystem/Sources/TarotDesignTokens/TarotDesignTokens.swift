@@ -213,3 +213,90 @@ public enum TarotMetrics {
     /// Classical Rider-Waite-Smith golden card aspect ratio (`width / height`).
     public static let cardAspectRatio: Double = 0.605
 }
+
+/// Unified semantic typography roles eliminating jarring size cliffs across mobile screens.
+/// Every screen maps text into these 8 harmonious steps (`12pt ... 21pt` at Standard scale)
+/// and scales cohesively with the user's selected `TarotFontScale`.
+public enum TarotTextStyle: String, Sendable, CaseIterable {
+    /// Primary hero headings (`21pt` base, serif bold) — replaces oversized 28pt/22pt titles.
+    case heroTitle
+    /// Screen / modal / featured quote titles (`18pt` base, serif bold).
+    case sectionTitle
+    /// Card titles, spread names, and major subsection headers (`16pt` base, serif bold).
+    case cardTitle
+    /// Direct reading conclusions and primary text inputs (`15.5pt` base, rounded medium).
+    case leadBody
+    /// All reading prose, subtitles, preset questions, explanations, and notes (`14.5pt` base, rounded regular).
+    case body
+    /// Interactive buttons, card header bars, topic tiles, and toggles (`14pt` base, rounded semibold).
+    case control
+    /// Secondary guidance, metadata, segmented labels, and contextual hints (`13pt` base, rounded regular).
+    case support
+    /// Compact status pills, tab bar captions, and count badges (`12pt` base, rounded semibold).
+    case micro
+}
+
+public enum TarotTypography {
+    public static func basePointSize(for style: TarotTextStyle) -> Double {
+        switch style {
+        case .heroTitle:
+            return 21.0
+        case .sectionTitle:
+            return 18.0
+        case .cardTitle:
+            return 16.0
+        case .leadBody:
+            return 15.5
+        case .body:
+            return 14.5
+        case .control:
+            return 14.0
+        case .support:
+            return 13.0
+        case .micro:
+            return 12.0
+        }
+    }
+
+    public static func usesSerifByDefault(_ style: TarotTextStyle) -> Bool {
+        switch style {
+        case .heroTitle, .sectionTitle, .cardTitle:
+            return true
+        case .leadBody, .body, .control, .support, .micro:
+            return false
+        }
+    }
+
+    public static func pointSize(for style: TarotTextStyle, scale: TarotFontScale) -> Double {
+        let base = basePointSize(for: style)
+        let multiplier: Double
+        switch style {
+        case .control, .micro:
+            multiplier = scale.chromeScaleFactor
+        case .heroTitle, .sectionTitle, .cardTitle, .leadBody, .body, .support:
+            multiplier = scale.scaleFactor
+        }
+        return ((base * multiplier) * 10.0).rounded() / 10.0
+    }
+
+    public static func lineSpacing(for style: TarotTextStyle, scale: TarotFontScale) -> Double {
+        let baseSpacing: Double
+        switch style {
+        case .heroTitle:
+            baseSpacing = 3.0
+        case .sectionTitle, .cardTitle:
+            baseSpacing = 2.5
+        case .leadBody:
+            baseSpacing = 4.0
+        case .body:
+            baseSpacing = 3.5
+        case .control:
+            baseSpacing = 2.0
+        case .support:
+            baseSpacing = 2.2
+        case .micro:
+            baseSpacing = 1.2
+        }
+        return ((baseSpacing * scale.scaleFactor) * 10.0).rounded() / 10.0
+    }
+}

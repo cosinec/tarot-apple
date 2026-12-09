@@ -53,7 +53,7 @@ public struct AcademyPlaygroundView: View {
                     TarotStrings.birthTarotSectionTitle.resolve(store.locale),
                     systemImage: "sparkles"
                 )
-                .font(.system(.headline, design: .serif).weight(.bold))
+                .tarotFont(.cardTitle)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
 
                 Spacer()
@@ -61,7 +61,7 @@ public struct AcademyPlaygroundView: View {
 
             HStack {
                 Text(TarotStrings.birthDatePickerLabel.resolve(store.locale))
-                    .font(.system(.subheadline, design: .rounded))
+                    .tarotFont(.body, weight: .medium)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
                 Spacer()
                 DatePicker(
@@ -112,7 +112,7 @@ public struct AcademyPlaygroundView: View {
         } label: {
             VStack(spacing: 10) {
                 Text(roleTitle)
-                    .font(.system(.caption, design: .rounded).weight(.bold))
+                    .tarotFont(.support, weight: .bold)
                     .foregroundStyle(Color(rgba: palette.accentGold))
 
                 ProceduralTarotCardFaceView(
@@ -124,12 +124,13 @@ public struct AcademyPlaygroundView: View {
                 .frame(width: 106, height: 175)
 
                 Text("\(card.roman) · \(card.name.resolve(store.locale))")
-                    .font(.system(.subheadline, design: .serif).weight(.bold))
+                    .tarotFont(.cardTitle)
                     .foregroundStyle(Color(rgba: palette.textPrimary))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.82)
 
                 Text(card.uprightKeywords.resolve(store.locale).joined(separator: " · "))
-                    .font(.caption2)
+                    .tarotFont(.micro, weight: .regular)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
                     .lineLimit(1)
             }
@@ -152,7 +153,7 @@ public struct AcademyPlaygroundView: View {
                     TarotStrings.quizSectionTitle.resolve(store.locale),
                     systemImage: "graduationcap.fill"
                 )
-                .font(.system(.headline, design: .serif).weight(.bold))
+                .tarotFont(.cardTitle)
                 .foregroundStyle(Color(rgba: palette.textPrimary))
 
                 Spacer()
@@ -165,11 +166,11 @@ public struct AcademyPlaygroundView: View {
 
             VStack(alignment: .leading, spacing: TarotSpacing.md) {
                 Text(quiz.prompt.resolve(store.locale))
-                    .font(.system(.subheadline, design: .rounded).weight(.medium))
+                    .tarotFont(.body, weight: .medium)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
 
                 Text(quiz.clueSubtitle.resolve(store.locale))
-                    .font(.system(.title3, design: .serif).weight(.bold))
+                    .tarotFont(.sectionTitle)
                     .foregroundStyle(Color(rgba: palette.accentGold))
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -187,7 +188,7 @@ public struct AcademyPlaygroundView: View {
                 if store.selectedQuizOptionIndex != nil {
                     VStack(alignment: .leading, spacing: TarotSpacing.sm) {
                         Text(quiz.explanation.resolve(store.locale))
-                            .font(.system(.caption, design: .rounded))
+                            .tarotFont(.body)
                             .foregroundStyle(Color(rgba: palette.textPrimary))
                             .accessibilityIdentifier("tarot.quiz.explanation")
 
@@ -236,14 +237,15 @@ public struct AcademyPlaygroundView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(card.roman)
-                        .font(.caption2)
+                        .tarotFont(.micro, weight: .semibold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                     Text(card.name.resolve(store.locale))
-                        .font(.system(.subheadline, design: .serif).weight(.bold))
+                        .tarotFont(.cardTitle)
                         .foregroundStyle(Color(rgba: palette.textPrimary))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.82)
                     Text(card.suit.localizedName.resolve(store.locale))
-                        .font(.caption2)
+                        .tarotFont(.micro, weight: .regular)
                         .foregroundStyle(Color(rgba: palette.textMuted))
                 }
                 Spacer()
