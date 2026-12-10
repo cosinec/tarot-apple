@@ -140,11 +140,32 @@ struct TarotFeaturesTests {
         store.setLocale(.zhCN)
         #expect(store.homeQuestionText == firstLovePreset.question.zhCN)
 
-        // Switch to two-choice Crossroads topic and launch Guided Card Draw directly into fanDraw
+        // Verify Question/Preset selection and Draw Card Count (1 / 3 / 5) are strictly decoupled:
+        // switching recommended preset questions or topics must NEVER auto-change the user's selected card count.
+        #expect(store.homeSelectedDepth == .storyThree)
+        store.selectHomeDepth(.quickOne)
+        for topic in ReadingTopic.allCases {
+            store.selectHomeTopic(topic)
+            #expect(store.homeSelectedDepth == .quickOne)
+            #expect(store.homeSmartPlan.effectiveDepth == .quickOne)
+            #expect(store.homeSmartPlan.spread.cardCount == 1)
+            for preset in store.homePresetQuestions {
+                store.selectHomePresetQuestion(preset)
+                #expect(store.homeSelectedDepth == .quickOne)
+                #expect(store.homeSmartPlan.effectiveDepth == .quickOne)
+                #expect(store.homeSmartPlan.spread.cardCount == 1)
+            }
+        }
+
+        // Switch to two-choice Crossroads topic, explicitly choose 5-card depth, and launch Guided Card Draw directly into fanDraw
         store.selectHomeTopic(.decision)
         #expect(store.homeQuestionText.isEmpty) // cleared previous topic's preset automatically
+        #expect(store.homeSelectedDepth == .quickOne) // topic switch preserved user's 1-card selection
         store.homeQuestionText = "去新公司还是留在现在的团队更适合我？"
         #expect(store.homeSmartPlan.recommendedDepth == .deepFive)
+        #expect(store.homeSmartPlan.effectiveDepth == .quickOne) // typing a binary question still preserves 1-card selection
+        store.selectHomeDepth(.deepFive)
+        #expect(store.homeSmartPlan.effectiveDepth == .deepFive)
         #expect(store.homeSmartPlan.spread.id == .twoPaths)
 
         store.startQuestionReading()
@@ -401,9 +422,11 @@ struct TarotFeaturesTests {
         )
         store.setLocale(.zhCN)
         store.selectHomeTopic(.decision)
+        store.selectHomeDepth(.deepFive)
         if let preset = store.homePresetQuestions.first(where: { $0.id == "decision_1" }) {
             store.selectHomePresetQuestion(preset)
         }
+        #expect(store.homeSelectedDepth == .deepFive)
 
         // Case A: View ceremony calls `finishDeferredFanDrawIfReady()` upon 5th card landing
         store.startQuestionReading()
@@ -594,11 +617,13 @@ struct TarotFeaturesTests {
         }
         _ = try renderSnapshot(of: store, height: 880, fileName: "02_home_love_preset.png", exportDir: exportDir)
 
-        // 3. Home Question Console after tapping Crossroads two-choice topic + preset `decision_1` (at real iPhone 852pt viewport)
+        // 3. Home Question Console after tapping Crossroads two-choice topic + preset `decision_1` + independent 5-card selection (at real iPhone 852pt viewport)
         store.selectHomeTopic(.decision)
         if let decisionPreset1 = store.homePresetQuestions.first(where: { $0.id == "decision_1" }) {
             store.selectHomePresetQuestion(decisionPreset1)
         }
+        #expect(store.homeSelectedDepth == .storyThree) // preset tap kept default 3-card selection untouched
+        store.selectHomeDepth(.deepFive)
         _ = try renderSnapshot(of: store, height: 852, fileName: "03_home_crossroads.png", exportDir: exportDir)
 
         // 4. Dedicated Full-Screen 2D Omni-Directional Card-Drawing Sanctuary across all 4 Tarot Deck Editions

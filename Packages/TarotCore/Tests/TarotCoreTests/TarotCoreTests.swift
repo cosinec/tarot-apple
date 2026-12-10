@@ -496,5 +496,37 @@ struct TarotCoreTests {
         )
         #expect(customEN.choiceALabel?.en.lowercased().contains("relocate to tokyo") == true)
         #expect(customEN.choiceBLabel?.en.lowercased().contains("stay in vancouver") == true)
+
+        // 4. Independent 1-card & 3-card depths on a two-choice question still weave both choices naturally
+        let decisionThreePlan = QuestionDivinationAdvisor.recommendReadingPlan(
+            question: decision1.question.zhCN,
+            topic: .decision,
+            preferredDepth: .storyThree
+        )
+        #expect(decisionThreePlan.effectiveDepth == .storyThree)
+        #expect(decisionThreePlan.spread.cardCount == 3)
+        let decisionThreePrompts = QuestionDivinationAdvisor.buildQuestionPromptPlan(
+            question: decision1.question.zhCN,
+            topic: .decision,
+            spread: decisionThreePlan.spread
+        )
+        #expect(decisionThreePrompts.slotPrompt(at: 0)?.promptQuestion.zhCN.contains("果断出手") == true)
+        #expect(decisionThreePrompts.slotPrompt(at: 1)?.promptQuestion.zhCN.contains("暂缓等待") == true)
+        #expect(decisionThreePrompts.slotPrompt(at: 2)?.badgeLabel.zhCN == "拍板方向")
+
+        // Empty non-decision 5-card plan uses topic-tailored contrast instead of literal "方案 A / 方案 B",
+        // and explicit 1-card empty general plan avoids colliding with Daily Oracle (`.daily`).
+        let emptyCareerFive = QuestionDivinationAdvisor.recommendReadingPlan(
+            question: "",
+            topic: .career,
+            preferredDepth: .deepFive
+        )
+        #expect(!emptyCareerFive.plainModeTitle.zhCN.contains("方案 A"))
+        let emptyGeneralOne = QuestionDivinationAdvisor.recommendReadingPlan(
+            question: "",
+            topic: .general,
+            preferredDepth: .quickOne
+        )
+        #expect(emptyGeneralOne.spread.id == .yesNo)
     }
 }

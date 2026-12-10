@@ -104,27 +104,46 @@ final class TarotAppleSmokeUITests: XCTestCase {
         )
         homeMarseilleDeckBtn.tap()
 
-        // Test Preset Question Selection, Clear Button, and Reading Depth Chips
+        // Test that Preset Question Selection & Reading Depth (1 / 3 / 5 cards) operate as two independent options:
+        // 1) picking `1张 · 速答` and tapping a 5-card preset (`decision_0`) keeps `1张 · 速答` selected;
+        // 2) picking `5张 · 深剖` FIRST and then switching across a 1-card preset (`decision_3`), Clear, and `decision_1`
+        //    WITHOUT touching the depth selector again still launches the full 5-card Crossroads draw!
+        let quickOneChip = app.buttons["tarot.home.depth.quick-one"]
+        let storyThreeChip = app.buttons["tarot.home.depth.story-three"]
+        let deepFiveChip = app.buttons["tarot.home.depth.deep-five"]
+        scrollToElementIfNeeded(quickOneChip, in: app, maxSwipes: 2)
+        XCTAssertTrue(storyThreeChip.isSelected, "Default card count must start at 3 cards independently of topic")
+
+        quickOneChip.tap()
+        XCTAssertTrue(quickOneChip.isSelected, "Tapping 1-card option must select it")
+
         let decisionPreset0 = app.buttons["tarot.home.preset.decision_0"]
         scrollToElementIfNeeded(decisionPreset0, in: app, maxSwipes: 2)
         decisionPreset0.tap()
+        XCTAssertTrue(quickOneChip.isSelected, "Selecting preset decision_0 must NOT auto-change user's 1-card selection")
+        XCTAssertFalse(deepFiveChip.isSelected, "Selecting preset decision_0 must NOT auto-jump card count to 5 cards")
+
+        // Now pick `5张 · 深剖` BEFORE tapping `decision_3` (a 1-card polar preset), Clear, and `decision_1`
+        scrollToElementIfNeeded(deepFiveChip, in: app, maxSwipes: 2)
+        deepFiveChip.tap()
+        XCTAssertTrue(deepFiveChip.isSelected, "Explicitly tapping 5-card option must select 5 cards")
+
+        let decisionPreset3 = app.buttons["tarot.home.preset.decision_3"]
+        scrollToElementIfNeeded(decisionPreset3, in: app, maxSwipes: 2)
+        decisionPreset3.tap()
+        XCTAssertTrue(deepFiveChip.isSelected, "Tapping 1-card preset decision_3 must NOT overwrite user's 5-card selection")
 
         let clearQuestionBtn = app.buttons["tarot.home.clearQuestion"]
         XCTAssertTrue(clearQuestionBtn.waitForExistence(timeout: 5), "Clear button must appear once a preset question is selected")
         clearQuestionBtn.tap()
         XCTAssertFalse(clearQuestionBtn.exists, "Clear button must clear the question and hide itself")
+        XCTAssertTrue(deepFiveChip.isSelected, "Clearing question text must preserve user's 5-card selection")
 
         let decisionPreset1 = app.buttons["tarot.home.preset.decision_1"]
         scrollToElementIfNeeded(decisionPreset1, in: app, maxSwipes: 2)
         decisionPreset1.tap()
         XCTAssertTrue(clearQuestionBtn.waitForExistence(timeout: 5), "Second preset selection must populate question box")
-
-        let quickOneChip = app.buttons["tarot.home.depth.quick-one"]
-        scrollToElementIfNeeded(quickOneChip, in: app, maxSwipes: 2)
-        quickOneChip.tap()
-
-        let deepFiveChip = app.buttons["tarot.home.depth.deep-five"]
-        deepFiveChip.tap()
+        XCTAssertTrue(deepFiveChip.isSelected, "Switching to preset decision_1 must still preserve user's 5-card selection")
 
         // 4. Launch Dedicated Full-Screen 2D Omni-Directional Card-Drawing Sanctuary directly from Question Console
         let startDrawBtn = app.buttons["tarot.home.startQuestionDraw"]

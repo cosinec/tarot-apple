@@ -7,7 +7,8 @@ import TarotKit
 /// Atmospheric, low-text, large-typography Tarot Sanctuary Home screen (`问卜解惑`):
 /// 1. Sacred Astrolabe Halo + Fanned 4-Deck Tarot Card Showcase floating in the starlit sky
 /// 2. Poetic Serif Hero Prompt + 1-line Topic Whisper + Spacious Floating Topic Pills
-/// 3. Unified Question Altar Glass Vessel (Large 16pt Input + 2 Full-Width 15pt Inspirations + Clean 3-Pill Card Count + Gold CTA)
+/// 3. Question Glass Vessel (Large 16.5pt Input + 4 Concise Spoken Inspiration Pills — purely for question selection)
+/// 4. Standalone Card-Count Glass Selector (`1张 · 速答` / `3张 · 脉络` / `5张 · 深剖` — completely independent from question presets) + Gold CTA
 /// Daily One-Card Oracle (`今日星谕`) lives in `塔罗探索` (`AcademyPlaygroundView`) so the Sanctuary stays pure and uncrowded.
 public struct SanctuaryHomeView: View {
     @Bindable var store: TarotAppStore
@@ -21,7 +22,7 @@ public struct SanctuaryHomeView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(spacing: 15) {
+            VStack(spacing: 13) {
                 sanctuaryAstrolabeDeckAltar
 
                 sanctuaryHeroHeading
@@ -30,10 +31,14 @@ public struct SanctuaryHomeView: View {
 
                 sanctuaryQuestionAltarVessel
 
+                sanctuaryDrawCountSelectorBar
+
+                sanctuaryStartDrawButton
+
                 exploreClassicSpreadsWhisperLink
             }
             .padding(.horizontal, TarotSpacing.md)
-            .padding(.top, 6)
+            .padding(.top, 4)
             .padding(.bottom, 102)
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
@@ -251,17 +256,16 @@ public struct SanctuaryHomeView: View {
         .accessibilityIdentifier("tarot.home.topic.\(topic.rawValue)")
     }
 
-    // MARK: - 4. Unified Luminous Question Altar Glass Vessel
+    // MARK: - 4. Question & Inspiration Glass Vessel (Option 1 — Strictly Decoupled from Card Count)
 
     private var sanctuaryQuestionAltarVessel: some View {
-        let plan = store.homeSmartPlan
         let topic = store.homeSelectedTopic
         let allPresets = store.homePresetQuestions
         let hasQuestionText = !store.homeQuestionText
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .isEmpty
 
-        return VStack(alignment: .leading, spacing: 13) {
+        return VStack(alignment: .leading, spacing: 11) {
             // A. Large, Clear Altar Question Input Well
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .top, spacing: 8) {
@@ -270,7 +274,7 @@ public struct SanctuaryHomeView: View {
                         text: $store.homeQuestionText,
                         axis: .vertical
                     )
-                    .lineLimit(2...3)
+                    .lineLimit(2...4)
                     .focused($isQuestionFieldFocused)
                     .textFieldStyle(.plain)
                     .font(
@@ -329,9 +333,9 @@ public struct SanctuaryHomeView: View {
                     }
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(minHeight: 56, alignment: .topLeading)
+            .padding(.horizontal, 13)
+            .padding(.vertical, 11)
+            .frame(minHeight: 54, alignment: .topLeading)
             .background(
                 RoundedRectangle(cornerRadius: TarotRadius.md, style: .continuous)
                     .fill(Color(rgba: palette.insetFieldFill))
@@ -346,7 +350,7 @@ public struct SanctuaryHomeView: View {
                     )
             )
 
-            // B. 4 Concise, Large-Font Spoken Inspiration Pills (Zero Sentence Duplication, Zero Header Fluff)
+            // B. 4 Concise, Large-Font Spoken Inspiration Pills (Only fills question text; never alters 1 / 3 / 5 card count)
             LazyVGrid(
                 columns: fontScale == .extraLarge
                     ? [GridItem(.flexible(), spacing: 8)]
@@ -360,44 +364,46 @@ public struct SanctuaryHomeView: View {
                     presetInspirationButton(preset)
                 }
             }
-
-            // C. Clean 3-Choice Card Count Bar (Zero Duplicate Header Text)
-            if fontScale == .extraLarge {
-                VStack(spacing: 7) {
-                    ForEach(ReadingDepthMode.allCases) { depth in
-                        depthChipButton(depth: depth, plan: plan)
-                    }
-                }
-            } else {
-                HStack(spacing: 8) {
-                    ForEach(ReadingDepthMode.allCases) { depth in
-                        depthChipButton(depth: depth, plan: plan)
-                    }
-                }
-            }
-
-            // D. Prominent Luminous Gold Ritual CTA
-            Button {
-                isQuestionFieldFocused = false
-                store.startQuestionReading()
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 16.0 * fontScale.chromeScaleFactor, weight: .bold))
-                    Text(TarotStrings.sanctuaryStartDrawCTA.resolve(store.locale))
-                        .font(.system(size: 17.0 * fontScale.chromeScaleFactor, weight: .bold, design: .rounded))
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 15.0 * fontScale.chromeScaleFactor, weight: .bold))
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 4)
-            }
-            .buttonStyle(LiquidGlassPrimaryButtonStyle(isProminent: true))
-            .accessibilityIdentifier("tarot.home.startQuestionDraw")
         }
-        .padding(16)
+        .padding(14)
         .tarotGlassSurface(.hero, cornerRadius: TarotRadius.lg)
         .animation(.spring(response: 0.26, dampingFraction: 0.86), value: store.homeSelectedTopic)
+    }
+
+    // MARK: - 5. Standalone Card-Count Selector (Option 2 — Independent 1 / 3 / 5 Card Choice)
+
+    private var sanctuaryDrawCountSelectorBar: some View {
+        HStack(spacing: 6) {
+            ForEach(ReadingDepthMode.allCases) { depth in
+                depthChipButton(depth: depth)
+            }
+        }
+        .padding(5)
+        .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tarot.home.depthSelector")
+    }
+
+    // MARK: - 6. Prominent Luminous Gold Ritual CTA
+
+    private var sanctuaryStartDrawButton: some View {
+        Button {
+            isQuestionFieldFocused = false
+            store.startQuestionReading()
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 16.0 * fontScale.chromeScaleFactor, weight: .bold))
+                Text(TarotStrings.sanctuaryStartDrawCTA.resolve(store.locale))
+                    .font(.system(size: 17.0 * fontScale.chromeScaleFactor, weight: .bold, design: .rounded))
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 15.0 * fontScale.chromeScaleFactor, weight: .bold))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 5)
+        }
+        .buttonStyle(LiquidGlassPrimaryButtonStyle(isProminent: true))
+        .accessibilityIdentifier("tarot.home.startQuestionDraw")
     }
 
     private func presetInspirationButton(_ preset: PresetQuestionTemplate) -> some View {
@@ -457,59 +463,56 @@ public struct SanctuaryHomeView: View {
         .accessibilityIdentifier("tarot.home.preset.\(preset.id)")
     }
 
-    private func depthChipButton(depth: ReadingDepthMode, plan: SmartReadingPlan) -> some View {
-        let isActive = (plan.effectiveDepth == depth)
-        let isAutoRecommended = (plan.recommendedDepth == depth)
+    private func depthChipButton(depth: ReadingDepthMode) -> some View {
+        let isActive = (store.homeSelectedDepth == depth)
 
         return Button {
             isQuestionFieldFocused = false
-            if store.homePreferredDepth == depth {
-                store.selectHomeDepth(nil)
-            } else {
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.84)) {
                 store.selectHomeDepth(depth)
             }
         } label: {
-            HStack(spacing: 5) {
-                if isAutoRecommended {
-                    Image(systemName: "sparkle")
-                        .font(.system(size: 12.5 * fontScale.chromeScaleFactor, weight: .bold))
-                        .foregroundStyle(Color(rgba: palette.accentGold))
-                }
-                Text(depth.compactSanctuaryLabel.resolve(store.locale))
-                    .font(
-                        .system(
-                            size: 14.5 * fontScale.chromeScaleFactor,
-                            weight: isActive ? .bold : .medium,
-                            design: .rounded
+            Text(depth.compactSanctuaryLabel.resolve(store.locale))
+                .font(
+                    .system(
+                        size: 15.0 * fontScale.chromeScaleFactor,
+                        weight: isActive ? .bold : .medium,
+                        design: .rounded
+                    )
+                )
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .foregroundStyle(
+                    isActive
+                        ? Color(rgba: palette.textPrimary)
+                        : Color(rgba: palette.textSecondary)
+                )
+                .frame(maxWidth: .infinity, minHeight: 38)
+                .padding(.horizontal, 8)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(
+                            isActive
+                                ? Color(rgba: palette.accentGold).opacity(0.22)
+                                : Color.clear
                         )
-                    )
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
-                    .foregroundStyle(
-                        isActive
-                            ? Color(rgba: palette.textPrimary)
-                            : Color(rgba: palette.textSecondary)
-                    )
-            }
-            .frame(maxWidth: .infinity, minHeight: 38)
-            .padding(.horizontal, 8)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(
-                        isActive
-                            ? Color(rgba: palette.accentGold).opacity(0.19)
-                            : Color.white.opacity(0.04)
-                    )
-                    .overlay(
-                        Capsule(style: .continuous)
-                            .strokeBorder(
-                                isActive
-                                    ? Color(rgba: palette.accentGold).opacity(0.84)
-                                    : Color(rgba: palette.hairlineRing),
-                                lineWidth: isActive ? 1.3 : 0.85
-                            )
-                    )
-            )
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .strokeBorder(
+                                    isActive
+                                        ? Color(rgba: palette.accentGold).opacity(0.86)
+                                        : Color.clear,
+                                    lineWidth: isActive ? 1.3 : 0
+                                )
+                        )
+                        .shadow(
+                            color: isActive
+                                ? Color(rgba: palette.accentGold).opacity(0.18)
+                                : Color.clear,
+                            radius: 6,
+                            y: 2
+                        )
+                )
         }
         .buttonStyle(LiquidGlassInteractiveButtonStyle())
         .accessibilityAddTraits(isActive ? .isSelected : [])

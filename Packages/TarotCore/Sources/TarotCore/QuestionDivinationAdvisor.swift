@@ -493,7 +493,7 @@ public enum QuestionDivinationAdvisor {
 
         switch effectiveDepth {
         case .quickOne:
-            spread = trimmed.isEmpty && topic == .general && !hasPolarSignal
+            spread = trimmed.isEmpty && topic == .general && !hasPolarSignal && preferredDepth == nil
                 ? TarotSpreadsRegistry.dailySpread
                 : TarotSpreadsRegistry.yesNoSpread
             plainModeTitle = LocalizedText(
@@ -1541,6 +1541,19 @@ public enum QuestionDivinationAdvisor {
             )
 
         case "yes_no_verdict":
+            if let choices, !isLiteralOptionABPair(choices.choiceA, choices.choiceB) {
+                return GeneratedSlotPrompt(
+                    positionIndex: position.index,
+                    positionKey: position.key,
+                    badgeLabel: LocalizedText(zhCN: "直觉拍板", zhTW: "直覺拍板", en: "Quick Call"),
+                    promptQuestion: LocalizedText(
+                        zhCN: "在「\(choices.choiceA.zhCN)」与「\(choices.choiceB.zhCN)」之间，当下更该倾向哪一边？",
+                        zhTW: "在「\(choices.choiceA.zhTW)」與「\(choices.choiceB.zhTW)」之間，當下更該傾向哪一邊？",
+                        en: "Between \(choices.choiceA.en) and \(choices.choiceB.en), which direction is stronger right now?"
+                    ),
+                    promptHint: LocalizedText(zhCN: "一张牌直给当下更有胜算的倾向与关键动作", zhTW: "一張牌直給當下更有勝算的傾向與關鍵動作", en: "One card giving a direct lean and your best immediate move")
+                )
+            }
             return GeneratedSlotPrompt(
                 positionIndex: position.index,
                 positionKey: position.key,
@@ -1556,6 +1569,24 @@ public enum QuestionDivinationAdvisor {
             )
 
         case "past":
+            if let choices, !isLiteralOptionABPair(choices.choiceA, choices.choiceB) {
+                let shortA = compactChoiceBadge(choices.choiceA)
+                return GeneratedSlotPrompt(
+                    positionIndex: position.index,
+                    positionKey: position.key,
+                    badgeLabel: LocalizedText(
+                        zhCN: "\(shortA.zhCN)·利弊",
+                        zhTW: "\(shortA.zhTW)·利弊",
+                        en: "\(shortA.en) · Outlook"
+                    ),
+                    promptQuestion: LocalizedText(
+                        zhCN: "如果选择「\(choices.choiceA.zhCN)」，核心助力与现实阻力是什么？",
+                        zhTW: "如果選擇「\(choices.choiceA.zhTW)」，核心助力與現實阻力是什麼？",
+                        en: "If you choose \(choices.choiceA.en), what tailwinds and friction await?"
+                    ),
+                    promptHint: LocalizedText(zhCN: "评估第一条路径的真实顺风度与代价", zhTW: "評估第一條路徑的真實順風度與代價", en: "Weighs momentum and trade-offs of the first option")
+                )
+            }
             return GeneratedSlotPrompt(
                 positionIndex: position.index,
                 positionKey: position.key,
@@ -1571,6 +1602,24 @@ public enum QuestionDivinationAdvisor {
             )
 
         case "present":
+            if let choices, !isLiteralOptionABPair(choices.choiceA, choices.choiceB) {
+                let shortB = compactChoiceBadge(choices.choiceB)
+                return GeneratedSlotPrompt(
+                    positionIndex: position.index,
+                    positionKey: position.key,
+                    badgeLabel: LocalizedText(
+                        zhCN: "\(shortB.zhCN)·利弊",
+                        zhTW: "\(shortB.zhTW)·利弊",
+                        en: "\(shortB.en) · Outlook"
+                    ),
+                    promptQuestion: LocalizedText(
+                        zhCN: "如果选择「\(choices.choiceB.zhCN)」，核心助力与现实阻力是什么？",
+                        zhTW: "如果選擇「\(choices.choiceB.zhTW)」，核心助力與現實阻力是什麼？",
+                        en: "If you choose \(choices.choiceB.en), what tailwinds and friction await?"
+                    ),
+                    promptHint: LocalizedText(zhCN: "评估第二条路径的真实顺风度与代价", zhTW: "評估第二條路徑的真實順風度與代價", en: "Weighs momentum and trade-offs of the second option")
+                )
+            }
             return GeneratedSlotPrompt(
                 positionIndex: position.index,
                 positionKey: position.key,
@@ -1586,6 +1635,19 @@ public enum QuestionDivinationAdvisor {
             )
 
         case "future":
+            if let choices, !isLiteralOptionABPair(choices.choiceA, choices.choiceB) {
+                return GeneratedSlotPrompt(
+                    positionIndex: position.index,
+                    positionKey: position.key,
+                    badgeLabel: LocalizedText(zhCN: "拍板方向", zhTW: "拍板方向", en: "Best Direction"),
+                    promptQuestion: LocalizedText(
+                        zhCN: "综合「\(choices.choiceA.zhCN)」与「\(choices.choiceB.zhCN)」，最终更值得往哪边落子？",
+                        zhTW: "綜合「\(choices.choiceA.zhTW)」與「\(choices.choiceB.zhTW)」，最終更值得往哪邊落子？",
+                        en: "Weighing \(choices.choiceA.en) against \(choices.choiceB.en), where does the wiser move land?"
+                    ),
+                    promptHint: LocalizedText(zhCN: "结合两边得失给出最终拍板方向与落地提醒", zhTW: "結合兩邊得失給出最終拍板方向與落地提醒", en: "Synthesizes both sides into a clear decision direction")
+                )
+            }
             return GeneratedSlotPrompt(
                 positionIndex: position.index,
                 positionKey: position.key,
@@ -2021,7 +2083,7 @@ public enum QuestionDivinationAdvisor {
         let lowered = question.lowercased()
         let mentionsLiteralAB = lowered.contains("方案a") || lowered.contains("方案 a")
             || lowered.contains("option a") || lowered.contains("path a")
-        if question.isEmpty || mentionsLiteralAB {
+        if (question.isEmpty && topic == .decision) || mentionsLiteralAB {
             return (
                 LocalizedText(zhCN: "方案 A", zhTW: "方案 A", en: "Option A"),
                 LocalizedText(zhCN: "方案 B", zhTW: "方案 B", en: "Option B")

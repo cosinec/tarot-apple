@@ -171,10 +171,15 @@ public final class TarotAppStore {
     public private(set) var selectedQuizOptionIndex: Int?
     public var activeRitual: ActiveRitualSession?
 
-    // Home Question-First Divination Console state
+    // Home Question-First Divination Console state (Question/Topic and Draw Card Count are two independent choices)
     public var homeSelectedTopic: ReadingTopic = .general
     public var homeQuestionText: String = ""
-    public var homePreferredDepth: ReadingDepthMode?
+    public var homeSelectedDepth: ReadingDepthMode = .storyThree
+
+    /// Backward-compatible read-only mirror of the user's explicit card-count choice.
+    public var homePreferredDepth: ReadingDepthMode? {
+        homeSelectedDepth
+    }
 
     // Compendium filters
     public var compendiumSuitFilter: TarotSuit?
@@ -261,7 +266,7 @@ public final class TarotAppStore {
         QuestionDivinationAdvisor.recommendReadingPlan(
             question: homeQuestionText,
             topic: homeSelectedTopic,
-            preferredDepth: homePreferredDepth
+            preferredDepth: homeSelectedDepth
         )
     }
 
@@ -418,9 +423,9 @@ public final class TarotAppStore {
     public func selectHomeTopic(_ topic: ReadingTopic) {
         let previousTopic = homeSelectedTopic
         homeSelectedTopic = topic
-        homePreferredDepth = nil
 
-        // If the input box currently holds a preset question from the previous topic, clear it so new presets shine
+        // If the input box currently holds a preset question from the previous topic, clear it so new presets shine.
+        // Never mutate `homeSelectedDepth` — question/topic and card count (1 / 3 / 5) are independent user choices.
         let trimmed = homeQuestionText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
             let wasPreviousPreset = QuestionDivinationAdvisor.presetQuestions(for: previousTopic).contains { preset in
@@ -436,12 +441,11 @@ public final class TarotAppStore {
     public func selectHomePresetQuestion(_ preset: PresetQuestionTemplate) {
         homeSelectedTopic = preset.topic
         homeQuestionText = preset.question.resolve(locale)
-        homePreferredDepth = nil
         triggerSoftHaptic()
     }
 
-    public func selectHomeDepth(_ depth: ReadingDepthMode?) {
-        homePreferredDepth = depth
+    public func selectHomeDepth(_ depth: ReadingDepthMode) {
+        homeSelectedDepth = depth
         triggerSoftHaptic()
     }
 
