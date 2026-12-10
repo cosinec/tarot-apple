@@ -6,11 +6,20 @@ import TarotKit
 
 /// Full-screen interactive Tarot reading experience supporting both the 2-step Guided Question Flow and the 4-stage Classic Ritual.
 public struct RitualExperienceView: View {
+    private static let sanctuaryCoordSpace = "sanctuaryAltarSpace"
+
+    @MainActor
+    private final class SanctuaryFrameRegistry {
+        var cardFrames: [Int: CGRect] = [:]
+        var cardTilts: [Int: Double] = [:]
+        var slotFrames: [Int: CGRect] = [:]
+        var containerSize: CGSize = CGSize(width: 393, height: 760)
+    }
+
     private enum CeremonyFlightPhase: Equatable {
         case idle
-        case liftingFromCanvas
-        case flippingAtCenter
-        case flyingIntoGroup
+        case liftingAndFlipping
+        case flyingIntoPedestal
     }
 
     private struct ActiveCardFlipCeremony: Equatable {
@@ -20,11 +29,67 @@ public struct RitualExperienceView: View {
         let drawnCard: DrawnCard
         let card: TarotCard
         let slotBadgeTitle: String
-        let slotPromptQuestion: String
+        let startRect: CGRect
+        let centerRect: CGRect
+        var targetRect: CGRect
+        let initialTiltDegrees: Double
+        let landingTiltDegrees: Double
+    }
+
+    private struct CardTrajectoryFlightModifier: ViewModifier, Animatable {
+        var liftProgress: CGFloat
+        var depositProgress: CGFloat
+        let baseSize: CGSize
+        let startRect: CGRect
+        let centerRect: CGRect
+        let targetRect: CGRect
+        let initialTiltDegrees: Double
+        let landingTiltDegrees: Double
+
+        nonisolated var animatableData: AnimatablePair<CGFloat, CGFloat> {
+            get { AnimatablePair(liftProgress, depositProgress) }
+            set {
+                liftProgress = newValue.first
+                depositProgress = newValue.second
+            }
+        }
+
+        func body(content: Content) -> some View {
+            let lp = min(1.0, max(0.0, liftProgress))
+            let dp = min(1.0, max(0.0, depositProgress))
+
+            // Phase 1: Lift smoothly from tapped 2D canvas card to Center Stage
+            let liftedMidX = startRect.midX + (centerRect.midX - startRect.midX) * lp
+            let liftedMidY = startRect.midY + (centerRect.midY - startRect.midY) * lp - sin(lp * .pi) * 14.0
+            let liftedW = startRect.width + (centerRect.width - startRect.width) * lp
+            let liftedH = startRect.height + (centerRect.height - startRect.height) * lp
+            let liftedTilt = initialTiltDegrees * Double(1.0 - lp)
+
+            // Phase 2: Parabolic arc & scale-down flight directly into the target Altar Pedestal
+            let dx = targetRect.midX - liftedMidX
+            let sideArc = max(-24.0, min(24.0, dx * 0.16)) * sin(dp * .pi)
+            let crestLift = -sin(dp * .pi) * 28.0
+            let currentX = liftedMidX + dx * dp + sideArc
+            let currentY = liftedMidY + (targetRect.midY - liftedMidY) * dp + crestLift
+            let currentW = liftedW + (targetRect.width - liftedW) * dp
+            let currentH = liftedH + (targetRect.height - liftedH) * dp
+
+            let bankDegrees = Double(max(-9.0, min(9.0, dx * 0.048))) * Double(sin(dp * .pi))
+            let currentTilt = liftedTilt * Double(1.0 - dp) + landingTiltDegrees * Double(dp) + bankDegrees
+
+            let scaleX = max(0.12, currentW / max(1.0, baseSize.width))
+            let scaleY = max(0.12, currentH / max(1.0, baseSize.height))
+
+            content
+                .frame(width: baseSize.width, height: baseSize.height)
+                .scaleEffect(x: scaleX, y: scaleY)
+                .rotationEffect(.degrees(currentTilt))
+                .position(x: currentX, y: currentY)
+        }
     }
 
     @Bindable var store: TarotAppStore
-    @Namespace private var cardFlightNamespace
+    @State private var frameRegistry = SanctuaryFrameRegistry()
     @State private var journalDraftNote: String = ""
     @State private var selectedMood: MoodTag?
     @State private var showAdvancedMechanics: Bool = false
@@ -32,6 +97,10 @@ public struct RitualExperienceView: View {
     @State private var activeFlipCeremony: ActiveCardFlipCeremony?
     @State private var ceremonyPhase: CeremonyFlightPhase = .idle
     @State private var ceremonyFlipDegrees: Double = 0
+    @State private var ceremonyLiftProgress: CGFloat = 0
+    @State private var ceremonyDepositProgress: CGFloat = 0
+    @State private var justLandedSlotIndex: Int?
+    @State private var isFinaleConvergenceActive: Bool = false
     @State private var flipCeremonyTask: Task<Void, Never>?
     @FocusState private var isTextFieldFocused: Bool
     @Environment(\.tarotPalette) private var palette
@@ -47,39 +116,55 @@ public struct RitualExperienceView: View {
                 .ignoresSafeArea()
 
             if let session = store.activeRitual {
-                if session.stage == .fanDraw {
-                    dedicatedCardDrawSanctuary(session: session)
-                        .transition(.opacity)
-                } else {
-                    VStack(spacing: 0) {
-                        ritualHeader(session: session)
-                            .padding(.horizontal, TarotSpacing.md)
-                            .padding(.vertical, TarotSpacing.sm)
+                ZStack {
+                    if session.stage == .fanDraw {
+                        dedicatedCardDrawSanctuary(session: session)
+                            .transition(
+                                .asymmetric(
+                                    insertion: .opacity,
+                                    removal: .opacity.combined(with: .scale(scale: 1.03))
+                                )
+                            )
+                    } else {
+                        VStack(spacing: 0) {
+                            ritualHeader(session: session)
+                                .padding(.horizontal, TarotSpacing.md)
+                                .padding(.vertical, TarotSpacing.sm)
 
-                        ScrollView {
-                            VStack(spacing: TarotSpacing.lg) {
-                                switch session.stage {
-                                case .intention:
-                                    intentionStageView(session: session)
-                                case .shuffleCut:
-                                    shuffleAndCutStageView(session: session)
-                                case .fanDraw:
-                                    EmptyView()
-                                case .revelation:
-                                    revelationStageView(session: session)
+                            ScrollView {
+                                VStack(spacing: TarotSpacing.lg) {
+                                    switch session.stage {
+                                    case .intention:
+                                        intentionStageView(session: session)
+                                    case .shuffleCut:
+                                        shuffleAndCutStageView(session: session)
+                                    case .fanDraw:
+                                        EmptyView()
+                                    case .revelation:
+                                        revelationStageView(session: session)
+                                    }
                                 }
+                                .padding(.horizontal, TarotSpacing.md)
+                                .padding(.top, TarotSpacing.xs)
+                                .padding(.bottom, TarotSpacing.xxl)
+                                .frame(maxWidth: 1020)
+                                .frame(maxWidth: .infinity)
                             }
-                            .padding(.horizontal, TarotSpacing.md)
-                            .padding(.top, TarotSpacing.xs)
-                            .padding(.bottom, TarotSpacing.xxl)
-                            .frame(maxWidth: 1020)
-                            .frame(maxWidth: .infinity)
+                            .id(session.stage)
+                            .scrollDismissesKeyboard(.interactively)
                         }
-                        .id(session.stage)
-                        .scrollDismissesKeyboard(.interactively)
+                        .transition(
+                            .asymmetric(
+                                insertion: .opacity.combined(with: .scale(scale: 0.97)),
+                                removal: .opacity
+                            )
+                        )
                     }
-                    .transition(.opacity)
                 }
+                .animation(
+                    reduceMotion ? nil : .spring(response: 0.48, dampingFraction: 0.86),
+                    value: session.stage
+                )
             }
         }
         .onDisappear {
@@ -93,6 +178,10 @@ public struct RitualExperienceView: View {
         activeFlipCeremony = nil
         ceremonyPhase = .idle
         ceremonyFlipDegrees = 0
+        ceremonyLiftProgress = 0
+        ceremonyDepositProgress = 0
+        justLandedSlotIndex = nil
+        isFinaleConvergenceActive = false
     }
 
     private func resolvedSlotBadgeTitle(session: ActiveRitualSession, positionIndex: Int) -> String {
@@ -454,6 +543,104 @@ public struct RitualExperienceView: View {
     // MARK: - Guided Step 1 / Classic Stage 3: Dedicated Full-Screen 2D Omni-Directional Card-Drawing Sanctuary
 
     private static let centerOutColumnOrder: [Int] = [6, 5, 7, 4, 8, 3, 9, 2, 10, 1, 11, 0, 12]
+    private static let romanOrdinals: [String] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+
+    private func romanNumeral(for oneBasedIndex: Int) -> String {
+        let idx = oneBasedIndex - 1
+        if Self.romanOrdinals.indices.contains(idx) {
+            return Self.romanOrdinals[idx]
+        }
+        return "\(oneBasedIndex)"
+    }
+
+    /// Strips redundant role prefix (e.g. `"果断出手推进：走这条路接下来会怎样？"` -> `"走这条路接下来会怎样？"`)
+    /// because the role title is already inscribed in the golden Roman crest directly above.
+    private func conciseAltarSubPrompt(roleBadge: String, rawPrompt: String) -> String {
+        let trimmedBadge = roleBadge.trimmingCharacters(in: .whitespacesAndNewlines)
+        var cleaned = rawPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedBadge.isEmpty else { return cleaned }
+
+        let separators = ["：", ": ", ":", " — ", " - ", " · "]
+        for sep in separators {
+            let prefix = trimmedBadge + sep
+            if cleaned.hasPrefix(prefix) {
+                cleaned = String(cleaned.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+                break
+            }
+        }
+        return cleaned.isEmpty ? rawPrompt : cleaned
+    }
+
+    /// Formats compound role badges (`"果断出手推进 · 走向"`) onto two balanced centered lines
+    /// so 5-slot Altar pedestals never truncate with `"..."` ellipses.
+    private func formattedPedestalRoleLabel(_ rawRole: String) -> String {
+        let trimmed = rawRole.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.contains(" · ") {
+            return trimmed.replacingOccurrences(of: " · ", with: "\n")
+        }
+        return trimmed
+    }
+
+    private func pedestalCardDimensions(for totalSlots: Int) -> CGSize {
+        switch totalSlots {
+        case 1:
+            return CGSize(width: 64, height: 104)
+        case 2...3:
+            return CGSize(width: 58, height: 94)
+        default:
+            return CGSize(width: 52, height: 85)
+        }
+    }
+
+    private func pedestalArcAngleDegrees(slotIndex: Int, totalSlots: Int) -> Double {
+        guard totalSlots > 1, totalSlots <= 5 else { return 0 }
+        let center = Double(totalSlots - 1) * 0.5
+        return (Double(slotIndex) - center) * 1.85
+    }
+
+    private func pedestalArcVerticalOffset(slotIndex: Int, totalSlots: Int) -> CGFloat {
+        guard totalSlots > 1, totalSlots <= 5 else { return 0 }
+        let center = Double(totalSlots - 1) * 0.5
+        let dist = abs(Double(slotIndex) - center)
+        return CGFloat(dist * dist * 1.45)
+    }
+
+    private func resolvedStartCardRect(deckIndex: Int, in containerSize: CGSize) -> CGRect {
+        if let measured = frameRegistry.cardFrames[deckIndex],
+           measured.width > 12,
+           measured.height > 12
+        {
+            return measured
+        }
+        return CGRect(
+            x: containerSize.width * 0.5 - 34,
+            y: containerSize.height * 0.36 - 55,
+            width: 68,
+            height: 110
+        )
+    }
+
+    private func resolvedTargetPedestalRect(
+        slotIndex: Int,
+        totalSlots: Int,
+        in containerSize: CGSize
+    ) -> CGRect {
+        if let measured = frameRegistry.slotFrames[slotIndex],
+           measured.width > 12,
+           measured.height > 12
+        {
+            return measured
+        }
+        let size = pedestalCardDimensions(for: totalSlots)
+        let clampedTotal = max(1, min(totalSlots, 5))
+        let clampedSlot = min(max(0, slotIndex), clampedTotal - 1)
+        let spacing: CGFloat = clampedTotal <= 3 ? 18 : 10
+        let totalRowWidth = CGFloat(clampedTotal) * size.width + CGFloat(max(0, clampedTotal - 1)) * spacing
+        let startX = (containerSize.width - totalRowWidth) * 0.5
+        let x = startX + CGFloat(clampedSlot) * (size.width + spacing)
+        let y = containerSize.height - size.height - 54 + pedestalArcVerticalOffset(slotIndex: clampedSlot, totalSlots: clampedTotal)
+        return CGRect(x: x, y: y, width: size.width, height: size.height)
+    }
 
     /// Maps each `(row, col)` cell in the 6x13 2D star field to a unique `0..<78` deck index,
     /// placing `0...12` and `26...38` along the center-visible bands (`row 2` and `row 3`) while radiating outward across all 6 rows.
@@ -490,18 +677,38 @@ public struct RitualExperienceView: View {
 
     private func handleSanctuaryCardTap(
         deckIndex: Int,
-        session: ActiveRitualSession,
         scrollToSlot: @escaping (Int) -> Void
     ) {
-        guard !session.isAwaitingFinalRevealTransition else { return }
-        let targetSlotIndex = session.drawnCards.count
-        guard targetSlotIndex < session.spread.cardCount else { return }
+        guard let liveSession = store.activeRitual,
+              liveSession.stage == .fanDraw,
+              !liveSession.isAwaitingFinalRevealTransition
+        else { return }
 
-        let generatedPrompt = session.promptPlan.slotPrompt(at: targetSlotIndex)
+        let totalSlots = liveSession.spread.cardCount
+        let targetSlotIndex = liveSession.drawnCards.count
+        guard targetSlotIndex < totalSlots else { return }
+
+        let generatedPrompt = liveSession.promptPlan.slotPrompt(at: targetSlotIndex)
         let badgeTitle = generatedPrompt?.badgeLabel.resolve(store.locale)
-            ?? resolvedSlotBadgeTitle(session: session, positionIndex: targetSlotIndex)
-        let promptQuestion = generatedPrompt?.promptQuestion.resolve(store.locale)
-            ?? badgeTitle
+            ?? resolvedSlotBadgeTitle(session: liveSession, positionIndex: targetSlotIndex)
+
+        let containerSize = frameRegistry.containerSize
+        let startRect = resolvedStartCardRect(deckIndex: deckIndex, in: containerSize)
+        let initialTilt = frameRegistry.cardTilts[deckIndex] ?? 0
+        let centerCardSize = CGSize(width: 156, height: 254)
+        let centerStageY = min(max(containerSize.height * 0.37, 190), containerSize.height * 0.45)
+        let centerRect = CGRect(
+            x: containerSize.width * 0.5 - centerCardSize.width * 0.5,
+            y: centerStageY - centerCardSize.height * 0.5,
+            width: centerCardSize.width,
+            height: centerCardSize.height
+        )
+        let initialTargetRect = resolvedTargetPedestalRect(
+            slotIndex: targetSlotIndex,
+            totalSlots: totalSlots,
+            in: containerSize
+        )
+        let landingTilt = pedestalArcAngleDegrees(slotIndex: targetSlotIndex, totalSlots: totalSlots)
 
         guard let drawn = store.selectCardFromFan(
             deckIndex: deckIndex,
@@ -515,6 +722,7 @@ public struct RitualExperienceView: View {
         scrollToSlot(targetSlotIndex)
 
         if reduceMotion {
+            justLandedSlotIndex = targetSlotIndex
             if store.activeRitual?.isAwaitingFinalRevealTransition == true {
                 store.finishDeferredFanDrawIfReady()
             }
@@ -524,7 +732,9 @@ public struct RitualExperienceView: View {
         flipCeremonyTask?.cancel()
         let ceremonyId = UUID()
         ceremonyFlipDegrees = 0
-        ceremonyPhase = .liftingFromCanvas
+        ceremonyLiftProgress = 0
+        ceremonyDepositProgress = 0
+        ceremonyPhase = .liftingAndFlipping
         activeFlipCeremony = ActiveCardFlipCeremony(
             ceremonyId: ceremonyId,
             deckIndex: deckIndex,
@@ -532,40 +742,71 @@ public struct RitualExperienceView: View {
             drawnCard: drawn,
             card: card,
             slotBadgeTitle: badgeTitle,
-            slotPromptQuestion: promptQuestion
+            startRect: startRect,
+            centerRect: centerRect,
+            targetRect: initialTargetRect,
+            initialTiltDegrees: initialTilt,
+            landingTiltDegrees: landingTilt
         )
 
         flipCeremonyTask = Task { @MainActor in
             await Task.yield()
             guard !Task.isCancelled, activeFlipCeremony?.ceremonyId == ceremonyId else { return }
 
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) {
-                ceremonyPhase = .flippingAtCenter
+            // Stage 1: Lift smoothly from tapped card to Center Stage while executing 180° two-sided 3D flip
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.83)) {
+                ceremonyLiftProgress = 1.0
             }
-            withAnimation(.spring(response: 0.56, dampingFraction: 0.78)) {
+            withAnimation(.spring(response: 0.52, dampingFraction: 0.79)) {
                 ceremonyFlipDegrees = 180.0
             }
 
-            try? await Task.sleep(for: .milliseconds(620))
+            try? await Task.sleep(for: .milliseconds(510))
             guard !Task.isCancelled, activeFlipCeremony?.ceremonyId == ceremonyId else { return }
 
-            store.triggerCardLandInGroupHaptic()
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
-                ceremonyPhase = .flyingIntoGroup
+            // Refresh live destination pedestal CGRect right before launching parabolic arc flight into Question Altar
+            activeFlipCeremony?.targetRect = resolvedTargetPedestalRect(
+                slotIndex: targetSlotIndex,
+                totalSlots: totalSlots,
+                in: frameRegistry.containerSize
+            )
+
+            // Stage 2: Parabolic arc & scale-down flight directly into the target Altar Pedestal
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.80)) {
+                ceremonyPhase = .flyingIntoPedestal
+                ceremonyDepositProgress = 1.0
             }
 
-            try? await Task.sleep(for: .milliseconds(370))
+            try? await Task.sleep(for: .milliseconds(385))
             guard !Task.isCancelled, activeFlipCeremony?.ceremonyId == ceremonyId else { return }
 
-            withAnimation(.easeOut(duration: 0.16)) {
+            // Stage 3: Dock into Altar Pedestal with golden ripple & crisp haptic
+            store.triggerCardLandInGroupHaptic()
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.72)) {
+                justLandedSlotIndex = targetSlotIndex
                 activeFlipCeremony = nil
                 ceremonyPhase = .idle
                 ceremonyFlipDegrees = 0
+                ceremonyLiftProgress = 0
+                ceremonyDepositProgress = 0
             }
 
+            // Stage 4: If all cards are now seated in the Altar, play synchronized golden convergence & enter Revelation
             if store.activeRitual?.isAwaitingFinalRevealTransition == true {
-                withAnimation(.spring(response: 0.40, dampingFraction: 0.86)) {
-                    store.finishDeferredFanDrawIfReady()
+                withAnimation(.spring(response: 0.36, dampingFraction: 0.78)) {
+                    isFinaleConvergenceActive = true
+                }
+                try? await Task.sleep(for: .milliseconds(320))
+                guard !Task.isCancelled else { return }
+                isFinaleConvergenceActive = false
+                store.finishDeferredFanDrawIfReady()
+            } else {
+                let landedSlot = targetSlotIndex
+                try? await Task.sleep(for: .milliseconds(420))
+                if !Task.isCancelled, justLandedSlotIndex == landedSlot {
+                    withAnimation(.easeOut(duration: 0.25)) {
+                        justLandedSlotIndex = nil
+                    }
                 }
             }
         }
@@ -574,86 +815,116 @@ public struct RitualExperienceView: View {
     private func dedicatedCardDrawSanctuary(session: ActiveRitualSession) -> some View {
         let currentSlotIndex = min(session.drawnCards.count, max(0, session.spread.cardCount - 1))
 
-        return ScrollViewReader { trayProxy in
-            ZStack {
-                // 1. Ambient Sacred Astrolabe & Starlight Canvas Backdrop
-                sanctuaryAstrolabeBackdrop
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
+        return GeometryReader { geo in
+            ScrollViewReader { trayProxy in
+                ZStack {
+                    // 1. Ambient Sacred Astrolabe & Starlight Canvas Backdrop
+                    sanctuaryAstrolabeBackdrop
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
 
-                // 2. Full-Bleed 2D Omni-Directional 78-Card Star Canvas (Pan Up / Down / Left / Right)
-                omniDirectional2DCardCanvas(
-                    session: session,
-                    onTapCard: { deckIdx in
-                        handleSanctuaryCardTap(
-                            deckIndex: deckIdx,
+                    // 2. Non-Overlapping 3-Zone Sanctuary Architecture:
+                    //    [Top Bar (44pt, zero text clutter)] -> [Unobstructed 2D 78-Card Constellation] -> [Lower Ceremonial Question Altar]
+                    VStack(spacing: 0) {
+                        sanctuaryMinimalTopBar(session: session)
+                            .padding(.horizontal, TarotSpacing.md)
+                            .padding(.top, 4)
+                            .padding(.bottom, 4)
+                            .frame(maxWidth: 960)
+
+                        omniDirectional2DCardCanvas(
                             session: session,
-                            scrollToSlot: { slotIdx in
-                                withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
-                                    trayProxy.scrollTo("tray-slot-\(slotIdx)", anchor: .center)
-                                }
+                            onTapCard: { deckIdx in
+                                handleSanctuaryCardTap(
+                                    deckIndex: deckIdx,
+                                    scrollToSlot: { slotIdx in
+                                        if session.spread.cardCount > 5 {
+                                            withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) {
+                                                trayProxy.scrollTo("tray-slot-\(slotIdx)", anchor: .center)
+                                            }
+                                        }
+                                    }
+                                )
                             }
                         )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .mask(
+                            VStack(spacing: 0) {
+                                LinearGradient(
+                                    colors: [.clear, .black],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                                .frame(height: 14)
+
+                                Rectangle().fill(.black)
+
+                                LinearGradient(
+                                    colors: [.black, .clear],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                                .frame(height: 16)
+                            }
+                        )
+
+                        sanctuaryLowerQuestionAltar(
+                            session: session,
+                            currentSlotIndex: currentSlotIndex
+                        )
+                        .frame(maxWidth: 820)
                     }
-                )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                // 3. Floating Glass Top HUD (Navigation + 4-Deck Switcher + Active Question & Dynamic Sub-Prompt) & Bottom 问题组 Dock
-                VStack(spacing: 0) {
-                    sanctuaryFloatingTopHUD(session: session, currentSlotIndex: currentSlotIndex)
-                        .padding(.horizontal, TarotSpacing.sm)
-                        .padding(.top, 4)
-
-                    Spacer(minLength: 0)
-
-                    floatingQuestionGroupDock(
-                        session: session,
-                        currentSlotIndex: session.drawnCards.count
-                    )
-                    .padding(.horizontal, TarotSpacing.sm)
-                    .padding(.bottom, 6)
+                    // 3. Single-Identity Continuous Trajectory 3D Card-Flip & Parabolic Flight Into Altar Pedestal
+                    if let ceremony = activeFlipCeremony, ceremonyPhase != .idle {
+                        centerStage3DFlipOverlay(ceremony: ceremony)
+                            .allowsHitTesting(false)
+                            .zIndex(30)
+                    }
                 }
-                .frame(maxWidth: 960)
-
-                // 4. Center-Stage 180° 3D Perspective Card-Flip & Fly-Into-问题组 Ceremony Overlay
-                if let ceremony = activeFlipCeremony, ceremonyPhase != .idle {
-                    centerStage3DFlipOverlay(ceremony: ceremony)
-                        .allowsHitTesting(false)
-                        .zIndex(20)
+                .coordinateSpace(name: Self.sanctuaryCoordSpace)
+                .onAppear {
+                    frameRegistry.containerSize = geo.size
+                    isFinaleConvergenceActive = false
+                    triggerDeckUnfurlAnimation()
                 }
-            }
-            .onAppear {
-                triggerDeckUnfurlAnimation()
-            }
-            .onChange(of: session.deckDealGeneration) { _, _ in
-                triggerDeckUnfurlAnimation()
+                .onChange(of: geo.size) { _, newSize in
+                    frameRegistry.containerSize = newSize
+                }
+                .onChange(of: session.deckDealGeneration) { _, _ in
+                    isFinaleConvergenceActive = false
+                    justLandedSlotIndex = nil
+                    triggerDeckUnfurlAnimation()
+                }
             }
         }
     }
 
     private var sanctuaryAstrolabeBackdrop: some View {
         Canvas { context, size in
-            let center = CGPoint(x: size.width * 0.5, y: size.height * 0.49)
-            let maxRadius = hypot(size.width, size.height) * 0.46
+            let center = CGPoint(x: size.width * 0.5, y: size.height * 0.39)
+            let maxRadius = hypot(size.width, size.height) * 0.44
             let gold = Color(rgba: palette.accentGold)
             let secondary = Color(rgba: palette.accentSecondary)
 
             let glowRect = CGRect(
-                x: center.x - maxRadius * 0.85,
-                y: center.y - maxRadius * 0.85,
-                width: maxRadius * 1.7,
-                height: maxRadius * 1.7
+                x: center.x - maxRadius * 0.82,
+                y: center.y - maxRadius * 0.82,
+                width: maxRadius * 1.64,
+                height: maxRadius * 1.64
             )
             context.fill(
                 Path(ellipseIn: glowRect),
                 with: .radialGradient(
                     Gradient(colors: [
-                        gold.opacity(0.11),
-                        secondary.opacity(0.05),
+                        gold.opacity(0.09),
+                        secondary.opacity(0.045),
                         Color.clear,
                     ]),
                     center: center,
                     startRadius: 8,
-                    endRadius: maxRadius * 0.85
+                    endRadius: maxRadius * 0.82
                 )
             )
 
@@ -664,8 +935,8 @@ public struct RitualExperienceView: View {
                 let dash: [CGFloat] = idx.isMultiple(of: 2) ? [] : [5, 7]
                 context.stroke(
                     Path(ellipseIn: rect),
-                    with: .color(gold.opacity(idx == 1 ? 0.16 : 0.09)),
-                    style: StrokeStyle(lineWidth: 0.9, dash: dash)
+                    with: .color(gold.opacity(idx == 1 ? 0.14 : 0.08)),
+                    style: StrokeStyle(lineWidth: 0.85, dash: dash)
                 )
             }
 
@@ -688,24 +959,144 @@ public struct RitualExperienceView: View {
                 )
                 context.stroke(
                     line,
-                    with: .color(gold.opacity(0.055)),
-                    style: StrokeStyle(lineWidth: 0.75)
+                    with: .color(gold.opacity(0.05)),
+                    style: StrokeStyle(lineWidth: 0.7)
                 )
             }
         }
     }
+
+    // MARK: - Zone 1: Ultra-Minimal Astral Top Bar (Zero Text Paragraphs, Zero Card Occlusion)
+
+    private func sanctuaryMinimalTopBar(session: ActiveRitualSession) -> some View {
+        HStack(spacing: 8) {
+            Button {
+                isTextFieldFocused = false
+                cancelActiveFlipCeremony()
+                store.dismissRitual()
+            } label: {
+                Image(systemName: "xmark")
+                    .tarotFont(.support, weight: .bold)
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                    .frame(width: 34, height: 34)
+                    .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
+            }
+            .buttonStyle(LiquidGlassInteractiveButtonStyle())
+            .accessibilityIdentifier("tarot.ritual.close")
+
+            Spacer(minLength: 4)
+
+            jewelDeckEmblemSwitcher
+
+            Spacer(minLength: 4)
+
+            HStack(spacing: 6) {
+                Button {
+                    cancelActiveFlipCeremony()
+                    store.reshuffleActiveFanDeck()
+                } label: {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .tarotFont(.support, weight: .semibold)
+                        .foregroundStyle(Color(rgba: palette.accentGold))
+                        .frame(width: 34, height: 34)
+                        .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
+                }
+                .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                .disabled(session.isAwaitingFinalRevealTransition)
+                .accessibilityLabel(TarotStrings.reshuffleButton.resolve(store.locale))
+                .accessibilityIdentifier("tarot.ritual.reshuffle")
+
+                Button {
+                    cancelActiveFlipCeremony()
+                    store.quickDrawRemainingCards()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "wand.and.stars")
+                        Text(TarotStrings.quickDrawCompactButton.resolve(store.locale))
+                            .lineLimit(1)
+                    }
+                    .tarotFont(.micro, weight: .bold)
+                    .foregroundStyle(Color(rgba: palette.accentGold))
+                    .padding(.horizontal, 10)
+                    .frame(height: 34)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(Color(rgba: palette.accentGold).opacity(0.14))
+                            .overlay(
+                                Capsule(style: .continuous)
+                                    .strokeBorder(Color(rgba: palette.accentGold).opacity(0.55), lineWidth: 1.0)
+                            )
+                    )
+                }
+                .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                .disabled(session.isAwaitingFinalRevealTransition)
+                .accessibilityLabel(TarotStrings.quickIntuitionDrawButton.resolve(store.locale))
+                .accessibilityIdentifier("tarot.ritual.quickDraw")
+            }
+        }
+    }
+
+    /// Jewel-like 4-Deck miniature card-back switcher capsule with zero verbose text labels.
+    private var jewelDeckEmblemSwitcher: some View {
+        HStack(spacing: 6) {
+            ForEach(TarotDeckEdition.allCases) { edition in
+                let isSelected = (store.preferences.deckEdition == edition)
+                Button {
+                    store.setDeckEdition(edition)
+                } label: {
+                    VStack(spacing: 2) {
+                        TarotCardBackView(
+                            compact: true,
+                            isHighlighted: isSelected,
+                            edition: edition
+                        )
+                        .frame(width: 19, height: 30)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                .strokeBorder(
+                                    isSelected
+                                        ? Color(rgba: palette.accentGold)
+                                        : Color.white.opacity(0.14),
+                                    lineWidth: isSelected ? 1.3 : 0.6
+                                )
+                        )
+                        .scaleEffect(isSelected ? 1.06 : 0.94)
+                        .opacity(isSelected ? 1.0 : 0.68)
+
+                        Circle()
+                            .fill(isSelected ? Color(rgba: palette.accentGold) : Color.clear)
+                            .frame(width: 3.5, height: 3.5)
+                    }
+                    .padding(.horizontal, 3)
+                    .padding(.top, 4)
+                    .padding(.bottom, 2)
+                }
+                .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                .accessibilityLabel(edition.localizedName.resolve(store.locale))
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityIdentifier("tarot.draw.deck.\(edition.rawValue)")
+            }
+        }
+        .padding(.horizontal, 8)
+        .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tarot.draw.deckSwitcher")
+    }
+
+    // MARK: - Zone 2: Unobstructed 2D 78-Card Star Constellation (Uniform Card Backs, Zero Glow Anomaly)
 
     private func omniDirectional2DCardCanvas(
         session: ActiveRitualSession,
         onTapCard: @escaping (Int) -> Void
     ) -> some View {
         let totalDeckCount = session.shuffledDeck.count
+        let coordSpaceName = Self.sanctuaryCoordSpace
 
         return ScrollViewReader { canvasProxy in
             ScrollView([.horizontal, .vertical], showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
                     ForEach(0..<6, id: \.self) { row in
-                        HStack(spacing: 13) {
+                        HStack(spacing: 12) {
                             ForEach(0..<13, id: \.self) { col in
                                 if let deckIdx = sanctuaryGridDeckIndex(
                                     row: row,
@@ -716,6 +1107,7 @@ public struct RitualExperienceView: View {
                                         deckIdx: deckIdx,
                                         row: row,
                                         col: col,
+                                        coordSpaceName: coordSpaceName,
                                         session: session,
                                         onTapCard: onTapCard
                                     )
@@ -723,12 +1115,11 @@ public struct RitualExperienceView: View {
                                 }
                             }
                         }
-                        .padding(.leading, row.isMultiple(of: 2) ? 0 : 36)
+                        .padding(.leading, row.isMultiple(of: 2) ? 0 : 34)
                     }
                 }
-                .padding(.horizontal, 108)
-                .padding(.top, 206)
-                .padding(.bottom, 236)
+                .padding(.horizontal, 68)
+                .padding(.vertical, 22)
             }
             .defaultScrollAnchor(.center)
             .accessibilityIdentifier("tarot.draw.canvas")
@@ -744,519 +1135,325 @@ public struct RitualExperienceView: View {
         deckIdx: Int,
         row: Int,
         col: Int,
+        coordSpaceName: String,
         session: ActiveRitualSession,
         onTapCard: @escaping (Int) -> Void
     ) -> some View {
         let alreadyChosen = session.selectedDeckIndices.contains(deckIdx)
         let isCurrentlyLifting = (activeFlipCeremony?.deckIndex == deckIdx && ceremonyPhase != .idle)
         let radialDistance = hypot(Double(col) - 6.0, Double(row) - 2.5)
-        let staggerDelay = min(0.28, radialDistance * 0.028)
-        let subtleTilt = Double(((row * 7 + col * 3) % 5) - 2) * 0.85
+        let staggerDelay = min(0.26, radialDistance * 0.025)
+        let subtleTilt = Double(((row * 7 + col * 3) % 5) - 2) * 0.75
 
         return Button {
             onTapCard(deckIdx)
         } label: {
             ZStack {
                 if alreadyChosen {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color(rgba: palette.accentGold).opacity(0.05))
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color(rgba: palette.accentGold).opacity(0.035))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
                                 .strokeBorder(
-                                    Color(rgba: palette.accentGold).opacity(0.32),
-                                    style: StrokeStyle(lineWidth: 0.9, dash: [4, 4])
+                                    Color(rgba: palette.accentGold).opacity(0.24),
+                                    style: StrokeStyle(lineWidth: 0.8, dash: [3, 4])
                                 )
                         )
                         .overlay {
                             Image(systemName: "sparkle")
-                                .tarotFont(.micro, weight: .bold)
-                                .foregroundStyle(Color(rgba: palette.accentGold).opacity(0.55))
+                                .tarotFont(.micro, weight: .semibold)
+                                .foregroundStyle(Color(rgba: palette.accentGold).opacity(0.42))
                         }
-                        .frame(width: 70, height: 114)
+                        .frame(width: 68, height: 110)
+                        .opacity(isCurrentlyLifting ? 0.0 : 1.0)
                 } else {
+                    // Strictly uniform `isHighlighted: false` across all 78 cards — no artificial central glow
                     TarotCardBackView(
                         compact: true,
-                        isHighlighted: radialDistance < 1.6
+                        isHighlighted: false
                     )
-                    .frame(width: 70, height: 114)
-                    .opacity(isCurrentlyLifting ? 0.04 : (isDeckUnfurled ? 1.0 : 0.88))
+                    .frame(width: 68, height: 110)
+                    .opacity(isCurrentlyLifting ? 0.0 : (isDeckUnfurled ? 1.0 : 0.86))
                     .scaleEffect(isDeckUnfurled ? 1.0 : 0.72)
-                    .rotationEffect(.degrees(isDeckUnfurled ? subtleTilt : Double(col - 6) * 4.2))
+                    .rotationEffect(.degrees(isDeckUnfurled ? subtleTilt : Double(col - 6) * 4.0))
                     .offset(
-                        x: isDeckUnfurled ? 0 : CGFloat(6 - col) * 42,
-                        y: isDeckUnfurled ? 0 : CGFloat(2.5 - Double(row)) * 48
+                        x: isDeckUnfurled ? 0 : CGFloat(6 - col) * 40,
+                        y: isDeckUnfurled ? 0 : CGFloat(2.5 - Double(row)) * 44
                     )
                     .shadow(
-                        color: Color.black.opacity(0.34),
-                        radius: 7,
-                        y: 4
+                        color: Color.black.opacity(0.32),
+                        radius: 6,
+                        y: 3
                     )
                     .animation(
                         reduceMotion
                             ? .none
-                            : .spring(response: 0.56, dampingFraction: 0.79).delay(staggerDelay),
+                            : .spring(response: 0.54, dampingFraction: 0.80).delay(staggerDelay),
                         value: isDeckUnfurled
                     )
                 }
             }
-            .frame(width: 70, height: 114)
-            .matchedGeometryEffect(
-                id: "canvas-deck-card-\(deckIdx)",
-                in: cardFlightNamespace,
-                isSource: true
+            .frame(width: 68, height: 110)
+            .onGeometryChange(
+                for: CGRect.self,
+                of: { proxy in proxy.frame(in: .named(coordSpaceName)) },
+                action: { newRect in
+                    frameRegistry.cardFrames[deckIdx] = newRect
+                    frameRegistry.cardTilts[deckIdx] = subtleTilt
+                }
             )
         }
-        .buttonStyle(LiquidGlassInteractiveButtonStyle(pressedScale: 0.93))
+        .buttonStyle(LiquidGlassInteractiveButtonStyle(pressedScale: 0.94))
         .disabled(alreadyChosen || session.isAwaitingFinalRevealTransition)
         .accessibilityIdentifier("tarot.fan.card.\(deckIdx)")
     }
 
-    private func sanctuaryFloatingTopHUD(
+    // MARK: - Zone 3: Immersive Sacred Question Altar Below the Card Deck (Low-Text Ceremonial Pedestals)
+
+    private func sanctuaryLowerQuestionAltar(
         session: ActiveRitualSession,
         currentSlotIndex: Int
     ) -> some View {
+        let totalSlots = session.spread.cardCount
+        let allCardsDrawn = (session.drawnCards.count >= totalSlots)
         let activeGeneratedPrompt = session.promptPlan.slotPrompt(at: currentSlotIndex)
         let activeRoleBadge = activeGeneratedPrompt?.badgeLabel.resolve(store.locale)
             ?? resolvedSlotBadgeTitle(session: session, positionIndex: currentSlotIndex)
-        let activePromptQuestion = activeGeneratedPrompt?.promptQuestion.resolve(store.locale)
+        let rawPromptQuestion = activeGeneratedPrompt?.promptQuestion.resolve(store.locale)
             ?? activeRoleBadge
-
-        return VStack(spacing: 7) {
-            // Top Bar: Close + Guided/Classic Step Pill + Inline Reshuffle
-            HStack(spacing: 8) {
-                Button {
-                    isTextFieldFocused = false
-                    cancelActiveFlipCeremony()
-                    store.dismissRitual()
-                } label: {
-                    Image(systemName: "xmark")
-                        .tarotFont(.control, weight: .bold)
-                        .foregroundStyle(Color(rgba: palette.textPrimary))
-                        .frame(width: 36, height: 36)
-                        .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
-                }
-                .buttonStyle(LiquidGlassInteractiveButtonStyle())
-                .accessibilityIdentifier("tarot.ritual.close")
-
-                Spacer(minLength: 4)
-
-                if session.isGuidedQuestionFlow {
-                    guidedStepHeaderPill(session: session)
-                } else {
-                    classicStepHeaderPill(session: session)
-                }
-
-                Spacer(minLength: 4)
-
-                Button {
-                    cancelActiveFlipCeremony()
-                    store.reshuffleActiveFanDeck()
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .tarotFont(.micro, weight: .bold)
-                        Text("×\(session.shuffleCount)")
-                            .tarotFont(.micro, weight: .bold, monospacedDigits: true)
-                    }
-                    .foregroundStyle(Color(rgba: palette.accentGold))
-                    .padding(.horizontal, 10)
-                    .frame(height: 36)
-                    .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
-                }
-                .buttonStyle(LiquidGlassInteractiveButtonStyle())
-                .accessibilityLabel("\(TarotStrings.reshuffleButton.resolve(store.locale)) ×\(session.shuffleCount)")
-                .accessibilityIdentifier("tarot.ritual.reshuffle")
-            }
-
-            // Live 4-Deck Switcher Strip
-            inlineDeckEditionSwitcherBar
-
-            // Focal Question + Dynamic Question-Specific Sub-Prompt Banner
-            VStack(alignment: .leading, spacing: 7) {
-                HStack(spacing: 6) {
-                    TarotGlassBadge(
-                        text: session.topic.localizedName.resolve(store.locale),
-                        systemImage: session.topic.systemImage
-                    )
-
-                    TarotStatusPill(
-                        "\(min(session.drawnCards.count + 1, session.spread.cardCount))/\(session.spread.cardCount)",
-                        tone: .gold,
-                        showDot: true
-                    )
-
-                    Spacer(minLength: 4)
-
-                    Button {
-                        cancelActiveFlipCeremony()
-                        store.quickDrawRemainingCards()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "wand.and.stars")
-                            Text(TarotStrings.quickIntuitionDrawButton.resolve(store.locale))
-                                .lineLimit(1)
-                        }
-                        .tarotFont(.micro, weight: .bold)
-                        .foregroundStyle(Color(rgba: palette.canvasBottom))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(Color(rgba: palette.accentGold))
-                        )
-                    }
-                    .buttonStyle(LiquidGlassInteractiveButtonStyle())
-                    .disabled(session.isAwaitingFinalRevealTransition)
-                    .accessibilityIdentifier("tarot.ritual.quickDraw")
-                }
-
-                Text("“\(resolvedDisplayQuestion(for: session))”")
-                    .tarotFont(.support, weight: .semibold)
-                    .foregroundStyle(Color(rgba: palette.textPrimary))
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Image(systemName: "sparkle")
-                            .tarotFont(.micro, weight: .bold)
-                            .foregroundStyle(Color(rgba: palette.accentGold))
-                        Text(
-                            activeSlotAttributedPrompt(
-                                prefix: "#\(currentSlotIndex + 1) \(activeRoleBadge) ·",
-                                role: activePromptQuestion
-                            )
-                        )
-                        .tarotFont(.micro)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Text(TarotStrings.sanctuaryOmniPanHint.resolve(store.locale))
-                        .tarotFont(.micro)
-                        .foregroundStyle(Color(rgba: palette.textMuted))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.80)
-                }
-                .id("active-prompt-\(currentSlotIndex)-\(store.locale.rawValue)")
-                .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .background(
-                    RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
-                        .fill(Color(rgba: palette.accentGold).opacity(0.11))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
-                                .strokeBorder(Color(rgba: palette.accentGold).opacity(0.32), lineWidth: 0.9)
-                        )
-                )
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
-            .animation(.spring(response: 0.34, dampingFraction: 0.82), value: currentSlotIndex)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("tarot.ritual.questionBanner")
-        }
-    }
-
-    private func centerStage3DFlipOverlay(ceremony: ActiveCardFlipCeremony) -> some View {
-        let goldColor = Color(rgba: palette.accentGold)
-        let elemColor = Color(rgba: palette.elementTint(for: ceremony.card.element))
-        let isAtCenter = (ceremonyPhase == .flippingAtCenter)
-        let isShowingFaceDetails = (isAtCenter && ceremonyFlipDegrees >= 90.0)
-
-        return ZStack {
-            Color.black
-                .opacity(isAtCenter ? 0.44 : 0.0)
-                .ignoresSafeArea()
-
-            if isAtCenter {
-                Circle()
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [goldColor.opacity(0.72), elemColor.opacity(0.55), goldColor.opacity(0.20)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.5
-                    )
-                    .frame(width: 248, height: 248)
-                    .background(
-                        Circle()
-                            .fill(
-                                RadialGradient(
-                                    colors: [goldColor.opacity(0.20), elemColor.opacity(0.08), .clear],
-                                    center: .center,
-                                    startRadius: 12,
-                                    endRadius: 132
-                                )
-                            )
-                    )
-                    .transition(.scale(scale: 0.82).combined(with: .opacity))
-            }
-
-            VStack(spacing: 12) {
-                if isAtCenter {
-                    TarotStatusPill(
-                        "#\(ceremony.targetSlotIndex + 1) \(ceremony.slotBadgeTitle) · \(TarotStrings.centerFlipEnteringGroupBadge.resolve(store.locale))",
-                        tone: .gold,
-                        showDot: true
-                    )
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-
-                ceremonyAnimatedCardBody(ceremony: ceremony, goldColor: goldColor)
-
-                if isShowingFaceDetails {
-                    VStack(spacing: 4) {
-                        HStack(spacing: 6) {
-                            Text("\(ceremony.card.roman) · \(ceremony.card.name.resolve(store.locale))")
-                                .tarotFont(.cardTitle)
-                                .foregroundStyle(Color(rgba: palette.textPrimary))
-
-                            TarotGlassBadge(
-                                text: ceremony.drawnCard.orientation.localizedName.resolve(store.locale),
-                                tint: ceremony.drawnCard.orientation == .upright ? palette.accentGold : palette.accentSecondary
-                            )
-                        }
-
-                        Text(ceremony.slotPromptQuestion)
-                            .tarotFont(.micro, weight: .medium)
-                            .foregroundStyle(Color(rgba: palette.accentGold))
-                            .lineLimit(1)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .tarotGlassSurface(.pill, cornerRadius: TarotRadius.md)
-                    .transition(.opacity.combined(with: .scale(scale: 0.94)))
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func ceremonyAnimatedCardBody(
-        ceremony: ActiveCardFlipCeremony,
-        goldColor: Color
-    ) -> some View {
-        let cardFlipContent = TarotTwoSided3DCardFlipView(
-            flipDegrees: ceremonyFlipDegrees,
-            perspective: 0.48,
-            cornerRadius: ceremonyPhase == .flyingIntoGroup ? 10 : TarotRadius.card,
-            sheenTint: goldColor
-        ) {
-            TarotCardBackView(
-                compact: ceremonyPhase != .flippingAtCenter,
-                isHighlighted: true
-            )
-        } front: {
-            ProceduralTarotCardFaceView(
-                card: ceremony.card,
-                orientation: ceremony.drawnCard.orientation,
-                locale: store.locale,
-                compact: ceremonyPhase == .flyingIntoGroup
-            )
-        }
-        .shadow(
-            color: goldColor.opacity(ceremonyPhase == .flippingAtCenter ? 0.42 : 0.18),
-            radius: ceremonyPhase == .flippingAtCenter ? 22 : 8,
-            y: ceremonyPhase == .flippingAtCenter ? 10 : 3
+        let conciseSubPrompt = conciseAltarSubPrompt(
+            roleBadge: activeRoleBadge,
+            rawPrompt: rawPromptQuestion
         )
-
-        switch ceremonyPhase {
-        case .idle:
-            EmptyView()
-        case .liftingFromCanvas:
-            cardFlipContent
-                .matchedGeometryEffect(
-                    id: "canvas-deck-card-\(ceremony.deckIndex)",
-                    in: cardFlightNamespace,
-                    properties: .frame,
-                    anchor: .center,
-                    isSource: false
-                )
-        case .flippingAtCenter:
-            cardFlipContent
-                .frame(width: 158, height: 258)
-        case .flyingIntoGroup:
-            cardFlipContent
-                .matchedGeometryEffect(
-                    id: "question-group-slot-\(ceremony.targetSlotIndex)",
-                    in: cardFlightNamespace,
-                    properties: .frame,
-                    anchor: .center,
-                    isSource: false
-                )
-        }
-    }
-
-    private var inlineDeckEditionSwitcherBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 7) {
-                HStack(spacing: 4) {
-                    Image(systemName: "rectangle.portrait.on.rectangle.portrait.angled.fill")
-                        .tarotFont(.micro, weight: .semibold)
-                        .foregroundStyle(Color(rgba: palette.accentGold))
-                    Text(TarotStrings.deckEditionCompactLabel.resolve(store.locale))
-                        .tarotFont(.micro, weight: .semibold)
-                        .foregroundStyle(Color(rgba: palette.textMuted))
-                }
-                .padding(.trailing, 2)
-
-                ForEach(TarotDeckEdition.allCases) { edition in
-                    let isSelected = (store.preferences.deckEdition == edition)
-                    Button {
-                        store.setDeckEdition(edition)
-                    } label: {
-                        HStack(spacing: 5) {
-                            TarotCardBackView(
-                                compact: true,
-                                isHighlighted: isSelected,
-                                edition: edition
-                            )
-                            .frame(width: 15, height: 24)
-
-                            Text(edition.shortName.resolve(store.locale))
-                                .tarotFont(.micro, weight: isSelected ? .bold : .medium)
-                                .foregroundStyle(
-                                    isSelected
-                                        ? Color(rgba: palette.textPrimary)
-                                        : Color(rgba: palette.textSecondary)
-                                )
-                        }
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(
-                                    isSelected
-                                        ? Color(rgba: palette.accentGold).opacity(0.20)
-                                        : Color.white.opacity(0.05)
-                                )
-                                .overlay(
-                                    Capsule(style: .continuous)
-                                        .strokeBorder(
-                                            isSelected
-                                                ? Color(rgba: palette.accentGold).opacity(0.85)
-                                                : Color(rgba: palette.hairlineRing),
-                                            lineWidth: isSelected ? 1.25 : 0.85
-                                        )
-                                )
-                        )
-                    }
-                    .buttonStyle(LiquidGlassInteractiveButtonStyle())
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                    .accessibilityIdentifier("tarot.draw.deck.\(edition.rawValue)")
-                }
-            }
-            .padding(.horizontal, TarotSpacing.sm)
-            .padding(.vertical, 5)
-        }
-        .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("tarot.draw.deckSwitcher")
-    }
-
-    private func floatingQuestionGroupDock(
-        session: ActiveRitualSession,
-        currentSlotIndex: Int
-    ) -> some View {
         let spotlightIdx = session.focusedPositionIndex ?? session.lastFlippedPositionIndex
         let spotlightDrawn = spotlightIdx.flatMap { idx in
             session.drawnCards.first(where: { $0.positionIndex == idx })
         }
         let spotlightCard = spotlightDrawn.flatMap { TarotDeckCatalog.card(id: $0.cardId) }
 
-        return VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 6) {
-                Image(systemName: "square.stack.3d.up.fill")
-                    .tarotFont(.micro, weight: .bold)
+        return VStack(spacing: 8) {
+            // 1. Curved Golden Astrolabe Horizon Divider with Star Constellation Pips
+            altarCelestialHorizonArc(
+                drawnCount: session.drawnCards.count,
+                totalCount: totalSlots
+            )
+            .frame(height: 16)
+
+            // 2. Centered Poetic Question & Active Pedestal Inscription (Ultra-Low Text, Zero Redundancy)
+            VStack(spacing: 4) {
+                if allCardsDrawn {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sparkles")
+                            .tarotFont(.micro, weight: .bold)
+                        Text(TarotStrings.altarAllCardsGatheredCrest.resolve(store.locale))
+                            .tarotFont(.support, weight: .bold, design: .serif)
+                        Image(systemName: "sparkles")
+                            .tarotFont(.micro, weight: .bold)
+                    }
+                    .foregroundStyle(Color(rgba: palette.accentGold))
+                    .frame(minHeight: 40)
+                } else {
+                    HStack(spacing: 6) {
+                        Text("✦")
+                            .tarotFont(.micro, weight: .bold)
+                        Text("\(romanNumeral(for: currentSlotIndex + 1)) / \(romanNumeral(for: totalSlots)) · \(activeRoleBadge)")
+                            .tarotFont(.micro, weight: .bold, design: .serif)
+                            .tracking(0.8)
+                        Text("✦")
+                            .tarotFont(.micro, weight: .bold)
+                    }
                     .foregroundStyle(Color(rgba: palette.accentGold))
 
-                Text(
-                    TarotStrings.questionGroupProgressBadge(
-                        answered: session.drawnCards.count,
-                        total: session.spread.cardCount
-                    ).resolve(store.locale)
-                )
-                .tarotFont(.micro, weight: .bold)
-                .foregroundStyle(Color(rgba: palette.textPrimary))
-
-                Spacer()
-
-                if currentSlotIndex < session.spread.cardCount {
-                    Text("#\(currentSlotIndex + 1) · \(resolvedSlotBadgeTitle(session: session, positionIndex: currentSlotIndex))")
-                        .tarotFont(.micro, weight: .semibold)
-                        .foregroundStyle(Color(rgba: palette.accentGold))
-                        .lineLimit(1)
+                    Text(totalSlots == 1 ? resolvedDisplayQuestion(for: session) : conciseSubPrompt)
+                        .tarotFont(.support, weight: .medium, design: .serif)
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.86)
+                        .frame(minHeight: 22)
                 }
             }
+            .padding(.horizontal, TarotSpacing.md)
+            .frame(maxWidth: .infinity)
+            .id("altar-prompt-\(allCardsDrawn ? 99 : currentSlotIndex)-\(store.locale.rawValue)")
+            .animation(.spring(response: 0.34, dampingFraction: 0.84), value: currentSlotIndex)
+            .animation(.spring(response: 0.34, dampingFraction: 0.84), value: allCardsDrawn)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("tarot.ritual.questionBanner")
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(0..<session.spread.cardCount, id: \.self) { slotIdx in
-                        questionGroupSlotCell(
-                            session: session,
-                            slotIdx: slotIdx,
-                            currentSlotIndex: currentSlotIndex,
-                            spotlightIdx: spotlightIdx
-                        )
-                        .id("tray-slot-\(slotIdx)")
+            // 3. Symmetric Celestial Pedestal Arc (All 1/3/5 Pedestals Visible Simultaneously on Screen)
+            Group {
+                if totalSlots <= 5 {
+                    HStack(alignment: .top, spacing: totalSlots <= 3 ? 18 : 10) {
+                        ForEach(0..<totalSlots, id: \.self) { slotIdx in
+                            altarPedestalSlot(
+                                session: session,
+                                slotIdx: slotIdx,
+                                totalSlots: totalSlots,
+                                currentSlotIndex: session.drawnCards.count,
+                                spotlightIdx: spotlightIdx
+                            )
+                            .offset(y: pedestalArcVerticalOffset(slotIndex: slotIdx, totalSlots: totalSlots))
+                            .id("tray-slot-\(slotIdx)")
+                        }
+                    }
+                    .padding(.top, 2)
+                    .padding(.bottom, totalSlots == 5 ? 6 : 2)
+                    .frame(maxWidth: .infinity)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 10) {
+                            ForEach(0..<totalSlots, id: \.self) { slotIdx in
+                                altarPedestalSlot(
+                                    session: session,
+                                    slotIdx: slotIdx,
+                                    totalSlots: totalSlots,
+                                    currentSlotIndex: session.drawnCards.count,
+                                    spotlightIdx: spotlightIdx
+                                )
+                                .id("tray-slot-\(slotIdx)")
+                            }
+                        }
+                        .padding(.horizontal, TarotSpacing.md)
+                        .padding(.vertical, 2)
                     }
                 }
-                .padding(.horizontal, 2)
             }
-            .animation(.spring(response: 0.44, dampingFraction: 0.78), value: session.drawnCards.count)
 
-            if let spotlightDrawn, let spotlightCard {
-                justFlippedSpotlightBanner(
-                    session: session,
-                    spotlightDrawn: spotlightDrawn,
-                    spotlightCard: spotlightCard
+            // 4. Constant-Height Single-Line Starlight Whisper Footer (Zero Vertical Layout Jump)
+            altarFooterWhisperBar(
+                session: session,
+                allCardsDrawn: allCardsDrawn,
+                spotlightDrawn: spotlightDrawn,
+                spotlightCard: spotlightCard
+            )
+            .frame(height: 28)
+            .padding(.horizontal, TarotSpacing.md)
+        }
+        .padding(.top, 2)
+        .padding(.bottom, 8)
+        .background(
+            ZStack(alignment: .top) {
+                LinearGradient(
+                    colors: [
+                        Color(rgba: palette.canvasBottom).opacity(0.0),
+                        Color(rgba: palette.canvasBottom).opacity(0.84),
+                        Color(rgba: palette.canvasBottom).opacity(0.96),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+
+                RadialGradient(
+                    colors: [
+                        Color(rgba: palette.accentGold).opacity(isFinaleConvergenceActive ? 0.24 : 0.10),
+                        Color.clear,
+                    ],
+                    center: .top,
+                    startRadius: 8,
+                    endRadius: 240
                 )
             }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 9)
-        .tarotGlassSurface(.card, cornerRadius: TarotRadius.lg)
+            .ignoresSafeArea(edges: .bottom)
+        )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tarot.draw.tray")
     }
 
+    private func altarCelestialHorizonArc(drawnCount: Int, totalCount: Int) -> some View {
+        let gold = Color(rgba: palette.accentGold)
+
+        return ZStack {
+            Canvas { context, size in
+                var arc = Path()
+                let startY = size.height - 2
+                let peakY: CGFloat = 3
+                arc.move(to: CGPoint(x: 16, y: startY))
+                arc.addQuadCurve(
+                    to: CGPoint(x: size.width - 16, y: startY),
+                    control: CGPoint(x: size.width * 0.5, y: peakY)
+                )
+                context.stroke(
+                    arc,
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            gold.opacity(0.0),
+                            gold.opacity(0.42),
+                            gold.opacity(0.75),
+                            gold.opacity(0.42),
+                            gold.opacity(0.0),
+                        ]),
+                        startPoint: CGPoint(x: 16, y: size.height * 0.5),
+                        endPoint: CGPoint(x: size.width - 16, y: size.height * 0.5)
+                    ),
+                    style: StrokeStyle(lineWidth: 1.0)
+                )
+            }
+
+            HStack(spacing: 6) {
+                ForEach(0..<max(1, min(totalCount, 10)), id: \.self) { idx in
+                    let isLit = idx < drawnCount
+                    Circle()
+                        .fill(isLit ? gold : gold.opacity(0.24))
+                        .frame(width: isLit ? 5 : 3.5, height: isLit ? 5 : 3.5)
+                        .shadow(color: isLit ? gold.opacity(0.65) : .clear, radius: 3)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(Color(rgba: palette.canvasBottom).opacity(0.92))
+            )
+            .offset(y: 1)
+        }
+    }
+
     @ViewBuilder
-    private func questionGroupSlotCell(
+    private func altarPedestalSlot(
         session: ActiveRitualSession,
         slotIdx: Int,
+        totalSlots: Int,
         currentSlotIndex: Int,
         spotlightIdx: Int?
     ) -> some View {
+        let coordSpaceName = Self.sanctuaryCoordSpace
+        let cardSize = pedestalCardDimensions(for: totalSlots)
+        let labelWidth = cardSize.width + 12
+        let fanAngle = pedestalArcAngleDegrees(slotIndex: slotIdx, totalSlots: totalSlots)
         let shortRole = resolvedSlotBadgeTitle(session: session, positionIndex: slotIdx)
         let drawnForSlot = session.drawnCards.first(where: { $0.positionIndex == slotIdx })
-        let isCurrentTarget = (slotIdx == currentSlotIndex)
+        let isCurrentTarget = (slotIdx == currentSlotIndex && drawnForSlot == nil)
         let isFocused = (spotlightIdx == slotIdx && drawnForSlot != nil)
         let isMidFlightDestination = (activeFlipCeremony?.targetSlotIndex == slotIdx && ceremonyPhase != .idle)
+        let isJustLanded = (justLandedSlotIndex == slotIdx)
+        let goldColor = Color(rgba: palette.accentGold)
 
         if let drawnForSlot, let card = TarotDeckCatalog.card(id: drawnForSlot.cardId) {
             Button {
                 store.revealCard(at: slotIdx)
             } label: {
-                VStack(spacing: 3) {
-                    Text(shortRole)
-                        .tarotFont(.micro, weight: .semibold)
-                        .foregroundStyle(Color(rgba: palette.accentGold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.65)
-                        .frame(width: 82)
-
+                VStack(spacing: 5) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .strokeBorder(
-                                Color(rgba: palette.accentGold).opacity(isMidFlightDestination ? 0.75 : 0.25),
-                                lineWidth: 1.0
+                        // Golden landing ripple & convergence aura
+                        if isJustLanded || isFinaleConvergenceActive {
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(goldColor.opacity(isFinaleConvergenceActive ? 0.90 : 0.72), lineWidth: 1.6)
+                                .frame(width: cardSize.width + 8, height: cardSize.height + 8)
+                                .shadow(color: goldColor.opacity(0.55), radius: 10)
+                                .transition(.scale(scale: 0.88).combined(with: .opacity))
+                        }
+
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(goldColor.opacity(isMidFlightDestination ? 0.14 : 0.04))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .strokeBorder(
+                                        goldColor.opacity(isMidFlightDestination ? 0.82 : (isFocused ? 0.78 : 0.34)),
+                                        lineWidth: isFocused || isMidFlightDestination ? 1.25 : 0.85
+                                    )
                             )
+                            .frame(width: cardSize.width, height: cardSize.height)
 
                         TarotFlippableCardView(
                             card: card,
@@ -1264,163 +1461,281 @@ public struct RitualExperienceView: View {
                             isRevealed: drawnForSlot.isRevealed,
                             locale: store.locale,
                             compact: true,
-                            isFreshlyFlipped: session.lastFlippedPositionIndex == slotIdx && !isMidFlightDestination
+                            isFreshlyFlipped: isJustLanded && !isMidFlightDestination
                         )
+                        .frame(width: cardSize.width, height: cardSize.height)
                         .opacity(isMidFlightDestination ? 0.0 : 1.0)
+                        .scaleEffect(isJustLanded ? 1.05 : (isFinaleConvergenceActive ? 1.04 : 1.0))
                     }
-                    .frame(width: 52, height: 84)
-                    .matchedGeometryEffect(
-                        id: "question-group-slot-\(slotIdx)",
-                        in: cardFlightNamespace,
-                        isSource: true
+                    .frame(width: cardSize.width, height: cardSize.height)
+                    .rotationEffect(.degrees(fanAngle))
+                    .offset(y: isFinaleConvergenceActive ? -4 : 0)
+                    .shadow(
+                        color: isFocused || isFinaleConvergenceActive ? goldColor.opacity(0.32) : Color.black.opacity(0.28),
+                        radius: isFocused || isFinaleConvergenceActive ? 8 : 4,
+                        y: 2
+                    )
+                    .onGeometryChange(
+                        for: CGRect.self,
+                        of: { proxy in proxy.frame(in: .named(coordSpaceName)) },
+                        action: { newRect in
+                            frameRegistry.slotFrames[slotIdx] = newRect
+                        }
                     )
 
-                    Text(card.name.resolve(store.locale))
-                        .tarotFont(.micro, weight: .bold, design: .serif)
-                        .foregroundStyle(Color(rgba: palette.textPrimary))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                        .frame(width: 72)
-                        .opacity(isMidFlightDestination ? 0.35 : 1.0)
+                    HStack(spacing: 2) {
+                        Text(card.name.resolve(store.locale))
+                            .tarotFont(.micro, weight: .semibold, design: .serif)
+                            .foregroundStyle(
+                                isFocused
+                                    ? goldColor
+                                    : Color(rgba: palette.textPrimary)
+                            )
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.68)
 
-                    Text(drawnForSlot.orientation.localizedName.resolve(store.locale))
-                        .tarotFont(.micro, weight: .medium)
-                        .foregroundStyle(
-                            drawnForSlot.orientation == .reversed
-                                ? Color(rgba: palette.accentSecondary)
-                                : Color(rgba: palette.accentGold)
-                        )
-                        .lineLimit(1)
-                        .opacity(isMidFlightDestination ? 0.35 : 1.0)
+                        if drawnForSlot.orientation == .reversed {
+                            Text("↓")
+                                .tarotFont(.micro, weight: .bold)
+                                .foregroundStyle(Color(rgba: palette.accentSecondary))
+                        }
+                    }
+                    .frame(width: labelWidth, height: 26, alignment: .top)
+                    .opacity(isMidFlightDestination ? 0.30 : 1.0)
                 }
-                .padding(.horizontal, 5)
-                .padding(.vertical, 5)
-                .background(
-                    RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
-                        .fill(
-                            isFocused
-                                ? Color(rgba: palette.accentGold).opacity(0.14)
-                                : Color.white.opacity(0.04)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
-                                .strokeBorder(
-                                    isFocused
-                                        ? Color(rgba: palette.accentGold).opacity(0.75)
-                                        : Color(rgba: palette.hairlineRing),
-                                    lineWidth: isFocused ? 1.25 : 0.85
-                                )
-                        )
-                )
             }
             .buttonStyle(LiquidGlassInteractiveButtonStyle())
+            .accessibilityLabel("\(shortRole) · \(card.name.resolve(store.locale))")
             .accessibilityIdentifier("tarot.draw.tray.slot.\(slotIdx)")
         } else {
-            VStack(spacing: 3) {
-                Text(shortRole)
-                    .tarotFont(.micro, weight: isCurrentTarget ? .bold : .medium)
-                    .foregroundStyle(
-                        isCurrentTarget
-                            ? Color(rgba: palette.accentGold)
-                            : Color(rgba: palette.textMuted)
-                    )
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-                    .frame(width: 82)
-
+            VStack(spacing: 5) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(
                             isCurrentTarget
-                                ? Color(rgba: palette.accentGold).opacity(0.09)
-                                : Color.white.opacity(0.025)
+                                ? goldColor.opacity(0.11)
+                                : Color.white.opacity(0.028)
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 .strokeBorder(
                                     isCurrentTarget
-                                        ? Color(rgba: palette.accentGold).opacity(0.78)
-                                        : Color(rgba: palette.hairlineRing).opacity(0.65),
+                                        ? goldColor.opacity(0.86)
+                                        : Color(rgba: palette.hairlineRing).opacity(0.55),
                                     style: StrokeStyle(
-                                        lineWidth: isCurrentTarget ? 1.3 : 0.9,
-                                        dash: isCurrentTarget ? [5, 3] : [3, 4]
+                                        lineWidth: isCurrentTarget ? 1.35 : 0.85,
+                                        dash: isCurrentTarget ? [] : [3, 4]
                                     )
                                 )
                         )
+                        .shadow(
+                            color: isCurrentTarget ? goldColor.opacity(0.28) : .clear,
+                            radius: 8
+                        )
 
-                    VStack(spacing: 3) {
-                        Image(systemName: isCurrentTarget ? "hand.tap.fill" : "sparkles")
-                            .tarotFont(.support, weight: .semibold)
+                    VStack(spacing: 4) {
+                        if isCurrentTarget {
+                            Text("✦")
+                                .tarotFont(.micro, weight: .bold)
+                                .foregroundStyle(goldColor)
+                        }
+                        Text(romanNumeral(for: slotIdx + 1))
+                            .tarotFont(.support, weight: isCurrentTarget ? .bold : .medium, design: .serif)
                             .foregroundStyle(
                                 isCurrentTarget
-                                    ? Color(rgba: palette.accentGold)
-                                    : Color(rgba: palette.textMuted).opacity(0.65)
-                            )
-                        Text("\(slotIdx + 1)")
-                            .tarotFont(.micro, weight: .bold, monospacedDigits: true)
-                            .foregroundStyle(
-                                isCurrentTarget
-                                    ? Color(rgba: palette.textPrimary)
-                                    : Color(rgba: palette.textMuted)
+                                    ? goldColor
+                                    : Color(rgba: palette.textMuted).opacity(0.58)
                             )
                     }
                 }
-                .frame(width: 52, height: 84)
-                .matchedGeometryEffect(
-                    id: "question-group-slot-\(slotIdx)",
-                    in: cardFlightNamespace,
-                    isSource: true
+                .frame(width: cardSize.width, height: cardSize.height)
+                .rotationEffect(.degrees(fanAngle))
+                .onGeometryChange(
+                    for: CGRect.self,
+                    of: { proxy in proxy.frame(in: .named(coordSpaceName)) },
+                    action: { newRect in
+                        frameRegistry.slotFrames[slotIdx] = newRect
+                    }
                 )
 
-                Text(TarotStrings.slotPendingPlaceholder.resolve(store.locale))
-                    .tarotFont(.micro)
-                    .foregroundStyle(Color(rgba: palette.textMuted))
-                    .lineLimit(1)
+                Text(formattedPedestalRoleLabel(shortRole))
+                    .tarotFont(.micro, weight: isCurrentTarget ? .bold : .regular)
+                    .foregroundStyle(
+                        isCurrentTarget
+                            ? goldColor
+                            : Color(rgba: palette.textMuted).opacity(0.76)
+                    )
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.66)
+                    .frame(width: labelWidth, height: 26, alignment: .top)
             }
-            .padding(.horizontal, 5)
-            .padding(.vertical, 5)
             .accessibilityElement(children: .combine)
+            .accessibilityLabel(shortRole)
             .accessibilityIdentifier("tarot.draw.tray.slot.\(slotIdx)")
         }
     }
 
-    private func justFlippedSpotlightBanner(
+    @ViewBuilder
+    private func altarFooterWhisperBar(
         session: ActiveRitualSession,
-        spotlightDrawn: DrawnCard,
-        spotlightCard: TarotCard
+        allCardsDrawn: Bool,
+        spotlightDrawn: DrawnCard?,
+        spotlightCard: TarotCard?
     ) -> some View {
-        let posTitle = resolvedSlotBadgeTitle(
-            session: session,
-            positionIndex: spotlightDrawn.positionIndex
-        )
-        let plainOneLiner = spotlightCard.meaning(for: spotlightDrawn.orientation).advice.resolve(store.locale)
+        let goldColor = Color(rgba: palette.accentGold)
 
-        return HStack(alignment: .center, spacing: 8) {
-            TarotStatusPill(
-                TarotStrings.justFlippedBadge.resolve(store.locale),
-                tone: .positive,
-                showDot: true
-            )
-
-            Text("\(posTitle) · \(spotlightCard.name.resolve(store.locale))（\(spotlightDrawn.orientation.localizedName.resolve(store.locale))）：\(plainOneLiner)")
-                .tarotFont(.micro, weight: .medium)
-                .foregroundStyle(Color(rgba: palette.textPrimary))
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
-                .fill(Color(rgba: palette.accentGold).opacity(0.09))
-                .overlay(
-                    RoundedRectangle(cornerRadius: TarotRadius.sm, style: .continuous)
-                        .strokeBorder(Color(rgba: palette.accentGold).opacity(0.30), lineWidth: 0.9)
+        if allCardsDrawn {
+            Button {
+                cancelActiveFlipCeremony()
+                store.finishDeferredFanDrawIfReady()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkles")
+                    Text(TarotStrings.altarEnterRevelationCTA.resolve(store.locale))
+                        .lineLimit(1)
+                    Image(systemName: "arrow.right")
+                }
+                .tarotFont(.micro, weight: .bold)
+                .foregroundStyle(Color(rgba: palette.canvasBottom))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 5)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(goldColor)
+                        .shadow(color: goldColor.opacity(0.45), radius: 8)
                 )
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("tarot.draw.justFlippedBanner")
+            }
+            .buttonStyle(LiquidGlassInteractiveButtonStyle())
+            .accessibilityIdentifier("tarot.draw.justFlippedBanner")
+        } else if let spotlightDrawn, let spotlightCard {
+            let adviceOneLiner = spotlightCard.meaning(for: spotlightDrawn.orientation).advice.resolve(store.locale)
+
+            HStack(spacing: 5) {
+                Text("✦")
+                    .tarotFont(.micro, weight: .bold)
+                    .foregroundStyle(goldColor)
+
+                Text("\(spotlightCard.name.resolve(store.locale))（\(spotlightDrawn.orientation.localizedName.resolve(store.locale))）· \(adviceOneLiner)")
+                    .tarotFont(.micro, weight: .medium)
+                    .foregroundStyle(Color(rgba: palette.textSecondary))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity, alignment: .center)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("tarot.draw.justFlippedBanner")
+        } else {
+            Text(TarotStrings.altarWhisperHint.resolve(store.locale))
+                .tarotFont(.micro)
+                .foregroundStyle(Color(rgba: palette.textMuted).opacity(0.72))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .center)
+        }
+    }
+
+    // MARK: - Single-Identity 180° Two-Sided 3D Flip & Parabolic Trajectory Flight Overlay
+
+    private func centerStage3DFlipOverlay(ceremony: ActiveCardFlipCeremony) -> some View {
+        let goldColor = Color(rgba: palette.accentGold)
+        let elemColor = Color(rgba: palette.elementTint(for: ceremony.card.element))
+        let isFocusingCenter = (ceremonyPhase == .liftingAndFlipping)
+        let showCenterCrest = (isFocusingCenter && ceremonyFlipDegrees >= 88.0)
+        let baseCardSize = CGSize(width: 156, height: 254)
+
+        return ZStack {
+            Color.black
+                .opacity(isFocusingCenter ? 0.38 : 0.0)
+                .ignoresSafeArea()
+
+            if isFocusingCenter {
+                Circle()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [goldColor.opacity(0.68), elemColor.opacity(0.50), goldColor.opacity(0.16)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.3
+                    )
+                    .frame(width: 232, height: 232)
+                    .background(
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [goldColor.opacity(0.18), elemColor.opacity(0.07), .clear],
+                                    center: .center,
+                                    startRadius: 10,
+                                    endRadius: 120
+                                )
+                            )
+                    )
+                    .position(x: ceremony.centerRect.midX, y: ceremony.centerRect.midY)
+                    .transition(.scale(scale: 0.85).combined(with: .opacity))
+            }
+
+            // Single persistent structural view identity throughout Lift -> 180° 3D Flip -> Parabolic Flight into Altar Pedestal
+            TarotTwoSided3DCardFlipView(
+                flipDegrees: ceremonyFlipDegrees,
+                perspective: 0.48,
+                cornerRadius: TarotRadius.card,
+                sheenTint: goldColor
+            ) {
+                TarotCardBackView(
+                    compact: false,
+                    isHighlighted: true
+                )
+            } front: {
+                ProceduralTarotCardFaceView(
+                    card: ceremony.card,
+                    orientation: ceremony.drawnCard.orientation,
+                    locale: store.locale,
+                    compact: false
+                )
+            }
+            .shadow(
+                color: goldColor.opacity(isFocusingCenter ? 0.42 : 0.24),
+                radius: isFocusingCenter ? 20 : 9,
+                y: isFocusingCenter ? 9 : 3
+            )
+            .modifier(
+                CardTrajectoryFlightModifier(
+                    liftProgress: ceremonyLiftProgress,
+                    depositProgress: ceremonyDepositProgress,
+                    baseSize: baseCardSize,
+                    startRect: ceremony.startRect,
+                    centerRect: ceremony.centerRect,
+                    targetRect: ceremony.targetRect,
+                    initialTiltDegrees: ceremony.initialTiltDegrees,
+                    landingTiltDegrees: ceremony.landingTiltDegrees
+                )
+            )
+            .id(ceremony.ceremonyId)
+
+            if showCenterCrest {
+                HStack(spacing: 6) {
+                    Text("\(ceremony.card.roman) · \(ceremony.card.name.resolve(store.locale))")
+                        .tarotFont(.support, weight: .bold, design: .serif)
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+
+                    Text(ceremony.drawnCard.orientation.localizedName.resolve(store.locale))
+                        .tarotFont(.micro, weight: .bold)
+                        .foregroundStyle(
+                            ceremony.drawnCard.orientation == .upright
+                                ? goldColor
+                                : Color(rgba: palette.accentSecondary)
+                        )
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .tarotGlassSurface(.pill, cornerRadius: TarotRadius.pill)
+                .position(
+                    x: ceremony.centerRect.midX,
+                    y: ceremony.centerRect.maxY + 24
+                )
+                .transition(.opacity.combined(with: .scale(scale: 0.94)))
+            }
+        }
     }
 
     // MARK: - Guided Step 2 / Classic Stage 4: Gacha Showcase Strip & Direct Plain-Spoken Verdict

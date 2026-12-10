@@ -157,41 +157,46 @@ final class TarotAppleSmokeUITests: XCTestCase {
         XCTAssertTrue(drawThothDeckBtn.waitForExistence(timeout: 5), "Sanctuary HUD must allow live switching across 4 Tarot decks")
         drawThothDeckBtn.tap()
 
-        // Exercise 2D omni-directional drag (left/right & up/down) in the clear center star field, then recenter via Reshuffle
-        let canvasCenter = app.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.49))
-        canvasCenter.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.24, dy: 0.49)))
-        canvasCenter.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.49)))
-        canvasCenter.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.37)))
-        canvasCenter.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.61)))
+        // Exercise 2D omni-directional drag (left/right & up/down) in the unobstructed center star field, then recenter via Reshuffle
+        let canvasCenter = app.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.38))
+        canvasCenter.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.24, dy: 0.38)))
+        canvasCenter.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.38)))
+        canvasCenter.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.26)))
+        canvasCenter.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.50)))
 
         let reshuffleBtn = app.buttons["tarot.ritual.reshuffle"]
         XCTAssertTrue(reshuffleBtn.waitForExistence(timeout: 5), "Top HUD Reshuffle button must be visible")
         reshuffleBtn.tap()
 
-        // Tap 1st card on 2D canvas -> triggers 180° 3D flip & flies into bottom 问题组 dock!
-        let fanCard0 = app.buttons["tarot.fan.card.0"]
-        XCTAssertTrue(fanCard0.waitForExistence(timeout: 5))
-        fanCard0.tap()
-
-        let justFlippedBanner = app.descendants(matching: .any)["tarot.draw.justFlippedBanner"].firstMatch
-        XCTAssertTrue(
-            justFlippedBanner.waitForExistence(timeout: 5),
-            "Tapping a card must flip & fly it into 问题组 with a 1-line plain takeaway"
-        )
-
-        let fanCard27 = app.buttons["tarot.fan.card.27"]
-        XCTAssertTrue(fanCard27.waitForExistence(timeout: 5))
-        fanCard27.tap()
-
-        attachScreenshot(named: "03-Dedicated-2D-Sanctuary-3DFlip-QuestionGroup")
-
         let quickDrawBtn = app.buttons["tarot.ritual.quickDraw"]
-        XCTAssertTrue(quickDrawBtn.waitForExistence(timeout: 5))
-        quickDrawBtn.tap()
+        XCTAssertTrue(quickDrawBtn.waitForExistence(timeout: 5), "Compact quick-draw button must be accessible in top astral bar")
 
-        // 5. Verify Showcase Strip & Direct Plain-Spoken Answer Report (bespoke choices, zero "方案 A / 方案 B")
+        // Tap all 5 cards individually on the 2D star canvas (without using quickDraw) to verify:
+        // 1) each card flips & lands in the lower Sacred Question Altar, and
+        // 2) after tapping the 5th card, the ritual animates and automatically enters the Reading Result screen without stalling!
+        let fiveCardDeckIndices = [0, 26, 1, 27, 2]
+        for (pickOrder, deckIdx) in fiveCardDeckIndices.enumerated() {
+            let fanCard = app.buttons["tarot.fan.card.\(deckIdx)"]
+            XCTAssertTrue(fanCard.waitForExistence(timeout: 5), "Center-band 2D card \(deckIdx) must be visible")
+            fanCard.tap()
+
+            if pickOrder == 0 {
+                let justFlippedBanner = app.descendants(matching: .any)["tarot.draw.justFlippedBanner"].firstMatch
+                XCTAssertTrue(
+                    justFlippedBanner.waitForExistence(timeout: 5),
+                    "Tapping a card must flip & fly it into the lower Question Altar with a 1-line whisper"
+                )
+            } else if pickOrder == 1 {
+                attachScreenshot(named: "03-Dedicated-2D-Sanctuary-3DFlip-QuestionAltar")
+            }
+        }
+
+        // 5. Verify automatic animated transition after 5th card into Showcase Strip & Direct Plain-Spoken Answer Report
         let firstRevealSlot = app.buttons["tarot.reveal.slot.0"]
-        XCTAssertTrue(firstRevealSlot.waitForExistence(timeout: 8), "Revealed showcase card slot 0 must appear as a unique button")
+        XCTAssertTrue(
+            firstRevealSlot.waitForExistence(timeout: 8),
+            "Picking all 5 cards individually must automatically animate into the Reading Result screen without hanging"
+        )
         firstRevealSlot.tap()
 
         let answerHero = app.descendants(matching: .any)["tarot.answer.hero"].firstMatch

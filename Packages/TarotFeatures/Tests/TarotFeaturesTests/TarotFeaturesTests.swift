@@ -387,6 +387,69 @@ struct TarotFeaturesTests {
         #expect(reloadedStore.preferences.fontScale == .large)
     }
 
+    @MainActor
+    @Test("Drawing all 5 cards individually with deferred ceremony transitions to revelation reliably including watchdog fail-safe")
+    func fiveCardDeferredCeremonyAndWatchdogAutoTransitionNeverStalls() async throws {
+        let suiteName = "io.cosine.tarot.fivecardwatchdog.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = TarotAppStore(
+            userDefaults: defaults,
+            featureFlags: .default,
+            randomSource: SeededSplitMix64RandomSource(seed: 20261210)
+        )
+        store.setLocale(.zhCN)
+        store.selectHomeTopic(.decision)
+        if let preset = store.homePresetQuestions.first(where: { $0.id == "decision_1" }) {
+            store.selectHomePresetQuestion(preset)
+        }
+
+        // Case A: View ceremony calls `finishDeferredFanDrawIfReady()` upon 5th card landing
+        store.startQuestionReading()
+        #expect(store.activeRitual?.stage == .fanDraw)
+        #expect(store.activeRitual?.spread.cardCount == 5)
+
+        for idx in 0..<5 {
+            let drawn = store.selectCardFromFan(deckIndex: idx, deferCompletion: true)
+            #expect(drawn != nil)
+        }
+        #expect(store.activeRitual?.drawnCards.count == 5)
+        #expect(store.activeRitual?.isAwaitingFinalRevealTransition == true)
+        #expect(store.activeRitual?.stage == .fanDraw)
+
+        store.finishDeferredFanDrawIfReady()
+        #expect(store.activeRitual?.stage == .revelation)
+        #expect(store.activeRitual?.isAwaitingFinalRevealTransition == false)
+        #expect(store.activeRitual?.synthesis != nil)
+        #expect(store.activeRitual?.savedReadingId != nil)
+        #expect(store.readings.count == 1)
+
+        // Case B: Watchdog fail-safe automatically advances to `.revelation` even if view task is interrupted
+        store.dismissRitual()
+        store.selectHomeTopic(.decision)
+        store.startQuestionReading()
+        #expect(store.activeRitual?.stage == .fanDraw)
+        #expect(store.activeRitual?.spread.cardCount == 5)
+
+        for idx in 10..<15 {
+            _ = store.selectCardFromFan(deckIndex: idx, deferCompletion: true)
+        }
+        #expect(store.activeRitual?.isAwaitingFinalRevealTransition == true)
+        #expect(store.activeRitual?.stage == .fanDraw)
+
+        var elapsedMs = 0
+        while store.activeRitual?.stage == .fanDraw && elapsedMs < 4000 {
+            try await Task.sleep(for: .milliseconds(100))
+            elapsedMs += 100
+        }
+        #expect(store.activeRitual?.stage == .revelation)
+        #expect(store.activeRitual?.isAwaitingFinalRevealTransition == false)
+        #expect(store.activeRitual?.synthesis != nil)
+        #expect(store.activeRitual?.savedReadingId != nil)
+        #expect(store.readings.count == 2)
+    }
+
     #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(UniformTypeIdentifiers)
     @MainActor
     private func renderViewSnapshot<V: View>(
@@ -532,6 +595,12 @@ struct TarotFeaturesTests {
 
         // 4. Dedicated Full-Screen 2D Omni-Directional Card-Drawing Sanctuary across all 4 Tarot Deck Editions
         store.startQuestionReading()
+        _ = try renderSnapshot(
+            of: store,
+            height: 852,
+            fileName: "04a_sanctuary_2d_fresh.png",
+            exportDir: exportDir
+        )
         store.selectCardFromFan(deckIndex: 0)
         store.selectCardFromFan(deckIndex: 27)
         for edition in TarotDeckEdition.allCases {

@@ -193,6 +193,26 @@ public enum TarotStrings {
         zhTW: "星牌翻開 · 飛入問題組",
         en: "Card Unveiled · Entering Question Group"
     )
+    public static let quickDrawCompactButton = LocalizedText(
+        zhCN: "快抽",
+        zhTW: "快抽",
+        en: "Quick"
+    )
+    public static let altarWhisperHint = LocalizedText(
+        zhCN: "轻移星阵 · 凭直觉点选一张牌",
+        zhTW: "輕移星陣 · 憑直覺點選一張牌",
+        en: "Drift across the stars · Tap one card by intuition"
+    )
+    public static let altarAllCardsGatheredCrest = LocalizedText(
+        zhCN: "星阵已成 · 正在展开解读",
+        zhTW: "星陣已成 · 正在展開解讀",
+        en: "Constellation Complete · Unveiling Reading"
+    )
+    public static let altarEnterRevelationCTA = LocalizedText(
+        zhCN: "星阵已齐 · 开启解读",
+        zhTW: "星陣已齊 · 開啟解讀",
+        en: "Cards Aligned · Open Reading"
+    )
     public static let deckEditionSectionSubtitle = LocalizedText(
         zhCN: "内置 4 套主流牌组皮肤，78 张牌义互通，可随时切换喜欢的牌背与牌面风格。",
         zhTW: "內置 4 套主流牌組皮膚，78 張牌義互通，可隨時切換喜歡的牌背與牌面風格。",

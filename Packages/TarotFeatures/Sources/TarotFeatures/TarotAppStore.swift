@@ -204,6 +204,7 @@ public final class TarotAppStore {
     private let persistence: TarotPersistenceStore
     private var rng: any TarotRandomSource
     private var otpCountdownTask: Task<Void, Never>?
+    private var deferredRevealWatchdogTask: Task<Void, Never>?
     #if os(iOS)
     @ObservationIgnored private lazy var softHapticGenerator = UIImpactFeedbackGenerator(style: .soft)
     @ObservationIgnored private lazy var mediumHapticGenerator = UIImpactFeedbackGenerator(style: .medium)
@@ -446,6 +447,7 @@ public final class TarotAppStore {
 
     /// Launches a streamlined zero-jargon Guided Card Draw directly from the user's question and topic.
     public func startQuestionReading() {
+        cancelDeferredRevealWatchdog()
         let plan = homeSmartPlan
         var adapter = AnyRandomSourceAdapter(wrapped: rng)
         let firstPass = TarotShuffleEngine.shuffle(deck, using: &adapter)
@@ -470,6 +472,7 @@ public final class TarotAppStore {
 
     /// Reshuffles the active deck directly inside the Card Selection Table and resets any partially flipped tray slots.
     public func reshuffleActiveFanDeck() {
+        cancelDeferredRevealWatchdog()
         guard var session = activeRitual, session.stage == .fanDraw else { return }
         var adapter = AnyRandomSourceAdapter(wrapped: rng)
         let shuffled = TarotShuffleEngine.shuffle(session.shuffledDeck, using: &adapter)
@@ -494,6 +497,7 @@ public final class TarotAppStore {
         topic: ReadingTopic = .general,
         prefilledQuestion: String = ""
     ) {
+        cancelDeferredRevealWatchdog()
         var adapter = AnyRandomSourceAdapter(wrapped: rng)
         let preShuffled = TarotShuffleEngine.shuffle(deck, using: &adapter)
         rng = adapter.wrapped
@@ -609,6 +613,7 @@ public final class TarotAppStore {
     }
 
     public func advanceToFanDraw() {
+        cancelDeferredRevealWatchdog()
         guard var session = activeRitual else { return }
         session.shuffledDeck = TarotShuffleEngine.cut(session.shuffledDeck, ratio: session.cutRatio)
         session.selectedDeckIndices = []
@@ -626,6 +631,29 @@ public final class TarotAppStore {
         session.stage = .fanDraw
         activeRitual = session
         triggerDeckUnfurlHaptic()
+    }
+
+    private func cancelDeferredRevealWatchdog() {
+        deferredRevealWatchdogTask?.cancel()
+        deferredRevealWatchdogTask = nil
+    }
+
+    private func scheduleDeferredRevealWatchdog(expectedSessionId: String, delayMilliseconds: Int = 1850) {
+        cancelDeferredRevealWatchdog()
+        deferredRevealWatchdogTask = Task.detached { [weak self] in
+            try? await Task.sleep(for: .milliseconds(delayMilliseconds))
+            guard !Task.isCancelled, let self else { return }
+            await self.fireDeferredRevealWatchdogIfNeeded(expectedSessionId: expectedSessionId)
+        }
+    }
+
+    private func fireDeferredRevealWatchdogIfNeeded(expectedSessionId: String) {
+        guard let session = activeRitual,
+              session.id == expectedSessionId,
+              session.stage == .fanDraw,
+              session.isAwaitingFinalRevealTransition || session.drawnCards.count >= session.spread.cardCount
+        else { return }
+        finishDeferredFanDrawIfReady()
     }
 
     /// Gacha-style 1-prompt-1-tap draw: tapping a card flips it face-up (`isRevealed = true`)
@@ -676,7 +704,9 @@ public final class TarotAppStore {
                 activeRitual = session
                 triggerCardFlipAndDepositHaptic()
                 autoPersistIfAllRevealed()
+                scheduleDeferredRevealWatchdog(expectedSessionId: session.id)
             } else {
+                cancelDeferredRevealWatchdog()
                 completeDrawnReading(for: &session)
                 activeRitual = session
                 triggerReadingCompleteHaptic()
@@ -691,6 +721,7 @@ public final class TarotAppStore {
 
     /// Completes a deferred final card flip ceremony and transitions smoothly from `.fanDraw` to `.revelation`.
     public func finishDeferredFanDrawIfReady() {
+        cancelDeferredRevealWatchdog()
         guard var session = activeRitual,
               session.stage == .fanDraw,
               session.isAwaitingFinalRevealTransition || session.drawnCards.count >= session.spread.cardCount
@@ -709,6 +740,7 @@ public final class TarotAppStore {
     }
 
     public func quickDrawRemainingCards() {
+        cancelDeferredRevealWatchdog()
         guard var session = activeRitual, session.stage == .fanDraw else { return }
         session.isAwaitingFinalRevealTransition = false
         let deckCount = max(1, session.shuffledDeck.count)
@@ -842,6 +874,7 @@ public final class TarotAppStore {
     }
 
     public func dismissRitual() {
+        cancelDeferredRevealWatchdog()
         activeRitual = nil
     }
 
