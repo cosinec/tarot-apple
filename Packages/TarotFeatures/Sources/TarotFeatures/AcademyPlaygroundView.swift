@@ -23,6 +23,8 @@ public struct AcademyPlaygroundView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: TarotSpacing.md) {
+                dailyOracleExplorationBanner
+
                 TarotGlideSegmentedControl(
                     segments: PlaygroundSection.allCases.map { section in
                         TarotGlideSegmentedControl.Segment(
@@ -54,6 +56,96 @@ public struct AcademyPlaygroundView: View {
                 birthDate = saved
             }
         }
+    }
+
+    // MARK: - 0. Relocated Daily One-Card Oracle (今日星谕)
+
+    private var dailyOracleExplorationBanner: some View {
+        let todayRecord = store.todayDailyReading
+        let todayCard: TarotCard? = todayRecord?.drawnCards.first.flatMap { TarotDeckCatalog.card(id: $0.cardId) }
+        let todayOrientation = todayRecord?.drawnCards.first?.orientation ?? .upright
+        let resolvedAnswer = todayRecord.map { SpreadSynthesisEngine.resolveQuestionAnswer(for: $0) }
+        let moon = store.currentMoonPhase
+
+        return HStack(spacing: TarotSpacing.md) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    TarotStatusPill(
+                        todayCard != nil
+                            ? TarotStrings.dailyDrawnBadge.resolve(store.locale)
+                            : TarotSpreadsRegistry.dailySpread.name.resolve(store.locale),
+                        tone: todayCard != nil ? .positive : .accent,
+                        showDot: true
+                    )
+
+                    TarotStatusPill(
+                        "\(moon.name.resolve(store.locale)) · \(moon.illuminationPercent)%",
+                        tone: .gold,
+                        showDot: false
+                    )
+                }
+
+                if let todayCard, let resolvedAnswer {
+                    Text("\(todayCard.name.resolve(store.locale)) · \(todayOrientation.localizedName.resolve(store.locale))")
+                        .tarotFont(.cardTitle)
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+
+                    Text(resolvedAnswer.directAnswer.resolve(store.locale))
+                        .tarotFont(.body)
+                        .foregroundStyle(Color(rgba: palette.textSecondary))
+                        .lineLimit(2)
+                } else {
+                    Text(TarotSpreadsRegistry.dailySpread.tagline.resolve(store.locale))
+                        .tarotFont(.cardTitle)
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+
+                    Button {
+                        store.startDailyQuickDraw()
+                    } label: {
+                        Label(
+                            TarotStrings.dailyDrawTitle.resolve(store.locale),
+                            systemImage: "sun.max.fill"
+                        )
+                    }
+                    .buttonStyle(LiquidGlassPrimaryButtonStyle(isProminent: false))
+                    .accessibilityIdentifier("tarot.daily.quickdraw")
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            Button {
+                if let todayCard {
+                    store.inspectedCard = todayCard
+                } else {
+                    store.startDailyQuickDraw()
+                }
+            } label: {
+                Group {
+                    if let todayCard {
+                        ProceduralTarotCardFaceView(
+                            card: todayCard,
+                            orientation: todayOrientation,
+                            locale: store.locale,
+                            compact: true
+                        )
+                    } else {
+                        TarotCardBackView(
+                            compact: true,
+                            isHighlighted: false,
+                            edition: store.preferences.deckEdition
+                        )
+                    }
+                }
+                .frame(width: 68, height: 112)
+                .shadow(color: Color(rgba: palette.accentGold).opacity(0.24), radius: 10, y: 4)
+            }
+            .buttonStyle(LiquidGlassInteractiveButtonStyle())
+        }
+        .padding(TarotSpacing.md)
+        .tarotGlassSurface(.card, cornerRadius: TarotRadius.lg)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tarot.explore.dailyOracle")
     }
 
     // MARK: - 1. Intuition Resonance Quiz

@@ -72,6 +72,26 @@ public enum TarotStrings {
         zhTW: "常見提問靈感（輕觸填入）",
         en: "Common Questions (Tap to Fill)"
     )
+    public static let sanctuaryInspirationHeader = LocalizedText(
+        zhCN: "灵感提问",
+        zhTW: "靈感提問",
+        en: "Inspirations"
+    )
+    public static let cycleInspirationsButton = LocalizedText(
+        zhCN: "换一组",
+        zhTW: "換一組",
+        en: "More"
+    )
+    public static let sanctuaryStartDrawCTA = LocalizedText(
+        zhCN: "开启星阵抽牌",
+        zhTW: "開啟星陣抽牌",
+        en: "Enter Astral Draw"
+    )
+    public static let sanctuaryExploreSpreadsWhisper = LocalizedText(
+        zhCN: "自选经典塔罗牌阵",
+        zhTW: "自選經典塔羅牌陣",
+        en: "Browse Classic Tarot Spreads"
+    )
     public static let compactDepthLabel = LocalizedText(
         zhCN: "解读深度",
         zhTW: "解讀深度",

@@ -576,8 +576,16 @@ struct TarotFeaturesTests {
         // Sign in with verified phone OTP so top bar shows signed-in pill
         await store.verifyPhoneAndSignIn()
 
-        // 1. Streamlined Home Question Console (fits cleanly on a single iPhone 393×880 screen)
-        _ = try renderSnapshot(of: store, height: 880, fileName: "01_home_general.png", exportDir: exportDir)
+        // 1. Streamlined Sanctuary Home at real iPhone 393×852 viewport (General default + Career/Thoth matching real-device feedback)
+        _ = try renderSnapshot(of: store, height: 852, fileName: "01_home_general.png", exportDir: exportDir)
+
+        store.selectHomeTopic(.career)
+        store.setDeckEdition(.thothAlchemy)
+        if let careerPreset = store.homePresetQuestions.first {
+            store.selectHomePresetQuestion(careerPreset)
+        }
+        _ = try renderSnapshot(of: store, height: 852, fileName: "01b_home_career_thoth_852.png", exportDir: exportDir)
+        store.setDeckEdition(.classicWaite)
 
         // 2. Home Question Console after tapping Love topic + preset question
         store.selectHomeTopic(.love)

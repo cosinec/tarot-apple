@@ -22,6 +22,62 @@ public struct PresetQuestionTemplate: Codable, Sendable, Equatable, Identifiable
         self.question = question
         self.recommendedDepth = recommendedDepth
     }
+
+    /// Concise, natural single-line inspiration chip label for the Sanctuary altar (avoids repeating 25-character paragraphs below the input box).
+    public var sanctuaryChipLabel: LocalizedText {
+        switch id {
+        case "general_0":
+            return LocalizedText(zhCN: "心里的事能成吗", zhTW: "心裡的事能成嗎", en: "Will it work out?")
+        case "general_1":
+            return LocalizedText(zhCN: "近期转机与盲点", zhTW: "近期轉機與盲點", en: "Turns & blind spots")
+        case "general_2":
+            return LocalizedText(zhCN: "下个月重点抓哪", zhTW: "下個月重點抓哪", en: "Next month's focus")
+        case "general_3":
+            return LocalizedText(zhCN: "当下最重要提醒", zhTW: "當下最重要提醒", en: "One key reminder")
+        case "love_0":
+            return LocalizedText(zhCN: "TA心里怎么看我", zhTW: "TA心裡怎麼看我", en: "How they see me")
+        case "love_1":
+            return LocalizedText(zhCN: "这段关系怎么走", zhTW: "這段關係怎麼走", en: "Where we're going")
+        case "love_2":
+            return LocalizedText(zhCN: "该主动还是观望", zhTW: "該主動還是觀望", en: "Reach out or wait")
+        case "love_3":
+            return LocalizedText(zhCN: "近期有好桃花吗", zhTW: "近期有好桃花嗎", en: "New romance soon?")
+        case "career_0":
+            return LocalizedText(zhCN: "面试项目能成吗", zhTW: "面試項目能成嗎", en: "Will I succeed?")
+        case "career_1":
+            return LocalizedText(zhCN: "当前瓶颈怎么破", zhTW: "當前瓶頸怎麼破", en: "Break this plateau")
+        case "career_2":
+            return LocalizedText(zhCN: "跳槽还是留原岗", zhTW: "跳槽還是留原崗", en: "Switch or stay?")
+        case "career_3":
+            return LocalizedText(zhCN: "近期职场抓什么", zhTW: "近期職場抓什麼", en: "Top career focus")
+        case "wealth_0":
+            return LocalizedText(zhCN: "这笔钱值得投吗", zhTW: "這筆錢值得投嗎", en: "Worth investing?")
+        case "wealth_1":
+            return LocalizedText(zhCN: "近期财运与隐患", zhTW: "近期財運與隱患", en: "Money flow & risk")
+        case "wealth_2":
+            return LocalizedText(zhCN: "守成还是拓副业", zhTW: "守成還是拓副業", en: "Save or expand?")
+        case "wealth_3":
+            return LocalizedText(zhCN: "财务压力怎么解", zhTW: "財務壓力怎麼解", en: "Ease money stress")
+        case "decision_0":
+            return LocalizedText(zhCN: "方案A还是方案B", zhTW: "方案A還是方案B", en: "Option A or B?")
+        case "decision_1":
+            return LocalizedText(zhCN: "果断出手或暂缓", zhTW: "果斷出手或暫緩", en: "Act now or wait?")
+        case "decision_2":
+            return LocalizedText(zhCN: "继续坚持或放手", zhTW: "繼續堅持或放手", en: "Hold on or let go")
+        case "decision_3":
+            return LocalizedText(zhCN: "现在改变更好吗", zhTW: "現在改變更好嗎", en: "Better to change?")
+        case "growth_0":
+            return LocalizedText(zhCN: "焦虑内耗怎么破", zhTW: "焦慮內耗怎麼破", en: "Ease my anxiety")
+        case "growth_1":
+            return LocalizedText(zhCN: "当下卡住的课题", zhTW: "當下卡住的課題", en: "Key inner lesson")
+        case "growth_2":
+            return LocalizedText(zhCN: "我潜在优势在哪", zhTW: "我潛在優勢在哪", en: "Hidden strengths")
+        case "growth_3":
+            return LocalizedText(zhCN: "内心与行动对齐", zhTW: "內心與行動對齊", en: "Align heart & act")
+        default:
+            return tag
+        }
+    }
 }
 
 /// Smart reading plan matching a user's natural-language question & topic to an optimal draw mode.

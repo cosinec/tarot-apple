@@ -208,6 +208,60 @@ public enum ReadingTopic: String, Codable, Sendable, CaseIterable, Identifiable 
         case .growth: return "moon.stars.fill"
         }
     }
+
+    /// Balanced 4-character pill label so all 6 topic pills render at full legible size without shrinking.
+    public var sanctuaryPillName: LocalizedText {
+        switch self {
+        case .general:
+            return LocalizedText(zhCN: "综合指引", zhTW: "綜合指引", en: "General")
+        case .love:
+            return LocalizedText(zhCN: "感情关系", zhTW: "感情關係", en: "Love")
+        case .career:
+            return LocalizedText(zhCN: "事业学业", zhTW: "事業學業", en: "Career")
+        case .wealth:
+            return LocalizedText(zhCN: "财富机遇", zhTW: "財富機遇", en: "Wealth")
+        case .decision:
+            return LocalizedText(zhCN: "双向抉择", zhTW: "雙向抉擇", en: "Choices")
+        case .growth:
+            return LocalizedText(zhCN: "内在成长", zhTW: "內在成長", en: "Growth")
+        }
+    }
+
+    /// Concise 1-line poetic whisper displayed beneath the Sanctuary hero prompt.
+    public var sanctuaryWhisper: LocalizedText {
+        switch self {
+        case .general:
+            return LocalizedText(zhCN: "近期走向与破局方向", zhTW: "近期走向與破局方向", en: "Near-term direction & clarity")
+        case .love:
+            return LocalizedText(zhCN: "对方心意与关系走向", zhTW: "對方心意與關係走向", en: "True feelings & where love heads")
+        case .career:
+            return LocalizedText(zhCN: "晋升跳槽与面试破局", zhTW: "晉升跳槽與面試破局", en: "Career moves, interviews & growth")
+        case .wealth:
+            return LocalizedText(zhCN: "正财机遇与投资取舍", zhTW: "正財機遇與投資取捨", en: "Opportunities & smart money choices")
+        case .decision:
+            return LocalizedText(zhCN: "两条路径的真实得失", zhTW: "兩條路徑的真實得失", en: "Compare two paths before choosing")
+        case .growth:
+            return LocalizedText(zhCN: "厘清内耗与找回力量", zhTW: "釐清內耗與找回力量", en: "Calm overthinking & restore clarity")
+        }
+    }
+
+    /// Crisp, uncluttered placeholder for the Sanctuary question altar input field.
+    public var sanctuaryPlaceholder: LocalizedText {
+        switch self {
+        case .general:
+            return LocalizedText(zhCN: "写下此刻最想问的一件事…", zhTW: "寫下此刻最想問的一件事…", en: "Write the question on your mind…")
+        case .love:
+            return LocalizedText(zhCN: "写下你想看清的感情困惑…", zhTW: "寫下你想看清的感情困惑…", en: "Ask about love or their feelings…")
+        case .career:
+            return LocalizedText(zhCN: "写下职场、面试或学业问题…", zhTW: "寫下職場、面試或學業問題…", en: "Ask about career, offers, or exams…")
+        case .wealth:
+            return LocalizedText(zhCN: "写下财务、合作或副业问题…", zhTW: "寫下財務、合作或副業問題…", en: "Ask about money or opportunities…")
+        case .decision:
+            return LocalizedText(zhCN: "写下你正在纠结的两个选择…", zhTW: "寫下你正在糾結的兩個選擇…", en: "Write the two paths you're weighing…")
+        case .growth:
+            return LocalizedText(zhCN: "写下让你困惑或内耗的心事…", zhTW: "寫下讓你困惑或內耗的心事…", en: "Share what feels heavy inside…")
+        }
+    }
 }
 
 public enum YesNoPolarity: String, Codable, Sendable {
@@ -527,6 +581,18 @@ public enum ReadingDepthMode: String, Codable, Sendable, CaseIterable, Identifia
             return LocalizedText(zhCN: "3张 · 来龙去脉", zhTW: "3張 · 來龍去脈", en: "3 Cards · Full Story")
         case .deepFive:
             return LocalizedText(zhCN: "5张 · 深度剖析", zhTW: "5張 · 深度剖析", en: "5 Cards · Deep Dive")
+        }
+    }
+
+    /// Concise larger-font pill label for the Sanctuary altar selector.
+    public var compactSanctuaryLabel: LocalizedText {
+        switch self {
+        case .quickOne:
+            return LocalizedText(zhCN: "1张 · 速答", zhTW: "1張 · 速答", en: "1 Card")
+        case .storyThree:
+            return LocalizedText(zhCN: "3张 · 脉络", zhTW: "3張 · 脈絡", en: "3 Cards")
+        case .deepFive:
+            return LocalizedText(zhCN: "5张 · 深剖", zhTW: "5張 · 深剖", en: "5 Cards")
         }
     }
 

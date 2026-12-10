@@ -83,25 +83,16 @@ public struct TarotRootView: View {
     }
 
     private var topNavigationHeader: some View {
-        let moon = store.currentMoonPhase
-
-        return HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Image(systemName: "sparkles")
-                        .tarotFont(.control, weight: .semibold)
-                        .foregroundStyle(Color(rgba: palette.accentGold))
-                    Text(TarotStrings.appTitle.resolve(store.locale))
-                        .tarotFont(.sectionTitle)
-                        .foregroundStyle(Color(rgba: palette.textPrimary))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                }
-                TarotStatusPill(
-                    "\(moon.name.resolve(store.locale)) · \(moon.illuminationPercent)%",
-                    tone: .gold,
-                    showDot: true
-                )
+        HStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles")
+                    .tarotFont(.cardTitle, weight: .semibold)
+                    .foregroundStyle(Color(rgba: palette.accentGold))
+                Text(TarotStrings.appTitle.resolve(store.locale))
+                    .tarotFont(.sectionTitle)
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .fixedSize(horizontal: true, vertical: false)
 

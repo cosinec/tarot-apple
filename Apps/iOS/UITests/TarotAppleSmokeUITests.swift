@@ -411,9 +411,13 @@ final class TarotAppleSmokeUITests: XCTestCase {
         XCTAssertTrue(signOutBtn.waitForExistence(timeout: 5))
         signOutBtn.tap()
 
-        // 5. Perform a Daily Quick Draw as Guest, then Sign in with Apple and verify Guest reading merges automatically
+        // 5. Perform a Daily Quick Draw in Explore (塔罗探索) as Guest, then Sign in with Apple and verify Guest reading merges automatically
+        let exploreTabForDaily = app.buttons["tarot.tab.playground"]
+        XCTAssertTrue(exploreTabForDaily.waitForExistence(timeout: 6), "Explore tab must be accessible after sign-out")
+        exploreTabForDaily.tap()
+
         let dailyDrawBtn = app.buttons["tarot.daily.quickdraw"]
-        scrollToElementIfNeeded(dailyDrawBtn, in: app, maxSwipes: 6)
+        scrollToElementIfNeeded(dailyDrawBtn, in: app, maxSwipes: 4)
         XCTAssertTrue(dailyDrawBtn.waitForExistence(timeout: 6))
         dailyDrawBtn.tap()
 
