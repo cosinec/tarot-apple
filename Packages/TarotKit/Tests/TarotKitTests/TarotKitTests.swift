@@ -162,5 +162,42 @@ struct TarotKitTests {
         )
         #expect(activeBespokeEntitlements.evaluate(.aiFollowUpChat) == .allowed)
         #expect(activeBespokeEntitlements.evaluate(.bespokeReaderPersona) == .allowed)
+
+        // Verify dormant AI Question-Prompt Decomposition port stays disabled by default and builds structured prompts
+        let dormantPromptService = DormantNoOpQuestionPromptService()
+        #expect(dormantPromptService.isAvailable == false)
+        let fallbackPlan = QuestionPromptPlan(
+            sourceQuestion: "面对眼前的事，我是该果断出手推进，还是暂缓等待时机？",
+            topic: .decision,
+            spreadId: .twoPaths,
+            focusSubject: LocalizedText(zhCN: "眼前的事", zhTW: "眼前的事", en: "the situation ahead"),
+            choiceALabel: LocalizedText(zhCN: "果断出手推进", zhTW: "果斷出手推進", en: "Act decisively now"),
+            choiceBLabel: LocalizedText(zhCN: "暂缓等待时机", zhTW: "暫緩等待時機", en: "Wait for better timing"),
+            slotPrompts: [],
+            isAIGenerated: false
+        )
+        let promptReq = QuestionPromptGenerationRequest(
+            userQuestion: "面对眼前的事，我是该果断出手推进，还是暂缓等待时机？",
+            topic: .decision,
+            spreadId: .twoPaths,
+            positionKeys: ["heart", "pathA_flow", "pathA_outcome", "pathB_flow", "pathB_outcome"],
+            locale: .zhCN,
+            fallbackPlan: fallbackPlan
+        )
+        var promptCaughtError: TarotAIServiceError?
+        do {
+            _ = try await dormantPromptService.generatePromptPlan(promptReq)
+        } catch let err as TarotAIServiceError {
+            promptCaughtError = err
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+        #expect(promptCaughtError == .featureDisabled)
+
+        let decompositionMsgs = TarotAIPromptBuilder.buildQuestionDecompositionMessages(for: promptReq)
+        #expect(decompositionMsgs.count == 2)
+        #expect(decompositionMsgs[0].content.contains("方案 A / 方案 B"))
+        #expect(decompositionMsgs[1].content.contains("果断出手推进"))
+        #expect(decompositionMsgs[1].content.contains("pathA_flow"))
     }
 }

@@ -151,8 +151,96 @@ public struct DormantNoOpAIService: TarotAIConsultationService {
     }
 }
 
+// MARK: - Dormant Pluggable AI Question-Group Decomposition Port
+
+/// Request payload for decomposing a user's question into tailored per-slot Question-Group sub-prompts (`QuestionPromptPlan`).
+public struct QuestionPromptGenerationRequest: Codable, Sendable, Equatable {
+    public let userQuestion: String
+    public let topic: ReadingTopic
+    public let spreadId: SpreadId
+    public let positionKeys: [String]
+    public let locale: TarotLocale
+    public let fallbackPlan: QuestionPromptPlan
+
+    public init(
+        userQuestion: String,
+        topic: ReadingTopic,
+        spreadId: SpreadId,
+        positionKeys: [String],
+        locale: TarotLocale,
+        fallbackPlan: QuestionPromptPlan
+    ) {
+        self.userQuestion = userQuestion
+        self.topic = topic
+        self.spreadId = spreadId
+        self.positionKeys = positionKeys
+        self.locale = locale
+        self.fallbackPlan = fallbackPlan
+    }
+}
+
+/// Pluggable port allowing a future LLM backend to dynamically generate Question-Group sub-prompts
+/// while seamlessly falling back to `QuestionDivinationAdvisor.buildQuestionPromptPlan` when `enableAIChat == false`.
+public protocol TarotQuestionPromptGenerating: Sendable {
+    var isAvailable: Bool { get }
+    func generatePromptPlan(
+        _ request: QuestionPromptGenerationRequest
+    ) async throws -> QuestionPromptPlan
+}
+
+/// Default silent question-prompt generator while AI features are dormant.
+public struct DormantNoOpQuestionPromptService: TarotQuestionPromptGenerating {
+    public var isAvailable: Bool { false }
+
+    public init() {}
+
+    public func generatePromptPlan(
+        _ request: QuestionPromptGenerationRequest
+    ) async throws -> QuestionPromptPlan {
+        throw TarotAIServiceError.featureDisabled
+    }
+}
+
 /// Builds deterministic, locale-aware Tarot system & context prompts for future LLM integration.
 public enum TarotAIPromptBuilder {
+    public static func buildQuestionDecompositionMessages(
+        for request: QuestionPromptGenerationRequest
+    ) -> [AIConsultationMessage] {
+        let languageRule: String
+        switch request.locale {
+        case .zhCN:
+            languageRule = "输出贴近日常口语的简体中文子问题，严禁把用户真实选项机械替换成「方案 A / 方案 B」。"
+        case .zhTW:
+            languageRule = "輸出貼近日常口語的繁體中文子問題，嚴禁把用戶真實選項機械替換成「方案 A / 方案 B」。"
+        case .en:
+            languageRule = "Output concise, plain-spoken English sub-questions; never replace the user's real options with generic 'Option A / Option B'."
+        }
+
+        let slotsList = request.positionKeys.enumerated().map { idx, key in
+            "\(idx + 1). slot_index=\(idx), position_key=\(key)"
+        }.joined(separator: "\n")
+
+        let systemPrompt = """
+        You are Aether Tarot's Question-Group Decomposition Engine.
+        Break the user's real-life question into \(request.positionKeys.count) specific card-draw sub-prompts matching each slot's role.
+        \(languageRule)
+        Return JSON matching QuestionPromptPlan (focusSubject, choiceALabel, choiceBLabel, slotPrompts[badgeLabel, promptQuestion, promptHint]).
+        """
+
+        let userPrompt = """
+        Topic: \(request.topic.rawValue)
+        Spread: \(request.spreadId.rawValue)
+        User Question: \(request.userQuestion.isEmpty ? "(General topic guidance)" : request.userQuestion)
+        Slots:
+        \(slotsList)
+        """
+
+        return [
+            AIConsultationMessage(role: .system, content: systemPrompt),
+            AIConsultationMessage(role: .user, content: userPrompt),
+        ]
+    }
+
     public static func buildMessages(for request: AIConsultationRequest) -> [AIConsultationMessage] {
         let languageDirective: String
         switch request.locale {

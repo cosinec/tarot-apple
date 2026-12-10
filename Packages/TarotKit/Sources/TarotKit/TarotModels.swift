@@ -606,6 +606,71 @@ public struct CardSlotPlainInsight: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
+/// Tailored sub-question generated for a single card slot in a Question Group (`问题组`).
+public struct GeneratedSlotPrompt: Codable, Sendable, Equatable, Identifiable {
+    public let positionIndex: Int
+    public let positionKey: String
+    /// Short slot badge displayed in the bottom Question-Group dock (e.g., `"果断出手·过程"`).
+    public let badgeLabel: LocalizedText
+    /// Full plain-spoken sub-question anchored to the user's real question (e.g., `"选「果断出手推进」走起来顺不顺？"`).
+    public let promptQuestion: LocalizedText
+    /// Concise 1-line explanation of what this card reveals for the user's question.
+    public let promptHint: LocalizedText
+
+    public var id: Int { positionIndex }
+
+    public init(
+        positionIndex: Int,
+        positionKey: String,
+        badgeLabel: LocalizedText,
+        promptQuestion: LocalizedText,
+        promptHint: LocalizedText
+    ) {
+        self.positionIndex = positionIndex
+        self.positionKey = positionKey
+        self.badgeLabel = badgeLabel
+        self.promptQuestion = promptQuestion
+        self.promptHint = promptHint
+    }
+}
+
+/// Structured decomposition of a user's natural-language question into tailored Question-Group sub-prompts.
+/// Produced deterministically offline today and pluggable with future LLM generation via `TarotQuestionPromptGenerating`.
+public struct QuestionPromptPlan: Codable, Sendable, Equatable {
+    public let sourceQuestion: String
+    public let topic: ReadingTopic
+    public let spreadId: SpreadId
+    public let focusSubject: LocalizedText
+    public let choiceALabel: LocalizedText?
+    public let choiceBLabel: LocalizedText?
+    public let slotPrompts: [GeneratedSlotPrompt]
+    public let isAIGenerated: Bool
+
+    public init(
+        sourceQuestion: String,
+        topic: ReadingTopic,
+        spreadId: SpreadId,
+        focusSubject: LocalizedText,
+        choiceALabel: LocalizedText? = nil,
+        choiceBLabel: LocalizedText? = nil,
+        slotPrompts: [GeneratedSlotPrompt],
+        isAIGenerated: Bool = false
+    ) {
+        self.sourceQuestion = sourceQuestion
+        self.topic = topic
+        self.spreadId = spreadId
+        self.focusSubject = focusSubject
+        self.choiceALabel = choiceALabel
+        self.choiceBLabel = choiceBLabel
+        self.slotPrompts = slotPrompts
+        self.isAIGenerated = isAIGenerated
+    }
+
+    public func slotPrompt(at positionIndex: Int) -> GeneratedSlotPrompt? {
+        slotPrompts.first(where: { $0.positionIndex == positionIndex })
+    }
+}
+
 /// Zero-jargon, question-anchored answer report built directly around what the user asked.
 public struct QuestionReadingAnswer: Codable, Sendable, Equatable {
     public let displayQuestion: LocalizedText

@@ -161,6 +161,38 @@ public enum TarotStrings {
         zhTW: "切換牌組",
         en: "Card Deck"
     )
+    public static let homeInlineDeckLabel = LocalizedText(
+        zhCN: "选择卡组牌面",
+        zhTW: "選擇卡組牌面",
+        en: "Choose Card Deck"
+    )
+    public static let homeInlineDeckHint = LocalizedText(
+        zhCN: "4 套牌背与卡面即点即换",
+        zhTW: "4 套牌背與卡面即點即換",
+        en: "4 deck styles · Tap to switch"
+    )
+    public static let sanctuaryOmniPanHint = LocalizedText(
+        zhCN: "上下左右自由拖动 78 张星阵 · 点击卡牌翻开飞入问题组",
+        zhTW: "上下左右自由拖動 78 張星陣 · 點擊卡牌翻開飛入問題組",
+        en: "Drag 78-card star field in any direction · Tap a card to flip into Question Group"
+    )
+    public static let questionGroupDockTitle = LocalizedText(
+        zhCN: "问题组",
+        zhTW: "問題組",
+        en: "Question Group"
+    )
+    public static func questionGroupProgressBadge(answered: Int, total: Int) -> LocalizedText {
+        LocalizedText(
+            zhCN: "问题组 \(answered)/\(total)",
+            zhTW: "問題組 \(answered)/\(total)",
+            en: "Questions \(answered)/\(total)"
+        )
+    }
+    public static let centerFlipEnteringGroupBadge = LocalizedText(
+        zhCN: "星牌翻开 · 飞入问题组",
+        zhTW: "星牌翻開 · 飛入問題組",
+        en: "Card Unveiled · Entering Question Group"
+    )
     public static let deckEditionSectionSubtitle = LocalizedText(
         zhCN: "内置 4 套主流牌组皮肤，78 张牌义互通，可随时切换喜欢的牌背与牌面风格。",
         zhTW: "內置 4 套主流牌組皮膚，78 張牌義互通，可隨時切換喜歡的牌背與牌面風格。",
@@ -174,7 +206,7 @@ public enum TarotStrings {
     public static let twoPathHeader = LocalizedText(
         zhCN: "两条路直接对比",
         zhTW: "兩條路直接對比",
-        en: "Option A vs. Option B"
+        en: "Two Paths Side by Side"
     )
     public static let practicalStepsHeader = LocalizedText(
         zhCN: "现在最该做的事",

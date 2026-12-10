@@ -171,8 +171,8 @@ public enum TarotSpreadsRegistry {
         difficulty: .intermediate,
         estimatedMinutes: 5,
         systemImage: "arrow.triangle.branch",
-        name: LocalizedText(zhCN: "二选一对比阵", zhTW: "二選一對比陣", en: "Option A vs. B"),
-        tagline: LocalizedText(zhCN: "5张牌 · 方案 A 和方案 B 摆上台面，直接比过程和结果", zhTW: "5張牌 · 方案 A 和方案 B 擺上檯面，直接比過程和結果", en: "5 Cards · Put Option A and Option B side by side"),
+        name: LocalizedText(zhCN: "二选一对比阵", zhTW: "二選一對比陣", en: "Two-Path Decision"),
+        tagline: LocalizedText(zhCN: "5张牌 · 两条路摆上台面，直接比过程和结果", zhTW: "5張牌 · 兩條路擺上檯面，直接比過程和結果", en: "5 Cards · Compare both paths side by side—process and final payoff"),
         description: LocalizedText(
             zhCN: "纠结跳槽还是留下、主动还是放弃时专用：把两条路走起来累不累、结局好不好一次比清楚。",
             zhTW: "糾結跳槽還是留下、主動還是放棄時專用：把兩條路走起來累不累、結局好不好一次比清楚。",

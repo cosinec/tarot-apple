@@ -384,4 +384,117 @@ struct TarotCoreTests {
         store.savePreferences(prefs)
         #expect(store.loadPreferences().fontScale == .extraLarge)
     }
+
+    @Test("Dynamic QuestionPromptPlan generates question-tailored sub-prompts across all 24 presets and custom NL questions without generic Option A/B")
+    func dynamicQuestionPromptGenerationEliminatesGenericPlaceholders() throws {
+        // 1. Preset `decision_1`: "面对眼前的事，我是该果断出手推进，还是暂缓等待时机？"
+        let decision1 = try #require(
+            QuestionDivinationAdvisor.presetQuestions(for: .decision).first(where: { $0.id == "decision_1" })
+        )
+        let plan5 = QuestionDivinationAdvisor.recommendReadingPlan(
+            question: decision1.question.zhCN,
+            topic: .decision,
+            preferredDepth: .deepFive
+        )
+        #expect(plan5.spread.id == .twoPaths)
+
+        let promptPlan = QuestionDivinationAdvisor.buildQuestionPromptPlan(
+            question: decision1.question.zhCN,
+            topic: .decision,
+            spread: plan5.spread
+        )
+        #expect(promptPlan.isAIGenerated == false)
+        #expect(promptPlan.choiceALabel?.zhCN.contains("果断出手") == true)
+        #expect(promptPlan.choiceBLabel?.zhCN.contains("暂缓等待") == true)
+        #expect(promptPlan.slotPrompts.count == 5)
+
+        for slot in promptPlan.slotPrompts {
+            for locale in TarotLocale.allCases {
+                let badge = slot.badgeLabel.resolve(locale)
+                let question = slot.promptQuestion.resolve(locale)
+                #expect(!badge.isEmpty)
+                #expect(!question.isEmpty)
+                #expect(!badge.contains("方案 A"))
+                #expect(!badge.contains("方案 B"))
+                #expect(!question.contains("方案 A"))
+                #expect(!question.contains("方案 B"))
+                #expect(!badge.contains("Option A"))
+                #expect(!badge.contains("Option B"))
+            }
+        }
+        #expect(promptPlan.slotPrompt(at: 1)?.badgeLabel.zhCN.contains("果断出手") == true)
+        #expect(promptPlan.slotPrompt(at: 3)?.badgeLabel.zhCN.contains("暂缓等待") == true)
+
+        // Verify full 5-card synthesis for `decision_1` also carries bespoke path titles and zero "方案 A / 方案 B"
+        let drawnFive = [
+            DrawnCard(positionIndex: 0, cardId: "major-01", orientation: .upright, isRevealed: true),
+            DrawnCard(positionIndex: 1, cardId: "major-07", orientation: .upright, isRevealed: true),
+            DrawnCard(positionIndex: 2, cardId: "major-19", orientation: .upright, isRevealed: true),
+            DrawnCard(positionIndex: 3, cardId: "swords-04", orientation: .upright, isRevealed: true),
+            DrawnCard(positionIndex: 4, cardId: "cups-04", orientation: .reversed, isRevealed: true),
+        ]
+        let synthesis = SpreadSynthesisEngine.synthesize(
+            spread: plan5.spread,
+            topic: .decision,
+            drawnCards: drawnFive,
+            question: decision1.question.zhCN
+        )
+        let answer = try #require(synthesis.questionAnswer)
+        let comparison = try #require(answer.twoPathComparison)
+        #expect(comparison.pathATitle.zhCN.contains("果断出手"))
+        #expect(comparison.pathBTitle.zhCN.contains("暂缓等待"))
+        #expect(!comparison.pathATitle.zhCN.contains("方案 A"))
+        #expect(!comparison.pathBTitle.zhCN.contains("方案 B"))
+        #expect(!answer.directAnswer.zhCN.contains("方案 A"))
+        #expect(!answer.directAnswer.zhCN.contains("方案 B"))
+        #expect(!answer.plainBreakdown.zhCN.contains("方案 A"))
+        #expect(!answer.plainBreakdown.zhCN.contains("方案 B"))
+        #expect(answer.slotInsights.allSatisfy { !$0.plainRoleTitle.zhCN.contains("方案 A") && !$0.plainRoleTitle.zhCN.contains("方案 B") })
+
+        // 2. All 24 presets across all reading depths produce complete trilingual slotPrompts
+        for topic in ReadingTopic.allCases {
+            for preset in QuestionDivinationAdvisor.presetQuestions(for: topic) {
+                for depth in ReadingDepthMode.allCases {
+                    let recommended = QuestionDivinationAdvisor.recommendReadingPlan(
+                        question: preset.question.zhCN,
+                        topic: topic,
+                        preferredDepth: depth
+                    )
+                    let generated = QuestionDivinationAdvisor.buildQuestionPromptPlan(
+                        question: preset.question.zhCN,
+                        topic: topic,
+                        spread: recommended.spread
+                    )
+                    #expect(generated.slotPrompts.count == recommended.spread.cardCount)
+                    for slot in generated.slotPrompts {
+                        #expect(!slot.badgeLabel.zhCN.isEmpty)
+                        #expect(!slot.badgeLabel.zhTW.isEmpty)
+                        #expect(!slot.badgeLabel.en.isEmpty)
+                        #expect(!slot.promptQuestion.zhCN.isEmpty)
+                        #expect(!slot.promptQuestion.zhTW.isEmpty)
+                        #expect(!slot.promptQuestion.en.isEmpty)
+                    }
+                }
+            }
+        }
+
+        // 3. Custom natural-language binary questions in zh-CN and English extract real choices
+        let customCN = QuestionDivinationAdvisor.buildQuestionPromptPlan(
+            question: "我是该先考研深造，还是直接进大厂工作？",
+            topic: .career,
+            spread: TarotSpreadsRegistry.twoPathsSpread
+        )
+        #expect(customCN.choiceALabel?.zhCN.contains("考研深造") == true)
+        #expect(customCN.choiceBLabel?.zhCN.contains("进大厂工作") == true)
+        #expect(customCN.slotPrompt(at: 1)?.promptQuestion.zhCN.contains("考研深造") == true)
+        #expect(customCN.slotPrompt(at: 3)?.promptQuestion.zhCN.contains("进大厂工作") == true)
+
+        let customEN = QuestionDivinationAdvisor.buildQuestionPromptPlan(
+            question: "Should I relocate to Tokyo or stay in Vancouver?",
+            topic: .decision,
+            spread: TarotSpreadsRegistry.twoPathsSpread
+        )
+        #expect(customEN.choiceALabel?.en.lowercased().contains("relocate to tokyo") == true)
+        #expect(customEN.choiceBLabel?.en.lowercased().contains("stay in vancouver") == true)
+    }
 }

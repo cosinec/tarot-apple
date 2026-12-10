@@ -206,6 +206,45 @@ struct TarotFeaturesTests {
         #expect(store.activeRitual?.stage == .revelation)
         #expect(store.activeRitual?.allCardsRevealed == true)
         #expect(store.readings.count == 2)
+
+        // Verify deferred 3D flip-and-fly ceremony completion holds `.fanDraw` until `finishDeferredFanDrawIfReady()` fires,
+        // and verifies `decision_1` populates dynamic `promptPlan` without "方案 A / 方案 B"
+        store.selectHomeTopic(.decision)
+        store.selectHomeDepth(.deepFive)
+        let decision1 = try #require(
+            store.homePresetQuestions.first(where: { $0.id == "decision_1" })
+        )
+        store.selectHomePresetQuestion(decision1)
+        store.startQuestionReading()
+
+        let activeSession = try #require(store.activeRitual)
+        #expect(activeSession.promptPlan.isAIGenerated == false)
+        #expect(activeSession.promptPlan.choiceALabel?.zhCN.contains("果断出手") == true)
+        #expect(activeSession.promptPlan.choiceBLabel?.zhCN.contains("暂缓等待") == true)
+        #expect(activeSession.promptPlan.slotPrompts.count == 5)
+        #expect(activeSession.promptPlan.slotPrompts.allSatisfy { !$0.badgeLabel.zhCN.contains("方案 A") })
+
+        for idx in [0, 5, 13, 27] {
+            _ = store.selectCardFromFan(deckIndex: idx, deferCompletion: true)
+        }
+        #expect(store.activeRitual?.stage == .fanDraw)
+        #expect(store.activeRitual?.isAwaitingFinalRevealTransition == false)
+
+        // Final 5th card with `deferCompletion: true` stages the card in 问题组 & persists immediately while ceremony finishes
+        let finalDrawn = store.selectCardFromFan(deckIndex: 41, deferCompletion: true)
+        #expect(finalDrawn != nil)
+        #expect(store.activeRitual?.drawnCards.count == 5)
+        #expect(store.activeRitual?.stage == .fanDraw)
+        #expect(store.activeRitual?.isAwaitingFinalRevealTransition == true)
+        #expect(store.readings.count == 3)
+
+        store.finishDeferredFanDrawIfReady()
+        #expect(store.activeRitual?.stage == .revelation)
+        #expect(store.activeRitual?.isAwaitingFinalRevealTransition == false)
+        #expect(store.readings.count == 3)
+        let decision1Answer = try #require(store.activeRitual?.synthesis?.questionAnswer)
+        #expect(decision1Answer.twoPathComparison?.pathATitle.zhCN.contains("果断出手") == true)
+        #expect(decision1Answer.twoPathComparison?.pathBTitle.zhCN.contains("暂缓等待") == true)
     }
 
     @MainActor
@@ -484,21 +523,23 @@ struct TarotFeaturesTests {
         }
         _ = try renderSnapshot(of: store, height: 880, fileName: "02_home_love_preset.png", exportDir: exportDir)
 
-        // 3. Home Question Console after tapping Crossroads two-choice topic + custom question
+        // 3. Home Question Console after tapping Crossroads two-choice topic + preset `decision_1` (at real iPhone 852pt viewport)
         store.selectHomeTopic(.decision)
-        store.homeQuestionText = "我该接受新公司的 Offer，还是留在现在的团队继续深耕？"
-        _ = try renderSnapshot(of: store, height: 880, fileName: "03_home_crossroads.png", exportDir: exportDir)
+        if let decisionPreset1 = store.homePresetQuestions.first(where: { $0.id == "decision_1" }) {
+            store.selectHomePresetQuestion(decisionPreset1)
+        }
+        _ = try renderSnapshot(of: store, height: 852, fileName: "03_home_crossroads.png", exportDir: exportDir)
 
-        // 4. Gacha-style Guided 78-card table across all 4 Tarot Deck Editions (live face-up tray + 1-line takeaway banner)
+        // 4. Dedicated Full-Screen 2D Omni-Directional Card-Drawing Sanctuary across all 4 Tarot Deck Editions
         store.startQuestionReading()
-        store.selectCardFromFan(deckIndex: 2)
-        store.selectCardFromFan(deckIndex: 29)
+        store.selectCardFromFan(deckIndex: 0)
+        store.selectCardFromFan(deckIndex: 27)
         for edition in TarotDeckEdition.allCases {
             store.setDeckEdition(edition)
             _ = try renderSnapshot(
                 of: store,
-                height: 1080,
-                fileName: "04_gacha_table_\(edition.rawValue).png",
+                height: 852,
+                fileName: "04_sanctuary_2d_\(edition.rawValue).png",
                 exportDir: exportDir
             )
         }

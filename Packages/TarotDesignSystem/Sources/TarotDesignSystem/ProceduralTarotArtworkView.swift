@@ -740,6 +740,86 @@ public struct TarotCardBackView: View {
     }
 }
 
+/// Frame-accurate two-sided 3D Y-axis perspective card flip (`0°` = face-down back, `180°` = face-up unmirrored front).
+/// Implements `Animatable` so SwiftUI evaluates the `90°` edge-on face swap at the exact geometric midpoint without mirroring.
+public struct TarotTwoSided3DCardFlipView<Back: View, Front: View>: View, Animatable {
+    public var flipDegrees: Double
+    public let perspective: CGFloat
+    public let cornerRadius: CGFloat
+    public let sheenTint: Color
+    private let backContent: Back
+    private let frontContent: Front
+
+    public nonisolated var animatableData: Double {
+        get { flipDegrees }
+        set { flipDegrees = newValue }
+    }
+
+    public init(
+        flipDegrees: Double,
+        perspective: CGFloat = 0.52,
+        cornerRadius: CGFloat = TarotRadius.card,
+        sheenTint: Color = .white,
+        @ViewBuilder back: () -> Back,
+        @ViewBuilder front: () -> Front
+    ) {
+        self.flipDegrees = flipDegrees
+        self.perspective = perspective
+        self.cornerRadius = cornerRadius
+        self.sheenTint = sheenTint
+        self.backContent = back()
+        self.frontContent = front()
+    }
+
+    public var body: some View {
+        let clamped = min(180.0, max(0.0, flipDegrees))
+        let edgeProximity = max(0.0, 1.0 - abs(clamped - 90.0) / 90.0)
+
+        ZStack {
+            if clamped < 90.0 {
+                backContent
+                    .overlay {
+                        specularSheenOverlay(edgeProximity: edgeProximity, isFrontHalf: false)
+                    }
+                    .rotation3DEffect(
+                        .degrees(clamped),
+                        axis: (x: 0, y: 1, z: 0),
+                        perspective: perspective
+                    )
+            } else {
+                frontContent
+                    .overlay {
+                        specularSheenOverlay(edgeProximity: edgeProximity, isFrontHalf: true)
+                    }
+                    .rotation3DEffect(
+                        .degrees(clamped - 180.0),
+                        axis: (x: 0, y: 1, z: 0),
+                        perspective: perspective
+                    )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func specularSheenOverlay(edgeProximity: Double, isFrontHalf: Bool) -> some View {
+        if edgeProximity > 0.02 {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            sheenTint.opacity(isFrontHalf ? 0.34 * edgeProximity : 0.08 * edgeProximity),
+                            Color.white.opacity(0.28 * edgeProximity),
+                            sheenTint.opacity(isFrontHalf ? 0.06 * edgeProximity : 0.30 * edgeProximity),
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .allowsHitTesting(false)
+        }
+    }
+}
+
 /// Interactive 3D perspective flippable Tarot card transitioning smoothly from celestial back to sacred face,
 /// with an optional gacha-style elemental shimmer burst when freshly flipped.
 public struct TarotFlippableCardView: View {
@@ -749,10 +829,12 @@ public struct TarotFlippableCardView: View {
     public let locale: TarotLocale
     public let compact: Bool
     public let isFreshlyFlipped: Bool
+    public let animateFlipOnAppear: Bool
     public let editionOverride: TarotDeckEdition?
 
     @Environment(\.tarotPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var flipDegrees: Double
     @State private var burstProgress: CGFloat = 0
 
     public init(
@@ -762,6 +844,7 @@ public struct TarotFlippableCardView: View {
         locale: TarotLocale,
         compact: Bool = false,
         isFreshlyFlipped: Bool = false,
+        animateFlipOnAppear: Bool = false,
         edition: TarotDeckEdition? = nil
     ) {
         self.card = card
@@ -770,32 +853,62 @@ public struct TarotFlippableCardView: View {
         self.locale = locale
         self.compact = compact
         self.isFreshlyFlipped = isFreshlyFlipped
+        self.animateFlipOnAppear = animateFlipOnAppear
         self.editionOverride = edition
+        if isRevealed && !animateFlipOnAppear {
+            self._flipDegrees = State(initialValue: 180.0)
+        } else {
+            self._flipDegrees = State(initialValue: 0.0)
+        }
     }
 
     public var body: some View {
         let elemColor = Color(rgba: palette.elementTint(for: card.element))
         let goldColor = Color(rgba: palette.accentGold)
+        let cardCornerRadius: CGFloat = compact ? 12 : TarotRadius.card
 
         ZStack {
-            if isRevealed {
-                ProceduralTarotCardFaceView(
-                    card: card,
-                    orientation: orientation,
-                    locale: locale,
-                    compact: compact,
-                    edition: editionOverride
-                )
+            if reduceMotion {
+                if isRevealed {
+                    ProceduralTarotCardFaceView(
+                        card: card,
+                        orientation: orientation,
+                        locale: locale,
+                        compact: compact,
+                        edition: editionOverride
+                    )
+                } else {
+                    TarotCardBackView(
+                        compact: compact,
+                        isHighlighted: true,
+                        edition: editionOverride
+                    )
+                }
             } else {
-                TarotCardBackView(
-                    compact: compact,
-                    isHighlighted: true,
-                    edition: editionOverride
-                )
+                TarotTwoSided3DCardFlipView(
+                    flipDegrees: flipDegrees,
+                    perspective: 0.54,
+                    cornerRadius: cardCornerRadius,
+                    sheenTint: goldColor
+                ) {
+                    TarotCardBackView(
+                        compact: compact,
+                        isHighlighted: true,
+                        edition: editionOverride
+                    )
+                } front: {
+                    ProceduralTarotCardFaceView(
+                        card: card,
+                        orientation: orientation,
+                        locale: locale,
+                        compact: compact,
+                        edition: editionOverride
+                    )
+                }
             }
 
             if isRevealed && isFreshlyFlipped && burstProgress < 1.0 {
-                RoundedRectangle(cornerRadius: compact ? 12 : TarotRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: cardCornerRadius, style: .continuous)
                     .strokeBorder(
                         LinearGradient(
                             colors: [goldColor, elemColor, Color.white],
@@ -810,18 +923,34 @@ public struct TarotFlippableCardView: View {
             }
         }
         .aspectRatio(TarotMetrics.cardAspectRatio, contentMode: .fit)
-        .rotation3DEffect(
-            .degrees(reduceMotion ? 0 : (isRevealed ? 0 : 180)),
-            axis: (x: 0, y: 1, z: 0),
-            perspective: 0.62
-        )
         .scaleEffect(isRevealed && isFreshlyFlipped && burstProgress < 0.5 ? 1.04 : 1.0)
-        .animation(
-            reduceMotion ? .easeInOut(duration: 0.18) : .spring(response: 0.46, dampingFraction: 0.76),
-            value: isRevealed
-        )
         .onAppear {
-            if isRevealed && isFreshlyFlipped {
+            if isRevealed {
+                if animateFlipOnAppear && !reduceMotion {
+                    flipDegrees = 0.0
+                    withAnimation(.spring(response: 0.56, dampingFraction: 0.78)) {
+                        flipDegrees = 180.0
+                    }
+                } else {
+                    flipDegrees = 180.0
+                }
+                if isFreshlyFlipped {
+                    triggerFiniteRevealBurst()
+                }
+            } else {
+                flipDegrees = 0.0
+            }
+        }
+        .onChange(of: isRevealed) { _, newValue in
+            let target = newValue ? 180.0 : 0.0
+            if reduceMotion {
+                flipDegrees = target
+            } else {
+                withAnimation(.spring(response: 0.56, dampingFraction: 0.78)) {
+                    flipDegrees = target
+                }
+            }
+            if newValue {
                 triggerFiniteRevealBurst()
             }
         }

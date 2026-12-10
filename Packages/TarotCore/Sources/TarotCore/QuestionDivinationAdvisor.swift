@@ -499,22 +499,33 @@ public enum QuestionDivinationAdvisor {
                 )
             } else {
                 spread = TarotSpreadsRegistry.twoPathsSpread
-                plainModeTitle = LocalizedText(
-                    zhCN: "5张二选一 · 方案 A 和方案 B 直接比得失",
-                    zhTW: "5張二選一 · 方案 A 和方案 B 直接比得失",
-                    en: "5-Card A vs. B · Side-by-Side Comparison"
-                )
-                matchReason = hasTwoChoiceSignal
-                    ? LocalizedText(
+                let resolvedPair = resolveTwoChoiceOptions(question: trimmed, topic: topic)
+                let isGenericAB = isLiteralOptionABPair(resolvedPair.choiceA, resolvedPair.choiceB)
+                if isGenericAB {
+                    plainModeTitle = LocalizedText(
+                        zhCN: "5张二选一 · 方案 A 和方案 B 直接比得失",
+                        zhTW: "5張二選一 · 方案 A 和方案 B 直接比得失",
+                        en: "5-Card A vs. B · Side-by-Side Comparison"
+                    )
+                    matchReason = LocalizedText(
                         zhCN: "你在两条路之间纠结，5 张牌直接对比选 A 和选 B 的过程体验与最终结果。",
                         zhTW: "你在兩條路之間糾結，5 張牌直接對比選 A 和選 B 的過程體驗與最終結果。",
                         en: "Compares walking Option A vs. Option B side by side—process and final result."
                     )
-                    : LocalizedText(
-                        zhCN: "直接对比「主动推进（选 A）」和「稳守观望（选 B）」两条路的真实结果。",
-                        zhTW: "直接對比「主動推進（選 A）」和「穩守觀望（選 B）」兩條路的真實結果。",
-                        en: "Contrasts pushing ahead (Option A) vs. holding steady (Option B)."
+                } else {
+                    let shortA = compactChoiceBadge(resolvedPair.choiceA)
+                    let shortB = compactChoiceBadge(resolvedPair.choiceB)
+                    plainModeTitle = LocalizedText(
+                        zhCN: "5张二选一 ·「\(shortA.zhCN)」对比「\(shortB.zhCN)」",
+                        zhTW: "5張二選一 ·「\(shortA.zhTW)」對比「\(shortB.zhTW)」",
+                        en: "5-Card Choice · \(shortA.en) vs. \(shortB.en)"
                     )
+                    matchReason = LocalizedText(
+                        zhCN: "拆成 5 道专属问题：先定底线，再逐一对比「\(resolvedPair.choiceA.zhCN)」与「\(resolvedPair.choiceB.zhCN)」的过程和结局。",
+                        zhTW: "拆成 5 道專屬問題：先定底線，再逐一對比「\(resolvedPair.choiceA.zhTW)」與「\(resolvedPair.choiceB.zhTW)」的過程和結局。",
+                        en: "5 tailored prompts compare \(resolvedPair.choiceA.en) vs. \(resolvedPair.choiceB.en)—process and final outcome."
+                    )
+                }
             }
         }
 
@@ -568,7 +579,17 @@ public enum QuestionDivinationAdvisor {
             )
         }
 
-        let slotInsights = buildSlotInsights(spread: spread, topic: topic, pairs: pairs)
+        let promptPlan = buildQuestionPromptPlan(
+            question: trimmed,
+            topic: topic,
+            spread: spread
+        )
+        let slotInsights = buildSlotInsights(
+            spread: spread,
+            topic: topic,
+            pairs: pairs,
+            promptPlan: promptPlan
+        )
         let timingHint = buildTimingHint(
             dominant: dominantElement,
             reversedCount: pairs.filter { $0.0.orientation == .reversed }.count,
@@ -577,11 +598,12 @@ public enum QuestionDivinationAdvisor {
         let watchOut = buildWatchOut(spread: spread, topic: topic, pairs: pairs)
         let actionSteps = buildActionSteps(topic: topic, pairs: pairs)
 
-        // Specialized Two-Path A vs B decision synthesis
+        // Specialized Two-Path decision synthesis anchored to the user's real options
         if spread.id == .twoPaths && pairs.count >= 5 {
             return buildTwoPathsQuestionAnswer(
                 displayQuestion: displayQuestion,
                 topic: topic,
+                promptPlan: promptPlan,
                 pairs: pairs,
                 slotInsights: slotInsights,
                 actionSteps: actionSteps,
@@ -891,6 +913,7 @@ public enum QuestionDivinationAdvisor {
     private static func buildTwoPathsQuestionAnswer(
         displayQuestion: LocalizedText,
         topic: ReadingTopic,
+        promptPlan: QuestionPromptPlan,
         pairs: [(DrawnCard, TarotCard)],
         slotInsights: [CardSlotPlainInsight],
         actionSteps: [LocalizedText],
@@ -903,6 +926,12 @@ public enum QuestionDivinationAdvisor {
         let bProc = pairs[3]
         let bOut = pairs[4]
 
+        let optA = promptPlan.choiceALabel ?? LocalizedText(zhCN: "方案 A", zhTW: "方案 A", en: "Option A")
+        let optB = promptPlan.choiceBLabel ?? LocalizedText(zhCN: "方案 B", zhTW: "方案 B", en: "Option B")
+        let isGenericAB = isLiteralOptionABPair(optA, optB)
+        let shortA = compactChoiceBadge(optA)
+        let shortB = compactChoiceBadge(optB)
+
         let scoreA = (cardFavorableScore(drawn: aProc.0, card: aProc.1) + cardFavorableScore(drawn: aOut.0, card: aOut.1) * 2) / 3
         let scoreB = (cardFavorableScore(drawn: bProc.0, card: bProc.1) + cardFavorableScore(drawn: bOut.0, card: bOut.1) * 2) / 3
         let delta = scoreA - scoreB
@@ -914,54 +943,66 @@ public enum QuestionDivinationAdvisor {
 
         if delta >= 5 {
             tone = .optionA
-            badge = LocalizedText(
-                zhCN: "优先选方案 A · 更顺、结果更好",
-                zhTW: "優先選方案 A · 更順、結果更好",
-                en: "Pick Option A · Better Flow & Payoff"
-            )
+            badge = isGenericAB
+                ? LocalizedText(
+                    zhCN: "优先选方案 A · 更顺、结果更好",
+                    zhTW: "優先選方案 A · 更順、結果更好",
+                    en: "Pick Option A · Better Flow & Payoff"
+                )
+                : LocalizedText(
+                    zhCN: "优先选「\(shortA.zhCN)」· 更顺、结果更好",
+                    zhTW: "優先選「\(shortA.zhTW)」· 更順、結果更好",
+                    en: "Lean Toward \(shortA.en) · Better Flow & Payoff"
+                )
             heroDirect = LocalizedText(
-                zhCN: "牌面明确偏向「方案 A（第一条路）」。走这条路更容易打开局面：\(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).zhCN) 直接围绕方案 A 推进最划算。",
-                zhTW: "牌面明確偏向「方案 A（第一條路）」。走這條路更容易打開局面：\(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).zhTW) 直接圍繞方案 A 推進最划算。",
-                en: "The cards clearly favor Option A. Walking this path opens stronger momentum: \(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).en)"
+                zhCN: "牌面明确偏向「\(optA.zhCN)」。走这条路更容易打开局面：\(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).zhCN) 直接围绕「\(optA.zhCN)」推进最划算。",
+                zhTW: "牌面明確偏向「\(optA.zhTW)」。走這條路更容易打開局面：\(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).zhTW) 直接圍繞「\(optA.zhTW)」推進最划算。",
+                en: "The cards clearly favor \(optA.en). Walking this path opens stronger momentum: \(aOut.1.meaning(for: aOut.0.orientation).focusText(for: topic).en)"
             )
             rec = LocalizedText(
-                zhCN: "方案 A 契合度 \(scoreA)%（高于方案 B 的 \(scoreB)%），结局落在「\(aOut.1.name.zhCN)」，阻力更小、兑现度更高。",
-                zhTW: "方案 A 契合度 \(scoreA)%（高於方案 B 的 \(scoreB)%），結局落在「\(aOut.1.name.zhTW)」，阻力更小、兌現度更高。",
-                en: "Option A scores \(scoreA)% (vs \(scoreB)% for Option B), landing on \(aOut.1.name.en) with smoother execution."
+                zhCN: "「\(optA.zhCN)」契合度 \(scoreA)%（高于「\(optB.zhCN)」的 \(scoreB)%），结局落在「\(aOut.1.name.zhCN)」，阻力更小、兑现度更高。",
+                zhTW: "「\(optA.zhTW)」契合度 \(scoreA)%（高於「\(optB.zhTW)」的 \(scoreB)%），結局落在「\(aOut.1.name.zhTW)」，阻力更小、兌現度更高。",
+                en: "\(optA.en) scores \(scoreA)% (vs \(scoreB)% for \(optB.en)), landing on \(aOut.1.name.en) with smoother execution."
             )
         } else if delta <= -5 {
             tone = .optionB
-            badge = LocalizedText(
-                zhCN: "优先选方案 B · 后劲更稳更扎实",
-                zhTW: "優先選方案 B · 後勁更穩更紮實",
-                en: "Pick Option B · Steadier Payoff"
-            )
+            badge = isGenericAB
+                ? LocalizedText(
+                    zhCN: "优先选方案 B · 后劲更稳更扎实",
+                    zhTW: "優先選方案 B · 後勁更穩更紮實",
+                    en: "Pick Option B · Steadier Payoff"
+                )
+                : LocalizedText(
+                    zhCN: "优先选「\(shortB.zhCN)」· 后劲更稳更扎实",
+                    zhTW: "優先選「\(shortB.zhTW)」· 後勁更穩更紮實",
+                    en: "Lean Toward \(shortB.en) · Steadier Payoff"
+                )
             heroDirect = LocalizedText(
-                zhCN: "牌面更建议选「方案 B（第二条路）」。比起急着冲第一条路，方案 B 的长远回报更稳：\(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).zhCN)",
-                zhTW: "牌面更建議選「方案 B（第二條路）」。比起急著衝第一條路，方案 B 的長遠回報更穩：\(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).zhTW)",
-                en: "The cards lean toward Option B. Its long-term payoff is noticeably steadier: \(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).en)"
+                zhCN: "牌面更建议选择「\(optB.zhCN)」。比起急着选「\(optA.zhCN)」，走「\(optB.zhCN)」的长远回报更稳：\(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).zhCN)",
+                zhTW: "牌面更建議選擇「\(optB.zhTW)」。比起急著選「\(optA.zhTW)」，走「\(optB.zhTW)」的長遠回報更穩：\(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).zhTW)",
+                en: "The cards lean toward \(optB.en). Compared with \(optA.en), its long-term payoff is noticeably steadier: \(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).en)"
             )
             rec = LocalizedText(
-                zhCN: "方案 B 契合度 \(scoreB)%（高于方案 A 的 \(scoreA)%），结局落在「\(bOut.1.name.zhCN)」，隐患更少、后劲更足。",
-                zhTW: "方案 B 契合度 \(scoreB)%（高於方案 A 的 \(scoreA)%），結局落在「\(bOut.1.name.zhTW)」，隱患更少、後勁更足。",
-                en: "Option B scores \(scoreB)% (vs \(scoreA)% for Option A), landing on \(bOut.1.name.en) with fewer hidden risks."
+                zhCN: "「\(optB.zhCN)」契合度 \(scoreB)%（高于「\(optA.zhCN)」的 \(scoreA)%），结局落在「\(bOut.1.name.zhCN)」，隐患更少、后劲更足。",
+                zhTW: "「\(optB.zhTW)」契合度 \(scoreB)%（高於「\(optA.zhTW)」的 \(scoreA)%），結局落在「\(bOut.1.name.zhTW)」，隱患更少、後勁更足。",
+                en: "\(optB.en) scores \(scoreB)% (vs \(scoreA)% for \(optA.en)), landing on \(bOut.1.name.en) with fewer hidden risks."
             )
         } else {
             tone = .balancedPaths
             badge = LocalizedText(
-                zhCN: "两条路都能成 · 看你要突破还是求稳",
-                zhTW: "兩條路都能成 · 看你要突破還是求穩",
+                zhCN: "两条路都能成 · 看你眼下更看重什么",
+                zhTW: "兩條路都能成 · 看你眼下更看重什麼",
                 en: "Both Viable · Pick Momentum vs. Stability"
             )
             heroDirect = LocalizedText(
-                zhCN: "两条路成算很接近：想冲新机会、拿主动权就选方案 A；想稳妥过渡、要确定性就选方案 B，都不会选错。",
-                zhTW: "兩條路成算很接近：想衝新機會、拿主動權就選方案 A；想穩妥過渡、要確定性就選方案 B，都不會選錯。",
-                en: "Both options carry similar odds: pick Option A for fresh momentum, or Option B for steady certainty."
+                zhCN: "两条路成算很接近：想拿主动权打开新局面就选「\(optA.zhCN)」；想稳妥把控节奏就选「\(optB.zhCN)」，按内心优先级拍板即可。",
+                zhTW: "兩條路成算很接近：想拿主動權打開新局面就選「\(optA.zhTW)」；想穩妥把控節奏就選「\(optB.zhTW)」，按內心優先級拍板即可。",
+                en: "Both paths carry similar odds: choose \(optA.en) for fresh initiative, or \(optB.en) for steady control."
             )
             rec = LocalizedText(
-                zhCN: "方案 A（\(scoreA)%）重在「\(aOut.1.uprightKeywords.zhCN.first ?? "突破")」，方案 B（\(scoreB)%）重在「\(bOut.1.uprightKeywords.zhCN.first ?? "稳健")」，按你最看重的一点拍板即可。",
-                zhTW: "方案 A（\(scoreA)%）重在「\(aOut.1.uprightKeywords.zhTW.first ?? "突破")」，方案 B（\(scoreB)%）重在「\(bOut.1.uprightKeywords.zhTW.first ?? "穩健")」，按你最看重的一點拍板即可。",
-                en: "Option A (\(scoreA)%) favors \(aOut.1.uprightKeywords.en.first ?? "momentum"); Option B (\(scoreB)%) favors \(bOut.1.uprightKeywords.en.first ?? "stability")."
+                zhCN: "「\(optA.zhCN)」（\(scoreA)%）重在「\(aOut.1.uprightKeywords.zhCN.first ?? "突破")」，「\(optB.zhCN)」（\(scoreB)%）重在「\(bOut.1.uprightKeywords.zhCN.first ?? "稳健")」，按你最看重的一点拍板即可。",
+                zhTW: "「\(optA.zhTW)」（\(scoreA)%）重在「\(aOut.1.uprightKeywords.zhTW.first ?? "突破")」，「\(optB.zhTW)」（\(scoreB)%）重在「\(bOut.1.uprightKeywords.zhTW.first ?? "穩健")」，按你最看重的一點拍板即可。",
+                en: "\(optA.en) (\(scoreA)%) favors \(aOut.1.uprightKeywords.en.first ?? "momentum"); \(optB.en) (\(scoreB)%) favors \(bOut.1.uprightKeywords.en.first ?? "stability")."
             )
         }
 
@@ -977,11 +1018,18 @@ public enum QuestionDivinationAdvisor {
             en: "Process (\(bProc.1.name.en) · \(bProc.0.orientation.localizedName.en)): \(bProc.1.meaning(for: bProc.0.orientation).summary.en) Result (\(bOut.1.name.en) · \(bOut.0.orientation.localizedName.en)): \(bOut.1.meaning(for: bOut.0.orientation).focusText(for: topic).en)"
         )
 
+        let pathATitle = isGenericAB
+            ? LocalizedText(zhCN: "方案 A（第一选择）", zhTW: "方案 A（第一選擇）", en: "Option A (First Choice)")
+            : optA
+        let pathBTitle = isGenericAB
+            ? LocalizedText(zhCN: "方案 B（第二选择）", zhTW: "方案 B（第二選擇）", en: "Option B (Second Choice)")
+            : optB
+
         let comparison = TwoPathComparisonSummary(
-            pathATitle: LocalizedText(zhCN: "方案 A（第一选择 / 主动推进）", zhTW: "方案 A（第一選擇 / 主動推進）", en: "Option A (First Choice / Proactive)"),
+            pathATitle: pathATitle,
             pathAScore: scoreA,
             pathASummary: summaryA,
-            pathBTitle: LocalizedText(zhCN: "方案 B（第二选择 / 稳守替代）", zhTW: "方案 B（第二選擇 / 穩守替代）", en: "Option B (Second Choice / Steady)"),
+            pathBTitle: pathBTitle,
             pathBScore: scoreB,
             pathBSummary: summaryB,
             recommendation: rec
@@ -1116,7 +1164,8 @@ public enum QuestionDivinationAdvisor {
     private static func buildSlotInsights(
         spread: TarotSpread,
         topic: ReadingTopic,
-        pairs: [(DrawnCard, TarotCard)]
+        pairs: [(DrawnCard, TarotCard)],
+        promptPlan: QuestionPromptPlan? = nil
     ) -> [CardSlotPlainInsight] {
         pairs.map { drawn, card in
             let pos = spread.positions.indices.contains(drawn.positionIndex)
@@ -1130,7 +1179,8 @@ public enum QuestionDivinationAdvisor {
                     normalizedY: 0.5
                 )
 
-            let plainTitle = plainSlotRoleTitle(positionKey: pos.key, fallback: pos.title)
+            let plainTitle = promptPlan?.slotPrompt(at: drawn.positionIndex)?.promptQuestion
+                ?? plainSlotRoleTitle(positionKey: pos.key, fallback: pos.title)
             let meaning = card.meaning(for: drawn.orientation)
 
             return CardSlotPlainInsight(
@@ -1183,5 +1233,1048 @@ public enum QuestionDivinationAdvisor {
         default:
             return fallback
         }
+    }
+
+    // MARK: - 5. Question-Driven Sub-Prompt Generation Engine (Question Group · 问题组)
+
+    private struct PresetDecompositionProfile: Sendable {
+        let presetId: String
+        let focusSubject: LocalizedText
+        let choiceA: LocalizedText?
+        let choiceB: LocalizedText?
+
+        init(
+            presetId: String,
+            focusSubject: LocalizedText,
+            choiceA: LocalizedText? = nil,
+            choiceB: LocalizedText? = nil
+        ) {
+            self.presetId = presetId
+            self.focusSubject = focusSubject
+            self.choiceA = choiceA
+            self.choiceB = choiceB
+        }
+    }
+
+    /// Deterministically decomposes any built-in or user-written question into tailored per-slot sub-questions (`QuestionPromptPlan`).
+    /// Serves as the zero-latency offline engine today and the guaranteed fallback when `TarotQuestionPromptGenerating` (AI) is dormant.
+    public static func buildQuestionPromptPlan(
+        question: String,
+        topic: ReadingTopic,
+        spread: TarotSpread
+    ) -> QuestionPromptPlan {
+        let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        let matchedPreset = matchPresetProfile(for: trimmed)
+        let focusSubject = matchedPreset?.focusSubject ?? extractFocusSubject(from: trimmed, topic: topic)
+
+        let resolvedChoices: (choiceA: LocalizedText, choiceB: LocalizedText)?
+        if spread.id == .twoPaths {
+            resolvedChoices = resolveTwoChoiceOptions(question: trimmed, topic: topic, matchedPreset: matchedPreset)
+        } else if let a = matchedPreset?.choiceA, let b = matchedPreset?.choiceB {
+            resolvedChoices = (a, b)
+        } else {
+            resolvedChoices = extractCustomTwoChoicePair(from: trimmed)
+        }
+
+        let hasSpecificQuestion = !trimmed.isEmpty
+        let slotPrompts: [GeneratedSlotPrompt] = spread.positions.map { position in
+            buildSlotPrompt(
+                position: position,
+                spreadId: spread.id,
+                topic: topic,
+                hasSpecificQuestion: hasSpecificQuestion,
+                focusSubject: focusSubject,
+                choices: resolvedChoices,
+                presetId: matchedPreset?.presetId
+            )
+        }
+
+        return QuestionPromptPlan(
+            sourceQuestion: trimmed,
+            topic: topic,
+            spreadId: spread.id,
+            focusSubject: focusSubject,
+            choiceALabel: resolvedChoices?.choiceA,
+            choiceBLabel: resolvedChoices?.choiceB,
+            slotPrompts: slotPrompts,
+            isAIGenerated: false
+        )
+    }
+
+    private static func buildSlotPrompt(
+        position: SpreadPosition,
+        spreadId: SpreadId,
+        topic: ReadingTopic,
+        hasSpecificQuestion: Bool,
+        focusSubject: LocalizedText,
+        choices: (choiceA: LocalizedText, choiceB: LocalizedText)?,
+        presetId: String?
+    ) -> GeneratedSlotPrompt {
+        // 1. Two-Path Decision Spread: always use the real extracted/preset options instead of hardcoded "方案 A / B"
+        if spreadId == .twoPaths {
+            let optA = choices?.choiceA ?? LocalizedText(zhCN: "方案 A", zhTW: "方案 A", en: "Option A")
+            let optB = choices?.choiceB ?? LocalizedText(zhCN: "方案 B", zhTW: "方案 B", en: "Option B")
+            let isGenericAB = isLiteralOptionABPair(optA, optB)
+            let shortA = compactChoiceBadge(optA)
+            let shortB = compactChoiceBadge(optB)
+
+            switch position.key {
+            case "chooser_core":
+                let q = isGenericAB
+                    ? LocalizedText(
+                        zhCN: "在方案 A 与方案 B 之间，你做选择最不能妥协的底线是什么？",
+                        zhTW: "在方案 A 與方案 B 之間，你做選擇最不能妥協的底線是什麼？",
+                        en: "Between Option A and Option B, what core bottom line matters most?"
+                    )
+                    : LocalizedText(
+                        zhCN: "在「\(optA.zhCN)」与「\(optB.zhCN)」之间，你最该守住的核心底线是什么？",
+                        zhTW: "在「\(optA.zhTW)」與「\(optB.zhTW)」之間，你最該守住的核心底線是什麼？",
+                        en: "Between \(optA.en) and \(optB.en), what core priority must you protect?"
+                    )
+                return GeneratedSlotPrompt(
+                    positionIndex: position.index,
+                    positionKey: position.key,
+                    badgeLabel: LocalizedText(zhCN: "决策底线", zhTW: "決策底線", en: "Core Priority"),
+                    promptQuestion: q,
+                    promptHint: LocalizedText(
+                        zhCN: "先锚定你内心真正看重的标准，避免被短期情绪带偏",
+                        zhTW: "先錨定你內心真正看重的標準，避免被短期情緒帶偏",
+                        en: "Anchors what truly matters before comparing the two choices"
+                    )
+                )
+
+            case "path_a_process":
+                let q = isGenericAB
+                    ? LocalizedText(
+                        zhCN: "选方案 A · 实际走起来顺不顺、会遇到什么？",
+                        zhTW: "選方案 A · 實際走起來順不順、會遇到什麼？",
+                        en: "Walking Option A · How smooth is the day-to-day process?"
+                    )
+                    : LocalizedText(
+                        zhCN: "如果选择「\(optA.zhCN)」，推进过程顺不顺、会经历什么？",
+                        zhTW: "如果選擇「\(optA.zhTW)」，推進過程順不順、會經歷什麼？",
+                        en: "If you choose \(optA.en), how will the day-to-day process unfold?"
+                    )
+                return GeneratedSlotPrompt(
+                    positionIndex: position.index,
+                    positionKey: position.key,
+                    badgeLabel: LocalizedText(
+                        zhCN: "\(shortA.zhCN)·过程",
+                        zhTW: "\(shortA.zhTW)·過程",
+                        en: "\(shortA.en) · Flow"
+                    ),
+                    promptQuestion: q,
+                    promptHint: LocalizedText(
+                        zhCN: "预演选择「\(optA.zhCN)」后的真实推进节奏与阻力",
+                        zhTW: "預演選擇「\(optA.zhTW)」後的真實推進節奏與阻力",
+                        en: "Previews real momentum and friction along \(optA.en)"
+                    )
+                )
+
+            case "path_a_outcome":
+                let q = isGenericAB
+                    ? LocalizedText(
+                        zhCN: "选方案 A · 最后能拿到怎样的实际结果？",
+                        zhTW: "選方案 A · 最後能拿到怎樣的實際結果？",
+                        en: "Walking Option A · What final outcome does it lead to?"
+                    )
+                    : LocalizedText(
+                        zhCN: "如果选择「\(optA.zhCN)」，最终会迎来怎样的实际结果？",
+                        zhTW: "如果選擇「\(optA.zhTW)」，最終會迎來怎樣的實際結果？",
+                        en: "If you choose \(optA.en), what actual outcome awaits?"
+                    )
+                return GeneratedSlotPrompt(
+                    positionIndex: position.index,
+                    positionKey: position.key,
+                    badgeLabel: LocalizedText(
+                        zhCN: "\(shortA.zhCN)·结果",
+                        zhTW: "\(shortA.zhTW)·結果",
+                        en: "\(shortA.en) · Result"
+                    ),
+                    promptQuestion: q,
+                    promptHint: LocalizedText(
+                        zhCN: "看「\(optA.zhCN)」落地后的真实兑现度与结局",
+                        zhTW: "看「\(optA.zhTW)」落地後的真實兌現度與結局",
+                        en: "Reveals the tangible payoff of \(optA.en)"
+                    )
+                )
+
+            case "path_b_process":
+                let q = isGenericAB
+                    ? LocalizedText(
+                        zhCN: "选方案 B · 实际走起来顺不顺、会遇到什么？",
+                        zhTW: "選方案 B · 實際走起來順不順、會遇到什麼？",
+                        en: "Walking Option B · How smooth is the day-to-day process?"
+                    )
+                    : LocalizedText(
+                        zhCN: "如果选择「\(optB.zhCN)」，期间局势与体验会怎么变化？",
+                        zhTW: "如果選擇「\(optB.zhTW)」，期間局勢與體驗會怎麼變化？",
+                        en: "If you choose \(optB.en), what will the journey feel like?"
+                    )
+                return GeneratedSlotPrompt(
+                    positionIndex: position.index,
+                    positionKey: position.key,
+                    badgeLabel: LocalizedText(
+                        zhCN: "\(shortB.zhCN)·过程",
+                        zhTW: "\(shortB.zhTW)·過程",
+                        en: "\(shortB.en) · Flow"
+                    ),
+                    promptQuestion: q,
+                    promptHint: LocalizedText(
+                        zhCN: "预演选择「\(optB.zhCN)」后的真实体验与局势变化",
+                        zhTW: "預演選擇「\(optB.zhTW)」後的真實體驗與局勢變化",
+                        en: "Previews how conditions evolve under \(optB.en)"
+                    )
+                )
+
+            case "path_b_outcome":
+                let q = isGenericAB
+                    ? LocalizedText(
+                        zhCN: "选方案 B · 最后能拿到怎样的实际结果？",
+                        zhTW: "選方案 B · 最後能拿到怎樣的實際結果？",
+                        en: "Walking Option B · What final outcome does it lead to?"
+                    )
+                    : LocalizedText(
+                        zhCN: "如果选择「\(optB.zhCN)」，最终会拿到怎样的实际结局？",
+                        zhTW: "如果選擇「\(optB.zhTW)」，最終會拿到怎樣的實際結局？",
+                        en: "If you choose \(optB.en), where does it ultimately land?"
+                    )
+                return GeneratedSlotPrompt(
+                    positionIndex: position.index,
+                    positionKey: position.key,
+                    badgeLabel: LocalizedText(
+                        zhCN: "\(shortB.zhCN)·结果",
+                        zhTW: "\(shortB.zhTW)·結果",
+                        en: "\(shortB.en) · Result"
+                    ),
+                    promptQuestion: q,
+                    promptHint: LocalizedText(
+                        zhCN: "看「\(optB.zhCN)」落地后的长远回报与结局",
+                        zhTW: "看「\(optB.zhTW)」落地後的長遠回報與結局",
+                        en: "Reveals the long-term outcome of \(optB.en)"
+                    )
+                )
+
+            default:
+                break
+            }
+        }
+
+        // 2. Tailored Preset Overrides for specific high-frequency presets (e.g. career_1, general_1, wealth_1, love_0, growth_0)
+        if let presetId,
+           let curated = curatedPresetSlotPrompt(presetId: presetId, position: position) {
+            return curated
+        }
+
+        // 3. Subject-anchored dynamic sub-questions for all 1 / 3 / 5 / 10-card spreads
+        let subj = focusSubject
+        switch position.key {
+        case "daily_core":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "核心提醒", zhTW: "核心提醒", en: "Core Focus"),
+                promptQuestion: hasSpecificQuestion
+                    ? LocalizedText(
+                        zhCN: "围绕「\(subj.zhCN)」，此刻最重要的一句提醒是什么？",
+                        zhTW: "圍繞「\(subj.zhTW)」，此刻最重要的一句提醒是什麼？",
+                        en: "Regarding \(subj.en), what is the single most important reminder right now?"
+                    )
+                    : plainSlotRoleTitle(positionKey: position.key, fallback: position.title),
+                promptHint: LocalizedText(zhCN: "一张牌直指当下最该抓住的重点", zhTW: "一張牌直指當下最該抓住的重點", en: "One card pointing straight to your main priority")
+            )
+
+        case "yes_no_verdict":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "直接结论", zhTW: "直接結論", en: "Direct Verdict"),
+                promptQuestion: hasSpecificQuestion
+                    ? LocalizedText(
+                        zhCN: "关于「\(subj.zhCN)」，能不能成、最关键的成败条件是什么？",
+                        zhTW: "關於「\(subj.zhTW)」，能不能成、最關鍵的成敗條件是什麼？",
+                        en: "For \(subj.en), what is the direct verdict and decisive condition?"
+                    )
+                    : plainSlotRoleTitle(positionKey: position.key, fallback: position.title),
+                promptHint: LocalizedText(zhCN: "直给倾向结论与眼下最管用的一步", zhTW: "直給傾向結論與眼下最管用的一步", en: "Gives a clear verdict and your highest-leverage action")
+            )
+
+        case "past":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "深层起因", zhTW: "深層起因", en: "Root Cause"),
+                promptQuestion: hasSpecificQuestion
+                    ? LocalizedText(
+                        zhCN: "围绕「\(subj.zhCN)」，背后的起因与前期基础是什么？",
+                        zhTW: "圍繞「\(subj.zhTW)」，背後的起因與前期基礎是什麼？",
+                        en: "For \(subj.en), what underlying cause shaped where things stand?"
+                    )
+                    : plainSlotRoleTitle(positionKey: position.key, fallback: position.title),
+                promptHint: LocalizedText(zhCN: "看清推动当前局面的前因与底层逻辑", zhTW: "看清推動當前局面的前因與底層邏輯", en: "Uncovers the background shaping today's situation")
+            )
+
+        case "present":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "眼下关键", zhTW: "眼下關鍵", en: "Key Lever"),
+                promptQuestion: hasSpecificQuestion
+                    ? LocalizedText(
+                        zhCN: "针对「\(subj.zhCN)」，你现在最该抓准哪一步关键动作？",
+                        zhTW: "針對「\(subj.zhTW)」，你現在最該抓準哪一步關鍵動作？",
+                        en: "To move \(subj.en) forward, what key lever matters most right now?"
+                    )
+                    : plainSlotRoleTitle(positionKey: position.key, fallback: position.title),
+                promptHint: LocalizedText(zhCN: "点出当下最能扭转局面的破局点", zhTW: "點出當下最能扭轉局面的破局點", en: "Pinpoints the single action with the greatest impact now")
+            )
+
+        case "future":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "最终结果", zhTW: "最終結果", en: "Final Outcome"),
+                promptQuestion: hasSpecificQuestion
+                    ? LocalizedText(
+                        zhCN: "顺着关键一步推进，「\(subj.zhCN)」接下来会迎来怎样的结果？",
+                        zhTW: "順著關鍵一步推進，「\(subj.zhTW)」接下來會迎來怎樣的結果？",
+                        en: "As this unfolds, where is \(subj.en) ultimately heading?"
+                    )
+                    : plainSlotRoleTitle(positionKey: position.key, fallback: position.title),
+                promptHint: LocalizedText(zhCN: "预判接下来的真实走向与最终落点", zhTW: "預判接下來的真實走向與最終落點", en: "Reveals the realistic trajectory and outcome")
+            )
+
+        case "mind":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "思绪卡点", zhTW: "思緒卡點", en: "Mental Knot"),
+                promptQuestion: hasSpecificQuestion
+                    ? LocalizedText(
+                        zhCN: "面对「\(subj.zhCN)」，你脑子里真正放不下的顾虑是什么？",
+                        zhTW: "面對「\(subj.zhTW)」，你腦子裡真正放不下的顧慮是什麼？",
+                        en: "Around \(subj.en), what thought loop or worry is draining you?"
+                    )
+                    : plainSlotRoleTitle(positionKey: position.key, fallback: position.title),
+                promptHint: LocalizedText(zhCN: "拆开反复内耗的表层念头与盲区", zhTW: "拆開反覆內耗的表層念頭與盲區", en: "Separates mental noise from actual reality")
+            )
+
+        case "body":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "现实行动", zhTW: "現實行動", en: "Real Action"),
+                promptQuestion: hasSpecificQuestion
+                    ? LocalizedText(
+                        zhCN: "想在现实中改善「\(subj.zhCN)」，最管用的落地动作是什么？",
+                        zhTW: "想在現實中改善「\(subj.zhTW)」，最管用的落地動作是什麼？",
+                        en: "For \(subj.en), what grounded daily action works best?"
+                    )
+                    : plainSlotRoleTitle(positionKey: position.key, fallback: position.title),
+                promptHint: LocalizedText(zhCN: "给出立刻就能执行、不悬空的现实动作", zhTW: "給出立刻就能執行、不懸空的現實動作", en: "Points to practical steps you can act on immediately")
+            )
+
+        case "spirit":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "内心答案", zhTW: "內心答案", en: "True Desire"),
+                promptQuestion: hasSpecificQuestion
+                    ? LocalizedText(
+                        zhCN: "剥开外界干扰后，关于「\(subj.zhCN)」你内心真正渴望什么？",
+                        zhTW: "剝開外界干擾後，關於「\(subj.zhTW)」你內心真正渴望什麼？",
+                        en: "Beneath external noise, what do you truly want regarding \(subj.en)?"
+                    )
+                    : plainSlotRoleTitle(positionKey: position.key, fallback: position.title),
+                promptHint: LocalizedText(zhCN: "对齐你心底最真实的直觉与长期价值", zhTW: "對齊你心底最真實的直覺與長期價值", en: "Reconnects you with your genuine inner compass")
+            )
+
+        case "your_heart":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "你的状态", zhTW: "你的狀態", en: "Your Side"),
+                promptQuestion: hasSpecificQuestion
+                    ? LocalizedText(
+                        zhCN: "围绕「\(subj.zhCN)」，你在这段关系里的真实状态与期待是什么？",
+                        zhTW: "圍繞「\(subj.zhTW)」，你在這段關係裡的真實狀態與期待是什麼？",
+                        en: "Regarding \(subj.en), how are you truly showing up in this bond?"
+                    )
+                    : plainSlotRoleTitle(positionKey: position.key, fallback: position.title),
+                promptHint: LocalizedText(zhCN: "照见你当前的真实投入、防备与需求", zhTW: "照見你當前的真實投入、防備與需求", en: "Reflects your emotional stance and unspoken needs")
+            )
+
+        case "partner_heart":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "TA的心意", zhTW: "TA的心意", en: "Their Heart"),
+                promptQuestion: hasSpecificQuestion
+                    ? LocalizedText(
+                        zhCN: "关于「\(subj.zhCN)」，TA 内心深处此刻是怎么看待你的？",
+                        zhTW: "關於「\(subj.zhTW)」，TA 內心深處此刻是怎麼看待你的？",
+                        en: "Regarding \(subj.en), how do they genuinely feel about you inside?"
+                    )
+                    : plainSlotRoleTitle(positionKey: position.key, fallback: position.title),
+                promptHint: LocalizedText(zhCN: "摊开对方没有明说的真实态度与顾虑", zhTW: "攤開對方沒有明說的真實態度與顧慮", en: "Surfaces the other person's true attitude beneath words")
+            )
+
+        case "bond_core":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "当下默契", zhTW: "當下默契", en: "Chemistry"),
+                promptQuestion: LocalizedText(
+                    zhCN: "你们两个人现在真实的相处磁场、默契与距离如何？",
+                    zhTW: "你們兩個人現在真實的相處磁場、默契與距離如何？",
+                    en: "What is the real emotional distance and chemistry between you right now?"
+                ),
+                promptHint: LocalizedText(zhCN: "评估双方当前的连接热度与互动张力", zhTW: "評估雙方當前的連接熱度與互動張力", en: "Measures current closeness and interaction rhythm")
+            )
+
+        case "hidden_challenge":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "核心卡点", zhTW: "核心卡點", en: "Main Block"),
+                promptQuestion: LocalizedText(
+                    zhCN: "挡在你们之间、最需要优先解开的核心卡点是什么？",
+                    zhTW: "擋在你們之間、最需要優先解開的核心卡點是什麼？",
+                    en: "What unspoken knot or friction is holding this connection back?"
+                ),
+                promptHint: LocalizedText(zhCN: "直指最容易引发误会或停滞的关键阻力", zhTW: "直指最容易引發誤會或停滯的關鍵阻力", en: "Highlights the hidden friction that needs clearing")
+            )
+
+        case "love_future":
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "关系走向", zhTW: "關係走向", en: "Next Trend"),
+                promptQuestion: hasSpecificQuestion
+                    ? LocalizedText(
+                        zhCN: "关于「\(subj.zhCN)」，这段关系接下来的最终走向如何？",
+                        zhTW: "關於「\(subj.zhTW)」，這段關係接下來的最終走向如何？",
+                        en: "Regarding \(subj.en), where is this relationship heading next?"
+                    )
+                    : plainSlotRoleTitle(positionKey: position.key, fallback: position.title),
+                promptHint: LocalizedText(zhCN: "看清这段关系后续的发展趋势与落点", zhTW: "看清這段關係後續的發展趨勢與落點", en: "Shows where the connection realistically lands next")
+            )
+
+        default:
+            // Celtic Cross (cc_*) or custom classic spread positions
+            let cleanTitle = stripLeadingNumberPrefix(from: position.title)
+            let promptQ = hasSpecificQuestion
+                ? LocalizedText(
+                    zhCN: "围绕「\(subj.zhCN)」· \(cleanTitle.zhCN)：\(position.description.zhCN)",
+                    zhTW: "圍繞「\(subj.zhTW)」· \(cleanTitle.zhTW)：\(position.description.zhTW)",
+                    en: "For \(subj.en) · \(cleanTitle.en): \(position.description.en)"
+                )
+                : plainSlotRoleTitle(positionKey: position.key, fallback: position.title)
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: cleanTitle,
+                promptQuestion: promptQ,
+                promptHint: position.description
+            )
+        }
+    }
+
+    private static func curatedPresetSlotPrompt(
+        presetId: String,
+        position: SpreadPosition
+    ) -> GeneratedSlotPrompt? {
+        switch (presetId, position.key) {
+        // general_1: 最近我最需要把握的转机和留意的盲点是什么？
+        case ("general_1", "past"):
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "潜在盲点", zhTW: "潛在盲點", en: "Blind Spot"),
+                promptQuestion: LocalizedText(
+                    zhCN: "最近我最容易忽略、需要提前留意的盲点是什么？",
+                    zhTW: "最近我最容易忽略、需要提前留意的盲點是什麼？",
+                    en: "What hidden blind spot should I watch out for right now?"
+                ),
+                promptHint: LocalizedText(zhCN: "揪出正在悄悄消耗精力的旧惯性", zhTW: "揪出正在悄悄消耗精力的舊慣性", en: "Exposes the overlooked habit draining momentum")
+            )
+        case ("general_1", "present"):
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "关键转机", zhTW: "關鍵轉機", en: "Key Opening"),
+                promptQuestion: LocalizedText(
+                    zhCN: "眼下已经浮现、最值得我一把抓住的关键转机是什么？",
+                    zhTW: "眼下已經浮現、最值得我一把抓住的關鍵轉機是什麼？",
+                    en: "What emerging opportunity is most worth seizing right now?"
+                ),
+                promptHint: LocalizedText(zhCN: "锁定当下最具突破价值的窗口", zhTW: "鎖定當下最具突破價值的窗口", en: "Pinpoints the highest-upside opening in front of you")
+            )
+        case ("general_1", "future"):
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "把握后结果", zhTW: "把握後結果", en: "Breakthrough"),
+                promptQuestion: LocalizedText(
+                    zhCN: "避开盲点并抓住转机后，接下来会迎来什么好局面？",
+                    zhTW: "避開盲點並抓住轉機後，接下來會迎來什麼好局面？",
+                    en: "Once I clear that blind spot and act, what outcome opens up?"
+                ),
+                promptHint: LocalizedText(zhCN: "看调整发力点后的新局面", zhTW: "看調整發力點後的新局面", en: "Shows the payoff after recalibrating focus")
+            )
+
+        // career_1: 当前工作或学业卡在瓶颈，问题根源在哪、该怎么破局？
+        case ("career_1", "past"):
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "瓶颈根源", zhTW: "瓶頸根源", en: "Plateau Root"),
+                promptQuestion: LocalizedText(
+                    zhCN: "当前工作或学业卡在瓶颈，真正的问题根源出在哪里？",
+                    zhTW: "當前工作或學業卡在瓶頸，真正的問題根源出在哪裡？",
+                    en: "Why am I hitting this plateau at work or study—what is the true root?"
+                ),
+                promptHint: LocalizedText(zhCN: "定位让你使不上劲的底层症结", zhTW: "定位讓你使不上勁的底層癥結", en: "Identifies the real bottleneck holding progress back")
+            )
+        case ("career_1", "present"):
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "破局抓手", zhTW: "破局抓手", en: "Breakthrough"),
+                promptQuestion: LocalizedText(
+                    zhCN: "想要打破眼前的瓶颈，现在最该从哪件事切入破局？",
+                    zhTW: "想要打破眼前的瓶頸，現在最該從哪件事切入破局？",
+                    en: "What concrete lever should I pull right now to break through?"
+                ),
+                promptHint: LocalizedText(zhCN: "给出最直接有效的破局切入点", zhTW: "給出最直接有效的破局切入點", en: "Reveals your most effective breakthrough move")
+            )
+        case ("career_1", "future"):
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "破局走势", zhTW: "破局走勢", en: "Next Stage"),
+                promptQuestion: LocalizedText(
+                    zhCN: "顺着这个破局方向推进，工作或学业会迎来怎样的转机？",
+                    zhTW: "順著這個破局方向推進，工作或學業會迎來怎樣的轉機？",
+                    en: "After applying this shift, how will my work or study trajectory open up?"
+                ),
+                promptHint: LocalizedText(zhCN: "预判跨过瓶颈后的新阶段成果", zhTW: "預判跨過瓶頸後的新階段成果", en: "Shows the momentum waiting past the plateau")
+            )
+
+        // wealth_1: 近期我的财运整体走势如何？有什么增收机会或破财隐患？
+        case ("wealth_1", "past"):
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "破财隐患", zhTW: "破財隱患", en: "Leak Risk"),
+                promptQuestion: LocalizedText(
+                    zhCN: "近期财务上最需要捂紧钱包、提前避开的破财隐患是什么？",
+                    zhTW: "近期財務上最需要捂緊錢包、提前避開的破財隱患是什麼？",
+                    en: "What financial leak or hidden risk should I guard against right now?"
+                ),
+                promptHint: LocalizedText(zhCN: "排查冲动支出或高风险损耗点", zhTW: "排查衝動支出或高風險損耗點", en: "Flags avoidable drains on your resources")
+            )
+        case ("wealth_1", "present"):
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "增收机会", zhTW: "增收機會", en: "Income Upside"),
+                promptQuestion: LocalizedText(
+                    zhCN: "眼下最值得发力把握的增收机会或进账突破口在哪里？",
+                    zhTW: "眼下最值得發力把握的增收機會或進帳突破口在哪裡？",
+                    en: "Where does my strongest income opportunity or upside sit right now?"
+                ),
+                promptHint: LocalizedText(zhCN: "锁定最容易带来正回报的发力方向", zhTW: "鎖定最容易帶來正回報的發力方向", en: "Highlights the best avenue for growing income")
+            )
+        case ("wealth_1", "future"):
+            return GeneratedSlotPrompt(
+                positionIndex: position.index,
+                positionKey: position.key,
+                badgeLabel: LocalizedText(zhCN: "财运走势", zhTW: "財運走勢", en: "Money Trend"),
+                promptQuestion: LocalizedText(
+                    zhCN: "做好攻守平衡后，近期整体财运最终会走向怎样的状态？",
+                    zhTW: "做好攻守平衡後，近期整體財運最終會走向怎樣的狀態？",
+                    en: "How will my overall financial trend land over the coming period?"
+                ),
+                promptHint: LocalizedText(zhCN: "看清近期现金流与收益的整体落点", zhTW: "看清近期現金流與收益的整體落點", en: "Projects your upcoming financial stability and flow")
+            )
+
+        default:
+            return nil
+        }
+    }
+
+    // MARK: - Preset Catalog Lookup & Natural-Language Clause Extraction
+
+    private static let presetProfiles: [PresetDecompositionProfile] = [
+        PresetDecompositionProfile(
+            presetId: "general_0",
+            focusSubject: LocalizedText(zhCN: "心里挂念的这件事", zhTW: "心裡掛念的這件事", en: "the matter on your mind")
+        ),
+        PresetDecompositionProfile(
+            presetId: "general_1",
+            focusSubject: LocalizedText(zhCN: "近期转机与盲点", zhTW: "近期轉機與盲點", en: "upcoming opportunity & blind spot")
+        ),
+        PresetDecompositionProfile(
+            presetId: "general_2",
+            focusSubject: LocalizedText(zhCN: "未来一个月精力重心", zhTW: "未來一個月精力重心", en: "next month's energy focus")
+        ),
+        PresetDecompositionProfile(
+            presetId: "general_3",
+            focusSubject: LocalizedText(zhCN: "眼前的处境", zhTW: "眼前的處境", en: "your current situation")
+        ),
+        PresetDecompositionProfile(
+            presetId: "love_0",
+            focusSubject: LocalizedText(zhCN: "TA 的真心与关系卡点", zhTW: "TA 的真心與關係卡點", en: "their true feelings & core block")
+        ),
+        PresetDecompositionProfile(
+            presetId: "love_1",
+            focusSubject: LocalizedText(zhCN: "这段关系能否更进一步", zhTW: "這段關係能否更進一步", en: "whether our connection grows closer")
+        ),
+        PresetDecompositionProfile(
+            presetId: "love_2",
+            focusSubject: LocalizedText(zhCN: "主动联系与保持距离的取舍", zhTW: "主動聯繫與保持距離的取捨", en: "reaching out vs. giving space"),
+            choiceA: LocalizedText(zhCN: "主动联系推进", zhTW: "主動聯繫推進", en: "Reach Out Proactively"),
+            choiceB: LocalizedText(zhCN: "保持距离观察", zhTW: "保持距離觀察", en: "Give Space & Observe")
+        ),
+        PresetDecompositionProfile(
+            presetId: "love_3",
+            focusSubject: LocalizedText(zhCN: "近期正缘感情机会", zhTW: "近期正緣感情機會", en: "a worthwhile romantic opportunity")
+        ),
+        PresetDecompositionProfile(
+            presetId: "career_0",
+            focusSubject: LocalizedText(zhCN: "准备中的面试/考试/项目", zhTW: "準備中的面試/考試/項目", en: "your interview, exam, or key project")
+        ),
+        PresetDecompositionProfile(
+            presetId: "career_1",
+            focusSubject: LocalizedText(zhCN: "工作或学业瓶颈破局", zhTW: "工作或學業瓶頸破局", en: "breaking through your work/study plateau")
+        ),
+        PresetDecompositionProfile(
+            presetId: "career_2",
+            focusSubject: LocalizedText(zhCN: "跳槽新机会与留守现岗", zhTW: "跳槽新機會與留守現崗", en: "switching roles vs. staying"),
+            choiceA: LocalizedText(zhCN: "尝试新工作机会", zhTW: "嘗試新工作機會", en: "Pursue New Move"),
+            choiceB: LocalizedText(zhCN: "留在现有岗位", zhTW: "留在現有崗位", en: "Stay in Current Role")
+        ),
+        PresetDecompositionProfile(
+            presetId: "career_3",
+            focusSubject: LocalizedText(zhCN: "未来三个月职场关键", zhTW: "未來三個月職場關鍵", en: "next three months' career priority")
+        ),
+        PresetDecompositionProfile(
+            presetId: "wealth_0",
+            focusSubject: LocalizedText(zhCN: "眼前的投入、合作或支出", zhTW: "眼前的投入、合作或支出", en: "this investment or major expense")
+        ),
+        PresetDecompositionProfile(
+            presetId: "wealth_1",
+            focusSubject: LocalizedText(zhCN: "近期财运增收与隐患", zhTW: "近期財運增收與隱患", en: "upcoming money flow & risk")
+        ),
+        PresetDecompositionProfile(
+            presetId: "wealth_2",
+            focusSubject: LocalizedText(zhCN: "稳健储蓄与开拓副业渠道", zhTW: "穩健儲蓄與開拓副業渠道", en: "conservative saving vs. side income"),
+            choiceA: LocalizedText(zhCN: "稳健守成储蓄", zhTW: "穩健守成儲蓄", en: "Conservative Saving"),
+            choiceB: LocalizedText(zhCN: "开拓副业渠道", zhTW: "開拓副業渠道", en: "Launch Side Channel")
+        ),
+        PresetDecompositionProfile(
+            presetId: "wealth_3",
+            focusSubject: LocalizedText(zhCN: "调整财务规划稳住收入", zhTW: "調整財務規劃穩住收入", en: "easing pressure & stabilizing income")
+        ),
+        PresetDecompositionProfile(
+            presetId: "decision_0",
+            focusSubject: LocalizedText(zhCN: "方案 A 与方案 B 的抉择", zhTW: "方案 A 與方案 B 的抉擇", en: "Option A vs. Option B"),
+            choiceA: LocalizedText(zhCN: "方案 A", zhTW: "方案 A", en: "Option A"),
+            choiceB: LocalizedText(zhCN: "方案 B", zhTW: "方案 B", en: "Option B")
+        ),
+        PresetDecompositionProfile(
+            presetId: "decision_1",
+            focusSubject: LocalizedText(zhCN: "眼前之事的进退时机", zhTW: "眼前之事的進退時機", en: "acting decisively vs. waiting"),
+            choiceA: LocalizedText(zhCN: "果断出手推进", zhTW: "果斷出手推進", en: "Take Decisive Action"),
+            choiceB: LocalizedText(zhCN: "暂缓等待时机", zhTW: "暫緩等待時機", en: "Pause for Timing")
+        ),
+        PresetDecompositionProfile(
+            presetId: "decision_2",
+            focusSubject: LocalizedText(zhCN: "继续坚持与放手止损", zhTW: "繼續堅持與放手止損", en: "keeping at it vs. letting go"),
+            choiceA: LocalizedText(zhCN: "继续坚持投入", zhTW: "繼續堅持投入", en: "Keep Investing"),
+            choiceB: LocalizedText(zhCN: "及时放手止损", zhTW: "及時放手止損", en: "Let Go Cleanly")
+        ),
+        PresetDecompositionProfile(
+            presetId: "decision_3",
+            focusSubject: LocalizedText(zhCN: "顺着内心做出改变", zhTW: "順著內心做出改變", en: "following your gut to make a change"),
+            choiceA: LocalizedText(zhCN: "顺着内心改变", zhTW: "順著內心改變", en: "Make the Change"),
+            choiceB: LocalizedText(zhCN: "维持现状", zhTW: "維持現狀", en: "Stay Put")
+        ),
+        PresetDecompositionProfile(
+            presetId: "growth_0",
+            focusSubject: LocalizedText(zhCN: "缓解近期焦虑与内耗", zhTW: "緩解近期焦慮與內耗", en: "easing anxiety & restoring calm")
+        ),
+        PresetDecompositionProfile(
+            presetId: "growth_1",
+            focusSubject: LocalizedText(zhCN: "当下困扰背后的提醒", zhTW: "當下困擾背後的提醒", en: "the lesson inside your current struggle")
+        ),
+        PresetDecompositionProfile(
+            presetId: "growth_2",
+            focusSubject: LocalizedText(zhCN: "被忽略的内在破局优势", zhTW: "被忽略的內在破局優勢", en: "your overlooked inner strength")
+        ),
+        PresetDecompositionProfile(
+            presetId: "growth_3",
+            focusSubject: LocalizedText(zhCN: "想法、行动与内心渴望对齐", zhTW: "想法、行動與內心渴望對齊", en: "realigning thoughts, actions & heart")
+        ),
+    ]
+
+    private static func normalizeForPresetMatch(_ text: String) -> String {
+        text
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "？", with: "")
+            .replacingOccurrences(of: "?", with: "")
+            .replacingOccurrences(of: "。", with: "")
+            .replacingOccurrences(of: ".", with: "")
+    }
+
+    private static func matchPresetProfile(for question: String) -> PresetDecompositionProfile? {
+        let normalized = normalizeForPresetMatch(question)
+        guard !normalized.isEmpty else { return nil }
+
+        for topic in ReadingTopic.allCases {
+            for template in presetQuestions(for: topic) {
+                let candidates = [
+                    normalizeForPresetMatch(template.question.zhCN),
+                    normalizeForPresetMatch(template.question.zhTW),
+                    normalizeForPresetMatch(template.question.en),
+                ]
+                if candidates.contains(normalized) {
+                    return presetProfiles.first(where: { $0.presetId == template.id })
+                }
+            }
+        }
+        return nil
+    }
+
+    private static func resolveTwoChoiceOptions(
+        question: String,
+        topic: ReadingTopic,
+        matchedPreset: PresetDecompositionProfile? = nil
+    ) -> (choiceA: LocalizedText, choiceB: LocalizedText) {
+        let preset = matchedPreset ?? matchPresetProfile(for: question)
+        if let a = preset?.choiceA, let b = preset?.choiceB {
+            return (a, b)
+        }
+
+        if let extracted = extractCustomTwoChoicePair(from: question) {
+            return extracted
+        }
+
+        let lowered = question.lowercased()
+        let mentionsLiteralAB = lowered.contains("方案a") || lowered.contains("方案 a")
+            || lowered.contains("option a") || lowered.contains("path a")
+        if question.isEmpty || mentionsLiteralAB {
+            return (
+                LocalizedText(zhCN: "方案 A", zhTW: "方案 A", en: "Option A"),
+                LocalizedText(zhCN: "方案 B", zhTW: "方案 B", en: "Option B")
+            )
+        }
+
+        // Non-binary custom question paired with 5-card comparison depth: contrast active push vs. steady observation
+        switch topic {
+        case .love:
+            return (
+                LocalizedText(zhCN: "主动靠近推进", zhTW: "主動靠近推進", en: "Step Closer Actively"),
+                LocalizedText(zhCN: "留出空间观望", zhTW: "留出空間觀望", en: "Give Space & Observe")
+            )
+        case .career:
+            return (
+                LocalizedText(zhCN: "主动突破求变", zhTW: "主動突破求變", en: "Push for Change"),
+                LocalizedText(zhCN: "稳扎稳打蓄力", zhTW: "穩紮穩打蓄力", en: "Consolidate Steadily")
+            )
+        case .wealth:
+            return (
+                LocalizedText(zhCN: "积极投入拓展", zhTW: "積極投入拓展", en: "Actively Expand"),
+                LocalizedText(zhCN: "稳健保守求稳", zhTW: "穩健保守求穩", en: "Conserve & Hold")
+            )
+        case .general, .decision, .growth:
+            return (
+                LocalizedText(zhCN: "果断出手推进", zhTW: "果斷出手推進", en: "Act Decisively Now"),
+                LocalizedText(zhCN: "暂缓稳守观望", zhTW: "暫緩穩守觀望", en: "Pause & Observe")
+            )
+        }
+    }
+
+    private static func isLiteralOptionABPair(_ a: LocalizedText, _ b: LocalizedText) -> Bool {
+        let normA = a.zhCN.replacingOccurrences(of: " ", with: "").lowercased()
+        let normB = b.zhCN.replacingOccurrences(of: " ", with: "").lowercased()
+        let normAEN = a.en.replacingOccurrences(of: " ", with: "").lowercased()
+        let normBEN = b.en.replacingOccurrences(of: " ", with: "").lowercased()
+        return (normA == "方案a" && normB == "方案b") || (normAEN == "optiona" && normBEN == "optionb")
+    }
+
+    private static func compactChoiceBadge(_ text: LocalizedText) -> LocalizedText {
+        LocalizedText(
+            zhCN: truncateClause(text.zhCN, maxCount: 7),
+            zhTW: truncateClause(text.zhTW, maxCount: 7),
+            en: truncateEnglishClause(text.en, maxWords: 3, maxChars: 20)
+        )
+    }
+
+    private static func truncateClause(_ value: String, maxCount: Int) -> String {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count > maxCount else { return trimmed }
+        return String(trimmed.prefix(maxCount))
+    }
+
+    private static func truncateEnglishClause(_ value: String, maxWords: Int, maxChars: Int) -> String {
+        let words = value.split(separator: " ")
+        let joined = words.prefix(maxWords).joined(separator: " ")
+        if joined.count <= maxChars {
+            return joined
+        }
+        return String(joined.prefix(maxChars)).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func extractCustomTwoChoicePair(
+        from question: String
+    ) -> (choiceA: LocalizedText, choiceB: LocalizedText)? {
+        let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        let lowered = trimmed.lowercased()
+        if lowered.contains("方案a") || lowered.contains("方案 a") || lowered.contains("option a") {
+            return (
+                LocalizedText(zhCN: "方案 A", zhTW: "方案 A", en: "Option A"),
+                LocalizedText(zhCN: "方案 B", zhTW: "方案 B", en: "Option B")
+            )
+        }
+
+        // 1. CJK binary connectors ("还是", "還是", "或者", "抑或", "或是")
+        let cjkConnectors = ["还是", "還是", "或者", "抑或", "或是"]
+        for connector in cjkConnectors {
+            if let range = trimmed.range(of: connector) {
+                let rawLeft = String(trimmed[..<range.lowerBound])
+                let rawRight = String(trimmed[range.upperBound...])
+                let cleanA = cleanCJKChoiceClauseA(rawLeft)
+                let cleanB = cleanCJKChoiceClauseB(rawRight)
+                if cleanA.count >= 2, cleanB.count >= 2,
+                   cleanA.count <= 20, cleanB.count <= 20,
+                   cleanA != cleanB {
+                    return (
+                        LocalizedText(zhCN: cleanA, zhTW: cleanA, en: cleanA),
+                        LocalizedText(zhCN: cleanB, zhTW: cleanB, en: cleanB)
+                    )
+                }
+            }
+        }
+
+        // 2. English binary connectors (" vs. ", " vs ", " versus ", " or ")
+        let englishConnectors = [" vs. ", " vs ", " versus ", " or "]
+        for connector in englishConnectors {
+            if let range = trimmed.range(of: connector, options: [.caseInsensitive]) {
+                let rawLeft = String(trimmed[..<range.lowerBound])
+                let rawRight = String(trimmed[range.upperBound...])
+                let cleanA = cleanEnglishChoiceClauseA(rawLeft)
+                let cleanB = cleanEnglishChoiceClauseB(rawRight)
+                if cleanA.count >= 2, cleanB.count >= 2,
+                   cleanA.count <= 40, cleanB.count <= 40,
+                   cleanA.lowercased() != cleanB.lowercased() {
+                    return (
+                        LocalizedText(zhCN: cleanA, zhTW: cleanA, en: cleanA),
+                        LocalizedText(zhCN: cleanB, zhTW: cleanB, en: cleanB)
+                    )
+                }
+            }
+        }
+
+        return nil
+    }
+
+    private static func cleanCJKChoiceClauseA(_ raw: String) -> String {
+        let trimPunct = CharacterSet.whitespacesAndNewlines.union(
+            CharacterSet(charactersIn: "，,、；;：:？?。!！「」\"'（）()")
+        )
+        var clause = raw.trimmingCharacters(in: trimPunct)
+        let clauseDelimiters = CharacterSet(charactersIn: "，,；;：:。！？!?")
+        if let lastPart = clause.components(separatedBy: clauseDelimiters).last(where: { !$0.trimmingCharacters(in: trimPunct).isEmpty }) {
+            clause = lastPart.trimmingCharacters(in: trimPunct)
+        }
+
+        let prefixes = [
+            "现阶段我是该", "現階段我是該", "我现在是该", "我現在是該", "我现在该", "我現在該",
+            "接下来我是该", "接下來我是該", "到底我是该", "究竟我是该",
+            "我是应该", "我是應該", "我是不是该", "我是不是該", "我是该", "我是該",
+            "我应该", "我應該", "我要不要", "该不该", "該不該", "要不要",
+            "现在该", "現在該", "现阶段该", "現階段該", "我该", "我該",
+            "到底该", "到底該", "究竟该", "究竟該", "是该", "是該", "是先",
+            "应该", "應該", "选择", "選擇", "该", "該",
+        ]
+        for prefix in prefixes where clause.hasPrefix(prefix) {
+            let candidate = String(clause.dropFirst(prefix.count)).trimmingCharacters(in: trimPunct)
+            if candidate.count >= 2 {
+                clause = candidate
+                break
+            }
+        }
+
+        let suffixes = ["比较好", "比較好", "更好", "好呢", "呢", "吗", "嗎", "吧"]
+        for suffix in suffixes where clause.hasSuffix(suffix) {
+            let candidate = String(clause.dropLast(suffix.count)).trimmingCharacters(in: trimPunct)
+            if candidate.count >= 2 {
+                clause = candidate
+                break
+            }
+        }
+        return clause
+    }
+
+    private static func cleanCJKChoiceClauseB(_ raw: String) -> String {
+        let trimPunct = CharacterSet.whitespacesAndNewlines.union(
+            CharacterSet(charactersIn: "，,、；;：:？?。!！「」\"'（）()—-")
+        )
+        var clause = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let stopDelimiters = CharacterSet(charactersIn: "，,；;？?。！!—")
+        if let firstPart = clause.components(separatedBy: stopDelimiters).first {
+            clause = firstPart.trimmingCharacters(in: trimPunct)
+        }
+
+        let prefixes = ["应该", "應該", "该", "該", "选择", "選擇", "去选", "去選"]
+        for prefix in prefixes where clause.hasPrefix(prefix) {
+            let candidate = String(clause.dropFirst(prefix.count)).trimmingCharacters(in: trimPunct)
+            if candidate.count >= 2 {
+                clause = candidate
+                break
+            }
+        }
+
+        let trailingEvaluations = [
+            "哪条路发展更好", "哪條路發展更好", "哪条路更适合我", "哪條路更適合我",
+            "哪个更适合我", "哪個更適合我", "哪边更好", "哪邊更好", "哪个更好", "哪個更好",
+            "更适合我", "更適合我", "发展更好", "發展更好", "比较好", "比較好",
+            "更划算", "更稳妥", "更穩妥", "更好呢", "更好吗", "更好嗎", "更好",
+            "好一些", "好一点", "好一點", "合适", "合適", "好呢", "呢", "吗", "嗎", "吧",
+        ]
+        for suffix in trailingEvaluations where clause.hasSuffix(suffix) {
+            let candidate = String(clause.dropLast(suffix.count)).trimmingCharacters(in: trimPunct)
+            if candidate.count >= 2 {
+                clause = candidate
+                break
+            }
+        }
+        return clause
+    }
+
+    private static func cleanEnglishChoiceClauseA(_ raw: String) -> String {
+        let trimPunct = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",;:?.!\"'—-"))
+        var clause = raw.trimmingCharacters(in: trimPunct)
+        if let lastComma = clause.components(separatedBy: ",").last {
+            let trimmedLast = lastComma.trimmingCharacters(in: trimPunct)
+            if trimmedLast.count >= 3 {
+                clause = trimmedLast
+            }
+        }
+        let lower = clause.lowercased()
+        let prefixes = [
+            "between ", "should i ", "shall i ", "do i ", "would it be better to ",
+            "is it better to ", "whether to ", "whether i should ", "can i ",
+        ]
+        for prefix in prefixes where lower.hasPrefix(prefix) {
+            let dropped = String(clause.dropFirst(prefix.count)).trimmingCharacters(in: trimPunct)
+            if dropped.count >= 2 {
+                clause = dropped
+                break
+            }
+        }
+        return capitalizeFirstLetter(clause)
+    }
+
+    private static func cleanEnglishChoiceClauseB(_ raw: String) -> String {
+        let trimPunct = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",;:?.!\"'—-"))
+        var clause = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        for sep in ["—", " - ", ",", "?", ".", ";"] {
+            if let first = clause.components(separatedBy: sep).first {
+                clause = first
+            }
+        }
+        clause = clause.trimmingCharacters(in: trimPunct)
+        let lower = clause.lowercased()
+        let suffixes = [
+            " right now", " for better results", " long-term", " long term",
+            " better", " instead",
+        ]
+        for suffix in suffixes where lower.hasSuffix(suffix) {
+            let candidate = String(clause.dropLast(suffix.count)).trimmingCharacters(in: trimPunct)
+            if candidate.count >= 3 {
+                clause = candidate
+                break
+            }
+        }
+        return capitalizeFirstLetter(clause)
+    }
+
+    private static func capitalizeFirstLetter(_ value: String) -> String {
+        guard let first = value.first else { return value }
+        return String(first).uppercased() + value.dropFirst()
+    }
+
+    private static func extractFocusSubject(from question: String, topic: ReadingTopic) -> LocalizedText {
+        let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return resolveDisplayQuestion(trimmed: "", topic: topic)
+        }
+
+        let punct = CharacterSet.whitespacesAndNewlines.union(
+            CharacterSet(charactersIn: "？?。！!，,；;：:「」\"'")
+        )
+        var core = trimmed.trimmingCharacters(in: punct)
+
+        // Take the most informative leading clause if the second clause is purely an interrogative tail
+        let parts = core.components(separatedBy: CharacterSet(charactersIn: "，,？?；;")).map {
+            $0.trimmingCharacters(in: punct)
+        }.filter { !$0.isEmpty }
+
+        if let first = parts.first, first.count >= 4 {
+            let tailTokens = [
+                "能不能", "会不会", "會不會", "该怎么", "該怎麼", "如何", "怎么", "怎麼",
+                "什么", "什麼", "好吗", "好嗎", "顺利吗", "順利嗎", "结果如何", "結果如何",
+            ]
+            if parts.count >= 2 {
+                let second = parts[1]
+                if tailTokens.contains(where: { second.contains($0) }) || first.count >= 7 {
+                    core = first
+                }
+            }
+        }
+
+        let leadingFillers = ["请问", "請問", "我想问", "我想問", "想问一下", "想問一下", "关于", "關於", "帮我看看", "幫我看看"]
+        for filler in leadingFillers where core.hasPrefix(filler) {
+            let candidate = String(core.dropFirst(filler.count)).trimmingCharacters(in: punct)
+            if candidate.count >= 3 {
+                core = candidate
+                break
+            }
+        }
+
+        let trailingInterrogatives = [
+            "接下来会顺利解决吗", "接下來會順利解決嗎", "会顺利吗", "會順利嗎",
+            "能拿到理想结果吗", "能拿到理想結果嗎", "能成功吗", "能成功嗎",
+            "值得现在推进吗", "值得現在推進嗎", "能更进一步吗", "能更進一步嗎",
+            "怎么样", "怎麼樣", "好不好", "可以吗", "可以嗎", "吗", "嗎", "呢",
+        ]
+        for suffix in trailingInterrogatives where core.hasSuffix(suffix) {
+            let candidate = String(core.dropLast(suffix.count)).trimmingCharacters(in: punct)
+            if candidate.count >= 3 {
+                core = candidate
+                break
+            }
+        }
+
+        if core.count > 18 {
+            core = String(core.prefix(18))
+        }
+        return LocalizedText(zhCN: core, zhTW: core, en: core)
+    }
+
+    private static func stripLeadingNumberPrefix(from title: LocalizedText) -> LocalizedText {
+        func clean(_ s: String) -> String {
+            if let range = s.range(of: "·") {
+                return String(s[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            return s
+        }
+        return LocalizedText(zhCN: clean(title.zhCN), zhTW: clean(title.zhTW), en: clean(title.en))
     }
 }

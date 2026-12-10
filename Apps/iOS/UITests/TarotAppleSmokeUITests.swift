@@ -96,7 +96,15 @@ final class TarotAppleSmokeUITests: XCTestCase {
 
         attachScreenshot(named: "02-Home-TopicSwitched-Crossroads")
 
-        // 3. Test Preset Question Selection, Clear Button, and Reading Depth Chips
+        // 3. Verify Home 4-Deck Visual Showcase is immediately visible & hittable ABOVE THE FOLD before any scrolling
+        let homeMarseilleDeckBtn = app.buttons["tarot.home.deck.marseilleCathedral"]
+        XCTAssertTrue(
+            homeMarseilleDeckBtn.waitForExistence(timeout: 5) && homeMarseilleDeckBtn.isHittable,
+            "Home 4-Deck Visual Showcase must be immediately visible and hittable on the first screen without scrolling"
+        )
+        homeMarseilleDeckBtn.tap()
+
+        // Test Preset Question Selection, Clear Button, and Reading Depth Chips
         let decisionPreset0 = app.buttons["tarot.home.preset.decision_0"]
         scrollToElementIfNeeded(decisionPreset0, in: app, maxSwipes: 2)
         decisionPreset0.tap()
@@ -112,63 +120,76 @@ final class TarotAppleSmokeUITests: XCTestCase {
         XCTAssertTrue(clearQuestionBtn.waitForExistence(timeout: 5), "Second preset selection must populate question box")
 
         let quickOneChip = app.buttons["tarot.home.depth.quick-one"]
-        scrollToElementIfNeeded(quickOneChip, in: app, maxSwipes: 3)
+        scrollToElementIfNeeded(quickOneChip, in: app, maxSwipes: 2)
         quickOneChip.tap()
 
         let deepFiveChip = app.buttons["tarot.home.depth.deep-five"]
         deepFiveChip.tap()
 
-        // Verify Home 4-Deck Switcher allows live Tarot deck switching before drawing
-        let homeMarseilleDeckBtn = app.buttons["tarot.home.deck.marseilleCathedral"]
-        scrollToElementIfNeeded(homeMarseilleDeckBtn, in: app, maxSwipes: 3)
-        XCTAssertTrue(homeMarseilleDeckBtn.waitForExistence(timeout: 5), "Home must expose selectable Tarot deck editions")
-        homeMarseilleDeckBtn.tap()
-
-        // 4. Launch Gacha-Style Guided Card Table directly from Question Console
+        // 4. Launch Dedicated Full-Screen 2D Omni-Directional Card-Drawing Sanctuary directly from Question Console
         let startDrawBtn = app.buttons["tarot.home.startQuestionDraw"]
-        scrollDownToElementIfNeeded(startDrawBtn, in: app, maxSwipes: 2)
-        scrollToElementIfNeeded(startDrawBtn, in: app, maxSwipes: 3)
+        scrollToElementIfNeeded(startDrawBtn, in: app, maxSwipes: 2)
         startDrawBtn.tap()
 
         let questionBanner = app.descendants(matching: .any)["tarot.ritual.questionBanner"].firstMatch
-        XCTAssertTrue(questionBanner.waitForExistence(timeout: 8), "Guided Card Table must anchor the current single prompt at the top")
+        XCTAssertTrue(questionBanner.waitForExistence(timeout: 8), "Dedicated Card-Drawing Sanctuary must anchor the current prompt HUD at the top")
         XCTAssertFalse(app.staticTexts["你关心的问题"].exists, "Redundant meta-header '你关心的问题' must not appear")
 
-        // Switch deck edition live on the Card Table (e.g. Thoth Esoteric Prism)
+        let drawCanvas = app.descendants(matching: .any)["tarot.draw.canvas"].firstMatch
+        XCTAssertTrue(drawCanvas.waitForExistence(timeout: 5), "Dedicated 2D omni-directional 78-card star canvas must exist")
+
+        let drawTray = app.descendants(matching: .any)["tarot.draw.tray"].firstMatch
+        XCTAssertTrue(drawTray.waitForExistence(timeout: 5), "Floating bottom 问题组 (Question Group) dock must exist")
+
+        // Verify `decision_1` generates bespoke sub-prompts ("果断出手推进" / "暂缓等待时机") with zero "方案 A / 方案 B / Option A / Option B"
+        let slot1Prompt = app.descendants(matching: .any)["tarot.draw.tray.slot.1"].firstMatch
+        XCTAssertTrue(slot1Prompt.waitForExistence(timeout: 5))
+        let genericOptionPredicate = NSPredicate(
+            format: "label CONTAINS '方案 A' OR label CONTAINS '方案 B' OR label CONTAINS[c] 'Option A' OR label CONTAINS[c] 'Option B'"
+        )
+        XCTAssertFalse(
+            app.staticTexts.containing(genericOptionPredicate).firstMatch.exists,
+            "Built-in binary question decision_1 must dynamically generate tailored sub-prompts instead of generic '方案 A / 方案 B'"
+        )
+
+        // Switch deck edition live inside the Sanctuary HUD (e.g. Thoth Esoteric Prism)
         let drawThothDeckBtn = app.buttons["tarot.draw.deck.thothAlchemy"]
-        XCTAssertTrue(drawThothDeckBtn.waitForExistence(timeout: 5), "Card Table must allow live switching across 4 Tarot decks")
+        XCTAssertTrue(drawThothDeckBtn.waitForExistence(timeout: 5), "Sanctuary HUD must allow live switching across 4 Tarot decks")
         drawThothDeckBtn.tap()
 
+        // Exercise 2D omni-directional drag (left/right & up/down) in the clear center star field, then recenter via Reshuffle
+        let canvasCenter = app.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.49))
+        canvasCenter.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.24, dy: 0.49)))
+        canvasCenter.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.49)))
+        canvasCenter.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.37)))
+        canvasCenter.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.61)))
+
         let reshuffleBtn = app.buttons["tarot.ritual.reshuffle"]
-        scrollToElementIfNeeded(reshuffleBtn, in: app, maxSwipes: 3)
-        XCTAssertTrue(reshuffleBtn.waitForExistence(timeout: 5), "Inline Reshuffle button must be visible")
+        XCTAssertTrue(reshuffleBtn.waitForExistence(timeout: 5), "Top HUD Reshuffle button must be visible")
         reshuffleBtn.tap()
 
-        // Gacha 1-prompt-1-tap: tap 1st card -> immediately flips face-up into tray & shows 1-line takeaway banner!
+        // Tap 1st card on 2D canvas -> triggers 180° 3D flip & flies into bottom 问题组 dock!
         let fanCard0 = app.buttons["tarot.fan.card.0"]
-        scrollDownToElementIfNeeded(fanCard0, in: app, maxSwipes: 1)
-        scrollToElementIfNeeded(fanCard0, in: app, maxSwipes: 2)
         XCTAssertTrue(fanCard0.waitForExistence(timeout: 5))
         fanCard0.tap()
 
         let justFlippedBanner = app.descendants(matching: .any)["tarot.draw.justFlippedBanner"].firstMatch
         XCTAssertTrue(
             justFlippedBanner.waitForExistence(timeout: 5),
-            "Tapping a card must immediately flip & deposit it face-up with a 1-line plain takeaway"
+            "Tapping a card must flip & fly it into 问题组 with a 1-line plain takeaway"
         )
 
         let fanCard27 = app.buttons["tarot.fan.card.27"]
-        scrollToElementIfNeeded(fanCard27, in: app, maxSwipes: 2)
         XCTAssertTrue(fanCard27.waitForExistence(timeout: 5))
         fanCard27.tap()
 
-        attachScreenshot(named: "03-Gacha-CardTable-ImmediateFlipTray")
+        attachScreenshot(named: "03-Dedicated-2D-Sanctuary-3DFlip-QuestionGroup")
 
         let quickDrawBtn = app.buttons["tarot.ritual.quickDraw"]
-        scrollToElementIfNeeded(quickDrawBtn, in: app, maxSwipes: 3)
+        XCTAssertTrue(quickDrawBtn.waitForExistence(timeout: 5))
         quickDrawBtn.tap()
 
-        // 5. Verify Showcase Strip & Direct Plain-Spoken Answer Report (already face-up, zero filler headers)
+        // 5. Verify Showcase Strip & Direct Plain-Spoken Answer Report (bespoke choices, zero "方案 A / 方案 B")
         let firstRevealSlot = app.buttons["tarot.reveal.slot.0"]
         XCTAssertTrue(firstRevealSlot.waitForExistence(timeout: 8), "Revealed showcase card slot 0 must appear as a unique button")
         firstRevealSlot.tap()
@@ -179,7 +200,11 @@ final class TarotAppleSmokeUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["针对你问题的直接回答"].exists, "Redundant '针对你问题的直接回答' label must be completely removed")
 
         let twoPathsCard = app.descendants(matching: .any)["tarot.answer.twoPaths"].firstMatch
-        XCTAssertTrue(twoPathsCard.waitForExistence(timeout: 5), "Two-Path Option A vs Option B comparison must render for 5-card Crossroads reading")
+        XCTAssertTrue(twoPathsCard.waitForExistence(timeout: 5), "Two-Path comparison card must render for 5-card Crossroads reading")
+        XCTAssertFalse(
+            app.staticTexts.containing(genericOptionPredicate).firstMatch.exists,
+            "Answer report for decision_1 must use extracted choices ('果断出手推进' vs '暂缓等待时机') instead of generic '方案 A / 方案 B'"
+        )
 
         attachScreenshot(named: "04-Direct-QuestionAnswer-Report")
 

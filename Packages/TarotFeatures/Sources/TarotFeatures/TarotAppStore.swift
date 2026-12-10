@@ -82,6 +82,7 @@ public struct ActiveRitualSession: Sendable, Equatable, Identifiable {
     public var spread: TarotSpread
     public var topic: ReadingTopic
     public var question: String
+    public var promptPlan: QuestionPromptPlan
     public var stage: RitualStage
     public var shuffleCount: Int
     public var cutRatio: Double
@@ -94,12 +95,14 @@ public struct ActiveRitualSession: Sendable, Equatable, Identifiable {
     public var deckDealGeneration: Int
     public var savedReadingId: String?
     public var isGuidedQuestionFlow: Bool
+    public var isAwaitingFinalRevealTransition: Bool
 
     public init(
         id: String = UUID().uuidString,
         spread: TarotSpread,
         topic: ReadingTopic = .general,
         question: String = "",
+        promptPlan: QuestionPromptPlan? = nil,
         stage: RitualStage = .intention,
         shuffleCount: Int = 0,
         cutRatio: Double = 0.5,
@@ -111,12 +114,18 @@ public struct ActiveRitualSession: Sendable, Equatable, Identifiable {
         lastFlippedPositionIndex: Int? = nil,
         deckDealGeneration: Int = 0,
         savedReadingId: String? = nil,
-        isGuidedQuestionFlow: Bool = false
+        isGuidedQuestionFlow: Bool = false,
+        isAwaitingFinalRevealTransition: Bool = false
     ) {
         self.id = id
         self.spread = spread
         self.topic = topic
         self.question = question
+        self.promptPlan = promptPlan ?? QuestionDivinationAdvisor.buildQuestionPromptPlan(
+            question: question,
+            topic: topic,
+            spread: spread
+        )
         self.stage = stage
         self.shuffleCount = shuffleCount
         self.cutRatio = cutRatio
@@ -129,6 +138,7 @@ public struct ActiveRitualSession: Sendable, Equatable, Identifiable {
         self.deckDealGeneration = deckDealGeneration
         self.savedReadingId = savedReadingId
         self.isGuidedQuestionFlow = isGuidedQuestionFlow
+        self.isAwaitingFinalRevealTransition = isAwaitingFinalRevealTransition
     }
 
     public var allCardsRevealed: Bool {
@@ -188,6 +198,7 @@ public final class TarotAppStore {
 
     // Dormant AI & Membership service ports
     public let aiService: any TarotAIConsultationService
+    public let questionPromptService: any TarotQuestionPromptGenerating
     public let entitlementService: any EntitlementEvaluating
 
     private let persistence: TarotPersistenceStore
@@ -262,6 +273,7 @@ public final class TarotAppStore {
         featureFlags: TarotFeatureFlags = .fromBundle(),
         authService: (any TarotAuthenticationServing)? = nil,
         aiService: (any TarotAIConsultationService)? = nil,
+        questionPromptService: (any TarotQuestionPromptGenerating)? = nil,
         entitlementService: (any EntitlementEvaluating)? = nil,
         randomSource: (any TarotRandomSource)? = nil
     ) {
@@ -291,6 +303,7 @@ public final class TarotAppStore {
         self.quizProgress = store.loadQuizProgress(accountId: activeAccountId)
 
         self.aiService = aiService ?? DormantNoOpAIService()
+        self.questionPromptService = questionPromptService ?? DormantNoOpQuestionPromptService()
         self.entitlementService = entitlementService ?? DefaultEntitlementService(
             isMembershipSystemEnabled: featureFlags.enableMembership,
             isAIChatEnabled: featureFlags.enableAIChat,
@@ -337,6 +350,26 @@ public final class TarotAppStore {
                     break
                 }
             }
+        }
+
+        if var session = activeRitual {
+            let activeTrimmed = session.question.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !activeTrimmed.isEmpty {
+                for topic in ReadingTopic.allCases {
+                    if let matchedPreset = QuestionDivinationAdvisor.presetQuestions(for: topic)
+                        .first(where: { $0.question.resolve(oldLocale) == activeTrimmed })
+                    {
+                        session.question = matchedPreset.question.resolve(newLocale)
+                        break
+                    }
+                }
+            }
+            session.promptPlan = QuestionDivinationAdvisor.buildQuestionPromptPlan(
+                question: session.question,
+                topic: session.topic,
+                spread: session.spread
+            )
+            activeRitual = session
         }
 
         preferences.locale = newLocale
@@ -446,8 +479,10 @@ public final class TarotAppStore {
         session.shuffleCount += 1
         session.selectedDeckIndices = []
         session.drawnCards = []
+        session.synthesis = nil
         session.lastFlippedPositionIndex = nil
         session.focusedPositionIndex = nil
+        session.isAwaitingFinalRevealTransition = false
         session.deckDealGeneration += 1
         rng = adapter.wrapped
         activeRitual = session
@@ -531,12 +566,22 @@ public final class TarotAppStore {
     public func updateRitualTopic(_ topic: ReadingTopic) {
         guard var session = activeRitual else { return }
         session.topic = topic
+        session.promptPlan = QuestionDivinationAdvisor.buildQuestionPromptPlan(
+            question: session.question,
+            topic: session.topic,
+            spread: session.spread
+        )
         activeRitual = session
     }
 
     public func updateRitualQuestion(_ text: String) {
         guard var session = activeRitual else { return }
         session.question = text
+        session.promptPlan = QuestionDivinationAdvisor.buildQuestionPromptPlan(
+            question: session.question,
+            topic: session.topic,
+            spread: session.spread
+        )
         activeRitual = session
     }
 
@@ -568,23 +613,34 @@ public final class TarotAppStore {
         session.shuffledDeck = TarotShuffleEngine.cut(session.shuffledDeck, ratio: session.cutRatio)
         session.selectedDeckIndices = []
         session.drawnCards = []
+        session.synthesis = nil
         session.lastFlippedPositionIndex = nil
         session.focusedPositionIndex = nil
+        session.isAwaitingFinalRevealTransition = false
+        session.promptPlan = QuestionDivinationAdvisor.buildQuestionPromptPlan(
+            question: session.question,
+            topic: session.topic,
+            spread: session.spread
+        )
         session.deckDealGeneration += 1
         session.stage = .fanDraw
         activeRitual = session
         triggerDeckUnfurlHaptic()
     }
 
-    /// Gacha-style 1-prompt-1-tap draw: tapping a card immediately flips it face-up (`isRevealed = true`)
-    /// into its tray slot, fires crisp flip + deposit haptics, and advances to the next prompt.
-    public func selectCardFromFan(deckIndex: Int) {
-        guard var session = activeRitual, session.stage == .fanDraw else { return }
+    /// Gacha-style 1-prompt-1-tap draw: tapping a card flips it face-up (`isRevealed = true`)
+    /// into its Question-Group slot, fires crisp flip + deposit haptics, and advances to the next prompt.
+    /// When `deferCompletion` is `true`, the final card holds `.fanDraw` briefly (`isAwaitingFinalRevealTransition = true`)
+    /// so the Center-Stage 3D perspective flip and flight into the Question-Group dock play in full before `.revelation`.
+    @discardableResult
+    public func selectCardFromFan(deckIndex: Int, deferCompletion: Bool = false) -> DrawnCard? {
+        guard var session = activeRitual, session.stage == .fanDraw else { return nil }
+        guard !session.isAwaitingFinalRevealTransition else { return nil }
         let deckCount = max(1, session.shuffledDeck.count)
         let normalizedIndex = ((deckIndex % deckCount) + deckCount) % deckCount
-        guard !session.selectedDeckIndices.contains(normalizedIndex) else { return }
+        guard !session.selectedDeckIndices.contains(normalizedIndex) else { return nil }
         let slotIndex = session.drawnCards.count
-        guard slotIndex < session.spread.cardCount else { return }
+        guard slotIndex < session.spread.cardCount else { return nil }
 
         var adapter = AnyRandomSourceAdapter(wrapped: rng)
         let singleDraw = TarotShuffleEngine.draw(
@@ -594,7 +650,7 @@ public final class TarotAppStore {
             using: &adapter
         )
         rng = adapter.wrapped
-        guard let rawCard = singleDraw.first else { return }
+        guard let rawCard = singleDraw.first else { return nil }
 
         let revealedCard = DrawnCard(
             positionIndex: slotIndex,
@@ -609,18 +665,52 @@ public final class TarotAppStore {
         session.focusedPositionIndex = slotIndex
 
         if session.drawnCards.count == session.spread.cardCount {
-            completeDrawnReading(for: &session)
-            activeRitual = session
-            triggerReadingCompleteHaptic()
-            autoPersistIfAllRevealed()
+            if deferCompletion {
+                session.synthesis = SpreadSynthesisEngine.synthesize(
+                    spread: session.spread,
+                    topic: session.topic,
+                    drawnCards: session.drawnCards,
+                    question: session.question
+                )
+                session.isAwaitingFinalRevealTransition = true
+                activeRitual = session
+                triggerCardFlipAndDepositHaptic()
+                autoPersistIfAllRevealed()
+            } else {
+                completeDrawnReading(for: &session)
+                activeRitual = session
+                triggerReadingCompleteHaptic()
+                autoPersistIfAllRevealed()
+            }
         } else {
             activeRitual = session
             triggerCardFlipAndDepositHaptic()
         }
+        return revealedCard
+    }
+
+    /// Completes a deferred final card flip ceremony and transitions smoothly from `.fanDraw` to `.revelation`.
+    public func finishDeferredFanDrawIfReady() {
+        guard var session = activeRitual,
+              session.stage == .fanDraw,
+              session.isAwaitingFinalRevealTransition || session.drawnCards.count >= session.spread.cardCount
+        else { return }
+
+        session.isAwaitingFinalRevealTransition = false
+        if session.synthesis == nil {
+            completeDrawnReading(for: &session)
+        } else {
+            session.focusedPositionIndex = 0
+            session.stage = .revelation
+        }
+        activeRitual = session
+        triggerReadingCompleteHaptic()
+        autoPersistIfAllRevealed()
     }
 
     public func quickDrawRemainingCards() {
         guard var session = activeRitual, session.stage == .fanDraw else { return }
+        session.isAwaitingFinalRevealTransition = false
         let deckCount = max(1, session.shuffledDeck.count)
         var newIndices: [Int] = []
         while session.selectedDeckIndices.count + newIndices.count < session.spread.cardCount {
@@ -665,6 +755,7 @@ public final class TarotAppStore {
     }
 
     private func completeDrawnReading(for session: inout ActiveRitualSession) {
+        session.isAwaitingFinalRevealTransition = false
         session.synthesis = SpreadSynthesisEngine.synthesize(
             spread: session.spread,
             topic: session.topic,
@@ -1037,6 +1128,15 @@ public final class TarotAppStore {
             guard let self, self.preferences.enableHaptics else { return }
             self.softHapticGenerator.impactOccurred(intensity: 0.80)
         }
+        #endif
+    }
+
+    /// Velvet slot-lock tactile pulse when a 3D-flipped card settles into the Question-Group dock.
+    public func triggerCardLandInGroupHaptic() {
+        guard preferences.enableHaptics else { return }
+        #if os(iOS)
+        mediumHapticGenerator.prepare()
+        mediumHapticGenerator.impactOccurred(intensity: 0.85)
         #endif
     }
 
