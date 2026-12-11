@@ -1,5 +1,5 @@
 name: Prepare Apple Runner
-description: Selects Xcode 26/27+, ensures XcodeGen, configures isolated DerivedData/SwiftPM caches for TarotApple.
+description: Selects the newest release Xcode (27+ for the App Store iOS 27 SDK rule), ensures XcodeGen, configures isolated DerivedData/SwiftPM caches for TarotApple.
 inputs:
   require-sdk:
     description: Optional regex of required SDK (e.g. iphoneos or macosx) verified via xcodebuild -showsdks
@@ -22,8 +22,11 @@ runs:
             break
           fi
         done < <(
+          # Newest release Xcode first. Betas are skipped: App Store Connect rejects beta-SDK builds.
           for p in /Applications/Xcode_*.app; do
-            [ -d "$p" ] && printf '%s\n' "$p"
+            [ -d "$p" ] || continue
+            case "$p" in *[Bb]eta*) continue ;; esac
+            printf '%s\n' "$p"
           done | sort -rV
           printf '%s\n' "/Applications/Xcode.app"
         )

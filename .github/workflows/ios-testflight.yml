@@ -162,7 +162,8 @@ jobs:
       - name: Prepare Apple runner
         uses: ./.github/actions/prepare-apple-runner
         with:
-          require-sdk: iphoneos
+          # ITMS-90725: from April 2027 App Store Connect only accepts builds made with the iOS 27 SDK or later.
+          require-sdk: 'iphoneos(2[7-9]|[3-9][0-9])\.'
 
       - name: Run Simulator Smoke Gate (tag / manual dispatch)
         if: github.event_name != 'workflow_run'
