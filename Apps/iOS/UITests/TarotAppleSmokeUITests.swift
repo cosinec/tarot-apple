@@ -31,6 +31,28 @@ final class TarotAppleSmokeUITests: XCTestCase {
         }
     }
 
+    /// Taps a text field until it actually owns keyboard focus, then types. On iOS 27 Simulators a tap
+    /// issued while a dismissing sheet is still animating can land without making the field first responder.
+    @MainActor
+    private func focusAndType(_ field: XCUIElement, text: String, attempts: Int = 4) {
+        func hasFocus() -> Bool {
+            (field.value(forKey: "hasKeyboardFocus") as? Bool) ?? false
+        }
+        var attempt = 0
+        while !hasFocus() && attempt < attempts {
+            if field.isHittable {
+                field.tap()
+            } else {
+                field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            }
+            attempt += 1
+            let focused = expectation(for: NSPredicate { _, _ in hasFocus() }, evaluatedWith: nil)
+            _ = XCTWaiter.wait(for: [focused], timeout: 1.5)
+        }
+        XCTAssertTrue(hasFocus(), "\(field.identifier) must own keyboard focus before typing")
+        field.typeText(text)
+    }
+
     @MainActor
     private func attachScreenshot(named name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -395,8 +417,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
         // 3. Complete Phone Number Verification Code (OTP) login
         let phoneField = app.textFields["tarot.auth.phoneField"]
         XCTAssertTrue(phoneField.waitForExistence(timeout: 5))
-        phoneField.tap()
-        phoneField.typeText("13800138899")
+        focusAndType(phoneField, text: "13800138899")
 
         let sendOTPBtn = app.buttons["tarot.auth.sendOTP"]
         scrollToElementIfNeeded(sendOTPBtn, in: app, maxSwipes: 2)

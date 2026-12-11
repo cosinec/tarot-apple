@@ -168,12 +168,26 @@ run_tests() {
   echo "=== Running TarotApple tests (Unit + XCUITest) on $* ==="
   RUN_INDEX=$((RUN_INDEX + 1))
   local bundle="$DERIVED_DATA/Logs/Test/ci-run-$RUN_INDEX.xcresult"
+  local log_file="$DERIVED_DATA/Logs/Test/ci-run-$RUN_INDEX.log"
+  mkdir -p "$(dirname "$log_file")"
   rm -rf "$bundle"
   xcodebuild test-without-building \
     "${XCODE_COMMON_ARGS[@]}" \
     "${args[@]}" \
     -resultBundlePath "$bundle" \
-    -enableCodeCoverage NO || status=$?
+    -enableCodeCoverage NO 2>&1 | tee "$log_file" || status=$?
+  # Simulator infrastructure race (seen on iOS 27 runtimes): the freshly installed UI test runner is
+  # "unknown to FrontBoard" and never launches, so no test ran. Retry once; real test failures are not retried.
+  if [ "$status" -ne 0 ] && grep -q "Failed to install or launch the test runner" "$log_file"; then
+    echo "::warning::UI test runner failed to launch on $*; retrying once" >&2
+    status=0
+    rm -rf "$bundle"
+    xcodebuild test-without-building \
+      "${XCODE_COMMON_ARGS[@]}" \
+      "${args[@]}" \
+      -resultBundlePath "$bundle" \
+      -enableCodeCoverage NO || status=$?
+  fi
   if [ "$status" -ne 0 ]; then
     echo "::error::xcodebuild test-without-building failed with exit code $status" >&2
     report_test_failures "$bundle"
