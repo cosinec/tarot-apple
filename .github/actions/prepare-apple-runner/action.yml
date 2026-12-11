@@ -24,10 +24,8 @@ runs:
         done < <(
           # Newest release Xcode first. Betas are skipped: App Store Connect rejects beta-SDK builds.
           for p in /Applications/Xcode_*.app; do
-            [ -d "$p" ] || continue
-            case "$p" in *[Bb]eta*) continue ;; esac
-            printf '%s\n' "$p"
-          done | sort -rV
+            [ -d "$p" ] && printf '%s\n' "$p"
+          done | { grep -iv 'beta' || true; } | sort -rV
           printf '%s\n' "/Applications/Xcode.app"
         )
         if [ -n "$SELECTED" ] && [ "$(xcode-select -p 2>/dev/null || true)" != "$SELECTED/Contents/Developer" ]; then
