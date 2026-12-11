@@ -702,3 +702,91 @@ struct TarotFeaturesTests {
     }
     #endif
 }
+
+@Suite("Floating tab bar scrub & scroll chrome")
+struct FloatingTabBarChromeTests {
+    @Test("Scroll tracker shrinks on downward reading, reveals on reversal and ignores top-edge flapping")
+    func scrollTrackerHysteresis() {
+        var tracker = TabBarScrollTracker()
+        #expect(tracker.state == .expanded)
+
+        // Small travel near the top never compacts.
+        tracker.step(to: 40)
+        #expect(tracker.state == .expanded)
+
+        // Past the enter threshold while moving down → compact.
+        tracker.step(to: 90)
+        #expect(tracker.state == .compact)
+        tracker.step(to: 300)
+        #expect(tracker.isCompact)
+
+        // A jitter smaller than the direction threshold keeps it compact.
+        tracker.step(to: 297)
+        #expect(tracker.isCompact)
+
+        // A real reversal reveals the bar again, measured from the turning point.
+        tracker.step(to: 280)
+        #expect(tracker.state == .revealed)
+
+        // Going down again compacts.
+        tracker.step(to: 320)
+        #expect(tracker.state == .compact)
+
+        // Back near the top (and iOS rubber-banding below zero) → expanded.
+        tracker.step(to: 10)
+        #expect(tracker.state == .expanded)
+        tracker.step(to: -30)
+        #expect(tracker.state == .expanded)
+
+        // Restored mid-page starts compact.
+        #expect(TabBarScrollTracker(offset: 500).isCompact)
+    }
+
+    @Test("Scrub geometry maps finger x to tabs and keeps the lens inside the bar")
+    func scrubGeometry() {
+        // 4 tabs, 6pt gaps, slot = (342 - 18) / 4 = 81.
+        let geometry = TabBarScrubGeometry(barWidth: 342, count: 4, spacing: 6)
+        #expect(geometry.slotWidth == 81)
+        #expect(geometry.restingOffset(for: 0) == 0)
+        #expect(geometry.restingOffset(for: 3) == 261)
+        #expect(geometry.restingOffset(for: 9) == 261)
+
+        #expect(geometry.index(forFingerX: -20) == 0)
+        #expect(geometry.index(forFingerX: 40) == 0)
+        #expect(geometry.index(forFingerX: 83) == 0)
+        #expect(geometry.index(forFingerX: 85) == 1)
+        #expect(geometry.index(forFingerX: 200) == 2)
+        #expect(geometry.index(forFingerX: 999) == 3)
+
+        #expect(geometry.trackingOffset(forFingerX: 0) == 0)
+        #expect(geometry.trackingOffset(forFingerX: 171) == 130.5)
+        #expect(geometry.trackingOffset(forFingerX: 400) == 261)
+
+        let empty = TabBarScrubGeometry(barWidth: 0, count: 0, spacing: 6)
+        #expect(empty.index(forFingerX: 50) == 0)
+        #expect(empty.slotWidth == 0)
+    }
+
+    @MainActor
+    @Test("Store compacts the tab bar on scroll and re-expands it on tab switch")
+    func storeTabBarCompaction() {
+        let suiteName = "io.cosine.tarot.tabbar.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = TarotAppStore(userDefaults: defaults, featureFlags: .default)
+        #expect(store.isTabBarCompact == false)
+        store.reportTabBarScroll(offset: 30)
+        store.reportTabBarScroll(offset: 200)
+        #expect(store.isTabBarCompact == true)
+
+        store.selectedTab = .compendium
+        #expect(store.isTabBarCompact == false)
+
+        // Re-selecting the same tab keeps the current state.
+        store.reportTabBarScroll(offset: 30)
+        store.reportTabBarScroll(offset: 200)
+        store.selectedTab = .compendium
+        #expect(store.isTabBarCompact == true)
+    }
+}

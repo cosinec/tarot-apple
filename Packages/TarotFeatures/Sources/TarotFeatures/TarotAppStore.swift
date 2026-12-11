@@ -154,7 +154,16 @@ public struct ActiveRitualSession: Sendable, Equatable, Identifiable {
 @MainActor
 @Observable
 public final class TarotAppStore {
-    public var selectedTab: TarotRootTab = .sanctuary
+    public var selectedTab: TarotRootTab = .sanctuary {
+        didSet {
+            // Each tab opens at its own scroll position, so the bar starts in full again.
+            if selectedTab != oldValue { resetTabBarScroll() }
+        }
+    }
+    /// Whether the floating tab bar is shrunk because the current tab is being read downward.
+    /// Only this flag is observed; the per-frame tracker below is ignored to avoid re-rendering on every scroll tick.
+    public private(set) var isTabBarCompact: Bool = false
+    @ObservationIgnored private var tabBarScrollTracker = TabBarScrollTracker()
     public var playgroundSection: PlaygroundSection = .intuitionQuiz
     public var isShowingSettingsSheet: Bool = false
     public var inspectedCard: TarotCard?
@@ -216,6 +225,18 @@ public final class TarotAppStore {
     @ObservationIgnored private lazy var rigidHapticGenerator = UIImpactFeedbackGenerator(style: .rigid)
     @ObservationIgnored private lazy var notificationHapticGenerator = UINotificationFeedbackGenerator()
     #endif
+
+    /// Feeds the visible tab's scroll offset into the HappyClaw-style hysteresis tracker.
+    public func reportTabBarScroll(offset: CGFloat) {
+        tabBarScrollTracker.step(to: offset)
+        let compact = tabBarScrollTracker.isCompact
+        if compact != isTabBarCompact { isTabBarCompact = compact }
+    }
+
+    public func resetTabBarScroll() {
+        tabBarScrollTracker = TabBarScrollTracker()
+        if isTabBarCompact { isTabBarCompact = false }
+    }
 
     public func openClassicSpreadsInPlayground() {
         playgroundSection = .classicSpreads

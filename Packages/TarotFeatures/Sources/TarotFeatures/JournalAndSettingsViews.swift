@@ -50,6 +50,7 @@ public struct ReadingJournalView: View {
             .frame(maxWidth: 960)
             .frame(maxWidth: .infinity)
         }
+        .tarotTabBarScrollTracking(store)
         .sheet(item: $editingRecord) { record in
             TarotThemeContainer(preferences: store.preferences, isSheetPresentation: true) {
                 JournalNoteEditorSheet(store: store, record: record)

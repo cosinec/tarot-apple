@@ -51,6 +51,7 @@ public struct AcademyPlaygroundView: View {
             .frame(maxWidth: 1020)
             .frame(maxWidth: .infinity)
         }
+        .tarotTabBarScrollTracking(store)
         .onAppear {
             if let saved = store.preferences.savedBirthDate {
                 birthDate = saved

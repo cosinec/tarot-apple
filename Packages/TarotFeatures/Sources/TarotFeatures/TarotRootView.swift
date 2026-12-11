@@ -45,7 +45,8 @@ public struct TarotRootView: View {
             if !isModalOverlayPresented {
                 FloatingGlassTabBar(
                     selectedTab: $store.selectedTab,
-                    locale: store.locale
+                    locale: store.locale,
+                    isCompact: store.isTabBarCompact
                 )
                 .padding(.horizontal, TarotSpacing.lg)
                 .padding(.bottom, TarotSpacing.sm)
@@ -187,85 +188,5 @@ public struct TarotRootView: View {
             .buttonStyle(LiquidGlassInteractiveButtonStyle())
             .accessibilityIdentifier("tarot.settings.button")
         }
-    }
-}
-
-/// Floating Liquid Glass capsule navigation bar with a Beautiful UI gliding indicator pill (`GlideMenu`).
-public struct FloatingGlassTabBar: View {
-    @Binding var selectedTab: TarotRootTab
-    let locale: TarotLocale
-
-    @Environment(\.tarotPalette) private var palette
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    public init(selectedTab: Binding<TarotRootTab>, locale: TarotLocale) {
-        self._selectedTab = selectedTab
-        self.locale = locale
-    }
-
-    public var body: some View {
-        let tabs = TarotRootTab.allCases
-        let spacing: CGFloat = 6
-        let selectedIndex = tabs.firstIndex(of: selectedTab) ?? 0
-
-        HStack(spacing: spacing) {
-            ForEach(tabs) { tab in
-                let isSelected = (tab == selectedTab)
-                Button {
-                    selectedTab = tab
-                } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: tab.systemImage)
-                            .tarotFont(.control, weight: isSelected ? .semibold : .medium)
-                        Text(tab.title.resolve(locale))
-                            .tarotFont(.micro, weight: isSelected ? .semibold : .medium)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.82)
-                    }
-                    .foregroundStyle(
-                        isSelected
-                            ? Color(rgba: palette.accentGold)
-                            : Color(rgba: palette.textMuted)
-                    )
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(LiquidGlassInteractiveButtonStyle(pressedScale: 0.96))
-                .accessibilityIdentifier(tab.accessibilityId)
-            }
-        }
-        .background {
-            if !tabs.isEmpty {
-                GeometryReader { proxy in
-                    let count = CGFloat(tabs.count)
-                    let totalSpacing = spacing * CGFloat(max(tabs.count - 1, 0))
-                    let thumbWidth = max(0, (proxy.size.width - totalSpacing) / count)
-
-                    Capsule(style: .continuous)
-                        .fill(Color(rgba: palette.accentGold).opacity(0.15))
-                        .overlay(
-                            Capsule(style: .continuous)
-                                .strokeBorder(
-                                    Color(rgba: palette.accentGold).opacity(0.42),
-                                    lineWidth: 0.9
-                                )
-                        )
-                        .shadow(color: Color.black.opacity(0.18), radius: 3, x: 0, y: 1)
-                        .frame(width: thumbWidth, height: proxy.size.height)
-                        .offset(x: CGFloat(selectedIndex) * (thumbWidth + spacing))
-                        .animation(
-                            reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.84),
-                            value: selectedIndex
-                        )
-                }
-                .allowsHitTesting(false)
-            }
-        }
-        .padding(6)
-        .frame(maxWidth: 480)
-        .tarotGlassSurface(.elevated, cornerRadius: TarotRadius.pill)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("tarot.floating.tabbar")
     }
 }
