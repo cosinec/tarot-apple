@@ -1,0 +1,104 @@
+name: iOS App Store Release
+
+# Manual only. Prepares the App Store listing for 星璃塔羅 (Taiwan storefront), uploads screenshots and
+# submits a TestFlight-processed build for App Review. Release after approval stays manual.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: inspect | prepare | screenshots | submit
+        required: true
+        default: inspect
+        type: choice
+        options: [inspect, prepare, screenshots, submit]
+      build_number:
+        description: Build to submit (default newest valid build of the metadata version)
+        required: false
+        default: ""
+
+concurrency:
+  group: ios-app-store
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  pick-runner:
+    if: inputs.mode == 'screenshots'
+    uses: ./.github/workflows/pick-runner.yml
+    with:
+      allow-self-hosted: false
+      not-allowed-reason: App Store screenshots always render on the GitHub-hosted Xcode image
+
+  capture:
+    name: Capture zh-Hant App Store screenshots
+    if: inputs.mode == 'screenshots'
+    needs: pick-runner
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Prepare Apple runner
+        uses: ./.github/actions/prepare-apple-runner
+        with:
+          require-sdk: iphonesimulator
+      - name: Render screenshots
+        run: bash ci/capture_app_store_screenshots.sh "${RUNNER_TEMP}/appstore-screenshots"
+      - name: Upload screenshots artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: appstore-screenshots
+          path: ${{ runner.temp }}/appstore-screenshots
+          if-no-files-found: error
+
+  asc:
+    name: App Store Connect (${{ inputs.mode }})
+    needs: [capture]
+    if: always() && (inputs.mode != 'screenshots' || needs.capture.result == 'success')
+    runs-on: ubuntu-latest
+    environment: ios-testflight
+    timeout-minutes: 30
+    env:
+      APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'io.cosine.tarot.ios' }}
+      BUILD_NUMBER: ${{ inputs.build_number }}
+      REVIEW_CONTACT_FIRST_NAME: ${{ vars.REVIEW_CONTACT_FIRST_NAME }}
+      REVIEW_CONTACT_LAST_NAME: ${{ vars.REVIEW_CONTACT_LAST_NAME }}
+      REVIEW_CONTACT_EMAIL: ${{ vars.REVIEW_CONTACT_EMAIL }}
+      REVIEW_CONTACT_PHONE: ${{ secrets.REVIEW_CONTACT_PHONE }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Stage App Store Connect API key
+        run: |
+          set -euo pipefail
+          KEY_DIR="${RUNNER_TEMP}/private_keys"
+          mkdir -p "$KEY_DIR" && chmod 700 "$KEY_DIR"
+          KEY_PATH="${KEY_DIR}/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+          if [[ "${APP_STORE_CONNECT_PRIVATE_KEY}" == *"\\n"* ]]; then
+            printf '%s' "${APP_STORE_CONNECT_PRIVATE_KEY}" | perl -pe 's/\\n/\n/g' > "$KEY_PATH"
+          else
+            printf '%s\n' "${APP_STORE_CONNECT_PRIVATE_KEY}" > "$KEY_PATH"
+          fi
+          chmod 600 "$KEY_PATH"
+          echo "APP_STORE_CONNECT_KEY_PATH=${KEY_PATH}" >> "$GITHUB_ENV"
+      - name: Download screenshots artifact
+        if: inputs.mode == 'screenshots'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: appstore-screenshots
+          path: ${{ runner.temp }}/appstore-screenshots
+      - name: Run ${{ inputs.mode }}
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = "screenshots" ]; then
+            ruby ci/asc_app_store_release.rb screenshots "${RUNNER_TEMP}/appstore-screenshots"
+          else
+            ruby ci/asc_app_store_release.rb "$MODE"
+          fi

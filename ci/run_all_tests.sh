@@ -30,6 +30,7 @@ ruby ci/cleanup_ephemeral_dev_certs.rb --self-test
 ruby ci/provision_reusable_dev_cert.rb --self-test
 ruby ci/ensure_apple_capabilities.rb --self-test
 ruby ci/generate_release_notes.rb --self-test
+ruby ci/asc_app_store_release.rb --self-test
 python3 -I ci/report_test_failures.py --self-test
 
 for sh_test in \
