@@ -33,14 +33,18 @@ ruby ci/generate_project.rb
 read -r IPHONE_RUNTIME IPHONE_TYPE IPAD_RUNTIME IPAD_TYPE < <(xcrun simctl list -j runtimes devicetypes | python3 -I -c '
 import json, sys
 d = json.load(sys.stdin)
-order = {t["identifier"]: i for i, t in enumerate(d["devicetypes"])}
+import re
+def model_rank(name):
+    # Newest model wins: "iPhone 17 Pro Max" > "iPhone 11 Pro Max"; "iPad Pro 13-inch (M5)" > "(M4)".
+    nums = [int(x) for x in re.findall(r"(?:iPhone |\(M)(\d+)", name)]
+    return (nums[0] if nums else 0, name)
 rts = [r for r in d["runtimes"] if r.get("platform") == "iOS" and r.get("isAvailable")]
 rts.sort(key=lambda r: [int(x) for x in r["version"].split(".")], reverse=True)
 def pick(pred):
     for rt in rts:
         c = [t for t in rt.get("supportedDeviceTypes", []) if pred(t["name"])]
         if c:
-            c.sort(key=lambda t: order.get(t["identifier"], -1))
+            c.sort(key=lambda t: model_rank(t["name"]))
             return rt["identifier"], c[-1]["identifier"]
     return "-", "-"
 ip = pick(lambda n: n.startswith("iPhone") and n.endswith("Pro Max"))

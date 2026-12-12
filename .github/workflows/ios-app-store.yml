@@ -51,8 +51,16 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: appstore-screenshots
-          path: ${{ runner.temp }}/appstore-screenshots
+          path: ${{ runner.temp }}/appstore-screenshots/APP_*
           if-no-files-found: error
+      - name: Upload screenshot test results (for review or debugging)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: appstore-screenshot-xcresults
+          path: ${{ runner.temp }}/appstore-screenshots/*.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
 
   asc:
     name: App Store Connect (${{ inputs.mode }})

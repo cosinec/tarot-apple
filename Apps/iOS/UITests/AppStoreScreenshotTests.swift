@@ -29,28 +29,20 @@ final class AppStoreScreenshotTests: XCTestCase {
         }
         XCTAssertTrue(app.descendants(matching: .any)["tarot.floating.tabbar"].firstMatch.waitForExistence(timeout: 15))
 
-        // 1. Home with a real question typed in.
-        let field = app.descendants(matching: .any)["tarot.home.questionField"].firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 8))
-        field.tap()
-        if waitForKeyboardFocus(field) {
-            field.typeText("這份工作還要繼續做下去嗎？")
-        }
-        let dismissKeyboard = app.buttons["tarot.home.dismissKeyboard"]
-        if dismissKeyboard.exists && dismissKeyboard.isHittable {
-            dismissKeyboard.tap()
-        } else if app.keyboards.count > 0 {
-            app.descendants(matching: .any)["tarot.home.deckSwitcher"].firstMatch.tap()
-        }
+        // 1. Home with a real question picked from the career suggestions (no keyboard on screen).
+        let careerTopic = app.buttons["tarot.home.topic.career"]
+        if careerTopic.waitForExistence(timeout: 8) { careerTopic.tap() }
+        let preset = app.buttons["tarot.home.preset.career_0"]
+        if reveal(preset, in: app) { preset.tap() }
+        let threeCards = app.buttons["tarot.home.depth.story-three"]
+        if reveal(threeCards, in: app), !threeCards.isSelected { threeCards.tap() }
+        scrollToTop(app)
         sleep(1)
         save("01-home", app)
 
         // 2. Drawing table mid-way through a 3-card reading.
-        let threeCards = app.buttons["tarot.home.depth.story-three"]
-        swipeUntilHittable(threeCards, in: app)
-        if threeCards.exists && !threeCards.isSelected { threeCards.tap() }
         let start = app.buttons["tarot.home.startQuestionDraw"]
-        swipeUntilHittable(start, in: app)
+        XCTAssertTrue(reveal(start, in: app), "start button must be reachable")
         start.tap()
 
         let picks = [0, 26, 1]
@@ -77,7 +69,7 @@ final class AppStoreScreenshotTests: XCTestCase {
         // 4. Card meanings.
         let askAnother = app.buttons["tarot.ritual.askAnother"]
         swipeUntilHittable(askAnother, in: app, maxSwipes: 16)
-        if askAnother.exists { askAnother.tap() }
+        if askAnother.exists && askAnother.isHittable { askAnother.tap() }
         let compendiumTab = app.buttons["tarot.tab.compendium"]
         XCTAssertTrue(compendiumTab.waitForExistence(timeout: 8))
         compendiumTab.tap()
@@ -85,8 +77,7 @@ final class AppStoreScreenshotTests: XCTestCase {
         save("05-compendium", app)
 
         let hangedMan = app.buttons["tarot.compendium.card.major-12"]
-        if hangedMan.waitForExistence(timeout: 3) {
-            swipeUntilHittable(hangedMan, in: app)
+        if reveal(hangedMan, in: app) {
             hangedMan.tap()
             sleep(2)
             save("06-card-detail", app)
@@ -114,6 +105,27 @@ final class AppStoreScreenshotTests: XCTestCase {
         XCTAssertNoThrow(try shot.pngRepresentation.write(to: url))
     }
 
+    /// Scrolls down, then back up, until the element is on screen and hittable.
+    @MainActor
+    @discardableResult
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        if element.waitForExistence(timeout: 2) && element.isHittable { return true }
+        for _ in 0..<5 {
+            app.swipeUp(velocity: .slow)
+            if element.exists && element.isHittable { return true }
+        }
+        for _ in 0..<8 {
+            app.swipeDown(velocity: .slow)
+            if element.exists && element.isHittable { return true }
+        }
+        return element.exists && element.isHittable
+    }
+
+    @MainActor
+    private func scrollToTop(_ app: XCUIApplication) {
+        for _ in 0..<4 { app.swipeDown(velocity: .fast) }
+    }
+
     @MainActor
     private func swipeUntilHittable(_ element: XCUIElement, in app: XCUIApplication, maxSwipes: Int = 4) {
         var swipes = 0
@@ -121,15 +133,5 @@ final class AppStoreScreenshotTests: XCTestCase {
             app.swipeUp()
             swipes += 1
         }
-    }
-
-    @MainActor
-    private func waitForKeyboardFocus(_ field: XCUIElement) -> Bool {
-        for _ in 0..<4 {
-            if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { return true }
-            field.tap()
-            usleep(600_000)
-        }
-        return (field.value(forKey: "hasKeyboardFocus") as? Bool) == true
     }
 }
