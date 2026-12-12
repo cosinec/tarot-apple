@@ -1,1 +1,56 @@
-{"version":"1.0.0","releaseType":"MANUAL","locales":{}}
+{
+  "version": "1.0.0",
+  "releaseType": "MANUAL",
+  "primaryLocale": "zh-Hant",
+  "removeLocales": ["zh-Hans"],
+  "contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
+  "primaryCategory": "ENTERTAINMENT",
+  "secondaryCategory": "LIFESTYLE",
+  "copyright": "© 2026 Aether Tarot",
+  "territories": ["TWN"],
+  "price": "FREE",
+  "locales": {
+    "zh-Hant": {
+      "name": "星璃塔羅",
+      "subtitle": "寫下問題，抽牌看看",
+      "privacyPolicyUrl": "https://cosinec.github.io/tarot-apple/privacy/",
+      "supportUrl": "https://cosinec.github.io/tarot-apple/support/",
+      "marketingUrl": "https://cosinec.github.io/tarot-apple/",
+      "keywords": "塔羅,塔羅牌,占卜,抽牌,牌義,韋特,每日一牌,感情,工作,運勢,逆位,大阿爾克那",
+      "promotionalText": "寫下想問的事，抽 1、3 或 5 張牌。每張牌對你的問題是什麼意思，用白話說清楚。",
+      "description": "星璃塔羅是一個簡單好用的塔羅抽牌 App。\n\n寫下你想問的事，選擇抽 1、3 或 5 張牌，翻開後會看到：\n• 對你這個問題的直接回答\n• 每張牌在這個位置代表什麼\n• 接下來可以怎麼做\n\n主要功能\n• 按問題拆牌位：同樣抽 3 張，問感情和問工作，每張牌回答的小問題不一樣\n• 四套牌面風格可選，切換即時生效\n• 完整 78 張牌義：大阿爾克那與四組小牌，正位、逆位都有感情、工作、財務三方面的解釋\n• 抽牌紀錄：每次的問題、結果和筆記都會保存，之後可以回來對照\n• 支援正位／逆位，也可以在設定中關閉逆位\n• 可調整字體大小\n\n隱私\n不需要註冊就能使用全部功能。所有紀錄只存在你的裝置上，沒有廣告，也不追蹤你。\n\n塔羅解讀僅供娛樂和自我反思，不能取代醫療、法律或財務等專業意見。"
+    }
+  },
+  "review": {
+    "demoAccountRequired": false,
+    "notes": "No account is needed: every feature works in guest mode. Sign in with Apple is optional and only stores the name on device. There is no server; all readings are generated on device from the built-in 78-card meaning set and saved locally.\n\nHow to try it: on the first tab, type a question (or tap a suggested one), choose 1, 3 or 5 cards, tap Start, then tap cards to flip them. The answer screen explains each card for that question. Past readings are in the last tab; tap one to open it.\n\nThe app is for entertainment and self-reflection. It offers question-specific card positions, four deck styles, a full upright/reversed card reference and a reading journal.\n\n不需要帳號，訪客模式即可使用全部功能。所有資料只存在裝置上。"
+  },
+  "ageRating": {
+    "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+    "contests": "NONE",
+    "gamblingSimulated": "NONE",
+    "gunsOrOtherWeapons": "NONE",
+    "horrorOrFearThemes": "NONE",
+    "matureOrSuggestiveThemes": "NONE",
+    "medicalOrTreatmentInformation": "NONE",
+    "profanityOrCrudeHumor": "NONE",
+    "sexualContentGraphicAndNudity": "NONE",
+    "sexualContentOrNudity": "NONE",
+    "violenceCartoonOrFantasy": "NONE",
+    "violenceRealistic": "NONE",
+    "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+    "gambling": false,
+    "lootBox": false,
+    "unrestrictedWebAccess": false,
+    "advertising": false,
+    "ageAssurance": false,
+    "healthOrWellnessTopics": false,
+    "messagingAndChat": false,
+    "parentalControls": false,
+    "userGeneratedContent": false,
+    "socialMedia": false,
+    "socialMediaAgeRestricted": false,
+    "sharedLocation": false,
+    "datingAndRelationships": false
+  }
+}

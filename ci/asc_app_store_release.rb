@@ -109,6 +109,260 @@ module AppStoreRelease
         })['data']
   end
 
+  # ---------------------------------------------------------------- prepare
+
+  def log(msg)
+    puts "• #{msg}"
+  end
+
+  def upsert_localization(list_path, create_type, parent_rel, parent_type, parent_id, locale, attrs)
+    attrs = attrs.compact
+    existing = get_all(list_path).find { |l| l.dig('attributes', 'locale') == locale }
+    if existing
+      api(:patch, "/v1/#{create_type}/#{existing['id']}", { data: { type: create_type, id: existing['id'], attributes: attrs } }) unless attrs.empty?
+      existing['id']
+    else
+      api(:post, "/v1/#{create_type}", {
+            data: {
+              type: create_type,
+              attributes: attrs.merge(locale: locale),
+              relationships: { parent_rel => { data: { type: parent_type, id: parent_id } } }
+            }
+          }).dig('data', 'id')
+    end
+  end
+
+  def prepare
+    m = metadata
+    a = app
+    info = editable_app_info
+    version = ios_version(create: true)
+    log "appInfo #{info['id']}, version #{version['id']} (#{version.dig('attributes', 'versionString')})"
+
+    m.fetch('locales').each do |locale, loc|
+      upsert_localization("/v1/appInfos/#{info['id']}/appInfoLocalizations", 'appInfoLocalizations', :appInfo, 'appInfos', info['id'], locale,
+                          { name: loc['name'], subtitle: loc['subtitle'], privacyPolicyUrl: loc['privacyPolicyUrl'] })
+      upsert_localization("/v1/appStoreVersions/#{version['id']}/appStoreVersionLocalizations", 'appStoreVersionLocalizations', :appStoreVersion,
+                          'appStoreVersions', version['id'], locale,
+                          { description: loc['description'], keywords: loc['keywords'], promotionalText: loc['promotionalText'],
+                            supportUrl: loc['supportUrl'], marketingUrl: loc['marketingUrl'] })
+      log "localization #{locale} applied"
+    end
+
+    app_attrs = { contentRightsDeclaration: m['contentRightsDeclaration'], primaryLocale: m['primaryLocale'] }.compact
+    api(:patch, "/v1/apps/#{a['id']}", { data: { type: 'apps', id: a['id'], attributes: app_attrs } })
+    log "app attributes #{app_attrs}"
+
+    Array(m['removeLocales']).each do |locale|
+      [["/v1/appInfos/#{info['id']}/appInfoLocalizations", 'appInfoLocalizations'],
+       ["/v1/appStoreVersions/#{version['id']}/appStoreVersionLocalizations", 'appStoreVersionLocalizations']].each do |list, type|
+        row = get_all(list).find { |l| l.dig('attributes', 'locale') == locale }
+        next unless row
+
+        api(:delete, "/v1/#{type}/#{row['id']}")
+        log "removed #{type} #{locale}"
+      end
+    end
+
+    rel = {}
+    rel[:primaryCategory] = { data: { type: 'appCategories', id: m['primaryCategory'] } } if m['primaryCategory']
+    rel[:secondaryCategory] = { data: { type: 'appCategories', id: m['secondaryCategory'] } } if m['secondaryCategory']
+    api(:patch, "/v1/appInfos/#{info['id']}", { data: { type: 'appInfos', id: info['id'], relationships: rel } }) unless rel.empty?
+    log "categories #{m['primaryCategory']} / #{m['secondaryCategory']}"
+
+    age = api(:get, "/v1/appInfos/#{info['id']}/ageRatingDeclaration")['data']
+    known = age['attributes'].keys
+    age_attrs = m.fetch('ageRating').select { |k, _| known.include?(k) }
+    api(:patch, "/v1/ageRatingDeclarations/#{age['id']}", { data: { type: 'ageRatingDeclarations', id: age['id'], attributes: age_attrs } })
+    log "age rating declaration (#{age_attrs.size} answers)"
+
+    api(:patch, "/v1/appStoreVersions/#{version['id']}", {
+          data: { type: 'appStoreVersions', id: version['id'],
+                  attributes: { releaseType: m['releaseType'], copyright: m['copyright'] }.compact }
+        })
+    log "version releaseType=#{m['releaseType']}"
+
+    apply_price(a, m)
+    apply_availability(a, m)
+  end
+
+  def apply_price(a, m)
+    return unless m['price'] == 'FREE'
+
+    base = m.fetch('territories').first
+    points = api(:get, "/v1/apps/#{a['id']}/appPricePoints?filter[territory]=#{base}&limit=200")
+    free = Array(points['data']).find { |p| p.dig('attributes', 'customerPrice').to_f.zero? }
+    raise ApiError, "no free price point for #{base}" unless free
+
+    api(:post, '/v1/appPriceSchedules', {
+          data: {
+            type: 'appPriceSchedules',
+            relationships: {
+              app: { data: { type: 'apps', id: a['id'] } },
+              baseTerritory: { data: { type: 'territories', id: base } },
+              manualPrices: { data: [{ type: 'appPrices', id: '${price0}' }] }
+            }
+          },
+          included: [{
+            type: 'appPrices', id: '${price0}',
+            attributes: { startDate: nil },
+            relationships: { appPricePoint: { data: { type: 'appPricePoints', id: free['id'] } } }
+          }]
+        })
+    log "price FREE (base territory #{base})"
+  end
+
+  def apply_availability(a, m)
+    wanted = m.fetch('territories')
+    existing = api(:get, "/v1/apps/#{a['id']}/appAvailabilityV2", allow: [404])
+    if existing
+      avail_id = existing.dig('data', 'id')
+      rows = get_all("/v2/appAvailabilities/#{avail_id}/territoryAvailabilities?include=territory&limit=200")
+      rows.each do |row|
+        territory = row.dig('relationships', 'territory', 'data', 'id')
+        should = wanted.include?(territory)
+        next if row.dig('attributes', 'available') == should
+
+        api(:patch, "/v1/territoryAvailabilities/#{row['id']}",
+            { data: { type: 'territoryAvailabilities', id: row['id'], attributes: { available: should } } })
+      end
+      log "availability updated: #{wanted.join(',')} only"
+      return
+    end
+
+    included = wanted.each_with_index.map do |t, i|
+      { type: 'territoryAvailabilities', id: "${ta#{i}}", attributes: { available: true },
+        relationships: { territory: { data: { type: 'territories', id: t } } } }
+    end
+    api(:post, '/v2/appAvailabilities', {
+          data: {
+            type: 'appAvailabilities',
+            attributes: { availableInNewTerritories: false },
+            relationships: {
+              app: { data: { type: 'apps', id: a['id'] } },
+              territoryAvailabilities: { data: included.map { |t| { type: t[:type], id: t[:id] } } }
+            }
+          },
+          included: included
+        })
+    log "availability created: #{wanted.join(',')} only"
+  end
+
+  # ---------------------------------------------------------------- screenshots
+
+  # <dir>/<SCREENSHOT_DISPLAY_TYPE>/NN-name.png, uploaded in file-name order to every metadata locale.
+  def upload_screenshots(dir)
+    version = ios_version || raise(ApiError, 'run prepare first')
+    groups = Dir.children(dir).select { |d| File.directory?(File.join(dir, d)) }.sort
+    raise ApiError, "no screenshot folders in #{dir}" if groups.empty?
+
+    get_all("/v1/appStoreVersions/#{version['id']}/appStoreVersionLocalizations").each do |loc|
+      next unless metadata.fetch('locales').key?(loc.dig('attributes', 'locale'))
+
+      sets = get_all("/v1/appStoreVersionLocalizations/#{loc['id']}/appScreenshotSets")
+      groups.each do |display_type|
+        files = Dir.glob(File.join(dir, display_type, '*.png')).sort.first(10)
+        next if files.empty?
+
+        set = sets.find { |s| s.dig('attributes', 'screenshotDisplayType') == display_type }
+        set_id = set ? set['id'] : api(:post, '/v1/appScreenshotSets', {
+          data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType: display_type },
+                  relationships: { appStoreVersionLocalization: { data: { type: 'appStoreVersionLocalizations', id: loc['id'] } } } }
+        }).dig('data', 'id')
+        get_all("/v1/appScreenshotSets/#{set_id}/appScreenshots").each { |old| api(:delete, "/v1/appScreenshots/#{old['id']}") }
+        files.each { |f| upload_one_screenshot(set_id, f) }
+        log "#{loc.dig('attributes', 'locale')} #{display_type}: #{files.size} screenshots"
+      end
+    end
+  end
+
+  def upload_one_screenshot(set_id, path)
+    bytes = File.binread(path)
+    shot = api(:post, '/v1/appScreenshots', {
+                 data: { type: 'appScreenshots', attributes: { fileName: File.basename(path), fileSize: bytes.bytesize },
+                         relationships: { appScreenshotSet: { data: { type: 'appScreenshotSets', id: set_id } } } }
+               })['data']
+    Array(shot.dig('attributes', 'uploadOperations')).each do |op|
+      uri = URI(op['url'])
+      req = Net::HTTP.const_get(op['method'].capitalize).new(uri)
+      Array(op['requestHeaders']).each { |h| req[h['name']] = h['value'] }
+      req.body = bytes.byteslice(op['offset'], op['length'])
+      res = Net::HTTP.start(uri.host, uri.port, use_ssl: true, read_timeout: 120) { |h| h.request(req) }
+      raise ApiError, "screenshot upload part failed #{res.code}" unless res.code.to_i.between?(200, 299)
+    end
+    api(:patch, "/v1/appScreenshots/#{shot['id']}", {
+          data: { type: 'appScreenshots', id: shot['id'], attributes: { uploaded: true, sourceFileChecksum: Digest::MD5.hexdigest(bytes) } }
+        })
+  end
+
+  # ---------------------------------------------------------------- submit
+
+  def review_contact
+    first = ENV['REVIEW_CONTACT_FIRST_NAME'].to_s.strip
+    last = ENV['REVIEW_CONTACT_LAST_NAME'].to_s.strip
+    email = ENV['REVIEW_CONTACT_EMAIL'].to_s.strip
+    if first.empty? || email.empty?
+      holder = get_all('/v1/users?limit=200').find { |u| Array(u.dig('attributes', 'roles')).include?('ACCOUNT_HOLDER') }
+      raise ApiError, 'set REVIEW_CONTACT_FIRST_NAME/LAST_NAME/EMAIL (no account holder visible to this key)' unless holder
+
+      first = holder.dig('attributes', 'firstName') if first.empty?
+      last = holder.dig('attributes', 'lastName') if last.empty?
+      email = holder.dig('attributes', 'username') if email.empty?
+    end
+    phone = ENV['REVIEW_CONTACT_PHONE'].to_s.strip
+    raise ApiError, 'REVIEW_CONTACT_PHONE secret is required by App Review' if phone.empty?
+
+    { contactFirstName: first, contactLastName: last, contactEmail: email, contactPhone: phone }
+  end
+
+  def pick_build(version_string)
+    wanted = ENV['BUILD_NUMBER'].to_s.strip
+    builds = get_all("/v1/builds?filter[app]=#{app['id']}&filter[preReleaseVersion.version]=#{version_string}&filter[processingState]=VALID&sort=-uploadedDate&limit=50")
+    build = wanted.empty? ? builds.first : builds.find { |b| b.dig('attributes', 'version') == wanted }
+    raise ApiError, "no VALID build #{wanted} for version #{version_string}" unless build
+
+    build
+  end
+
+  def submit
+    m = metadata
+    version = ios_version || raise(ApiError, 'run prepare first')
+    build = pick_build(m.fetch('version'))
+    api(:patch, "/v1/appStoreVersions/#{version['id']}/relationships/build", { data: { type: 'builds', id: build['id'] } })
+    log "build #{build.dig('attributes', 'version')} attached to #{m['version']}"
+
+    review = m.fetch('review')
+    attrs = review_contact.merge(demoAccountRequired: review['demoAccountRequired'], notes: review['notes'])
+    detail = api(:get, "/v1/appStoreVersions/#{version['id']}/appStoreReviewDetail", allow: [404])
+    if detail && detail['data']
+      api(:patch, "/v1/appStoreReviewDetails/#{detail.dig('data', 'id')}",
+          { data: { type: 'appStoreReviewDetails', id: detail.dig('data', 'id'), attributes: attrs } })
+    else
+      api(:post, '/v1/appStoreReviewDetails', {
+            data: { type: 'appStoreReviewDetails', attributes: attrs,
+                    relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: version['id'] } } } }
+          })
+    end
+    log 'review details saved'
+
+    open_sub = get_all("/v1/reviewSubmissions?filter[app]=#{app['id']}&filter[platform]=IOS")
+               .find { |r| %w[READY_FOR_REVIEW].include?(r.dig('attributes', 'state')) }
+    sub_id = open_sub ? open_sub['id'] : api(:post, '/v1/reviewSubmissions', {
+      data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' },
+              relationships: { app: { data: { type: 'apps', id: app['id'] } } } }
+    }).dig('data', 'id')
+    items = get_all("/v1/reviewSubmissions/#{sub_id}/items")
+    if items.empty?
+      api(:post, '/v1/reviewSubmissionItems', {
+            data: { type: 'reviewSubmissionItems',
+                    relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: sub_id } },
+                                     appStoreVersion: { data: { type: 'appStoreVersions', id: version['id'] } } } }
+          })
+    end
+    api(:patch, "/v1/reviewSubmissions/#{sub_id}", { data: { type: 'reviewSubmissions', id: sub_id, attributes: { submitted: true } } })
+    log "submitted for review (reviewSubmission #{sub_id})"
+  end
+
   # ---------------------------------------------------------------- inspect
 
   def inspect_state
@@ -153,9 +407,25 @@ if $PROGRAM_NAME == __FILE__
   when '--self-test'
     abort 'metadata.json missing' unless File.file?(AppStoreRelease::METADATA_PATH)
     m = AppStoreRelease.metadata
-    %w[version releaseType locales].each { |k| abort "metadata.json missing #{k}" unless m.key?(k) }
+    %w[version releaseType locales review ageRating territories].each { |k| abort "metadata.json missing #{k}" unless m.key?(k) }
+    m['locales'].each do |locale, loc|
+      { 'name' => 30, 'subtitle' => 30, 'keywords' => 100, 'promotionalText' => 170, 'description' => 4000 }.each do |field, max|
+        value = loc[field].to_s
+        abort "#{locale}.#{field} is empty" if value.strip.empty?
+        abort "#{locale}.#{field} exceeds #{max} characters (#{value.size})" if value.size > max
+      end
+      %w[privacyPolicyUrl supportUrl].each { |f| abort "#{locale}.#{f} must be https" unless loc[f].to_s.start_with?('https://') }
+    end
     puts 'asc_app_store_release self-test passed'
   when 'inspect'
+    AppStoreRelease.inspect_state
+  when 'prepare'
+    AppStoreRelease.prepare
+    AppStoreRelease.inspect_state
+  when 'screenshots'
+    AppStoreRelease.upload_screenshots(ARGV[1] || abort('screenshots needs a directory'))
+  when 'submit'
+    AppStoreRelease.submit
     AppStoreRelease.inspect_state
   else
     abort "usage: #{$PROGRAM_NAME} inspect|prepare|screenshots <dir>|submit|--self-test"
