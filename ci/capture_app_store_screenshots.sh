@@ -28,27 +28,34 @@ mkdir -p "$RAW_DIR"
 
 ruby ci/generate_project.rb
 
-# Newest iOS runtime and the largest current iPhone / iPad device types it supports.
-read -r RUNTIME IPHONE_TYPE IPAD_TYPE < <(xcrun simctl list -j runtimes devicetypes | python3 -I -c '
+# Largest current iPhone / iPad device types, each on the newest iOS runtime that supports it.
+# (Runners can carry device-specific runtimes with a narrow supportedDeviceTypes list, so pick per device.)
+read -r IPHONE_RUNTIME IPHONE_TYPE IPAD_RUNTIME IPAD_TYPE < <(xcrun simctl list -j runtimes devicetypes | python3 -I -c '
 import json, sys
 d = json.load(sys.stdin)
+order = {t["identifier"]: i for i, t in enumerate(d["devicetypes"])}
 rts = [r for r in d["runtimes"] if r.get("platform") == "iOS" and r.get("isAvailable")]
-rts.sort(key=lambda r: [int(x) for x in r["version"].split(".")])
-rt = rts[-1]
-supported = {t["identifier"] for t in rt.get("supportedDeviceTypes", [])}
-types = [t for t in d["devicetypes"] if t["identifier"] in supported]
+rts.sort(key=lambda r: [int(x) for x in r["version"].split(".")], reverse=True)
 def pick(pred):
-    c = [t for t in types if pred(t["name"])]
-    return c[-1]["identifier"] if c else ""
-iphone = pick(lambda n: n.startswith("iPhone") and n.endswith("Pro Max"))
-ipad = pick(lambda n: n.startswith("iPad Pro") and "13-inch" in n)
-print(rt["identifier"], iphone, ipad)
+    for rt in rts:
+        c = [t for t in rt.get("supportedDeviceTypes", []) if pred(t["name"])]
+        if c:
+            c.sort(key=lambda t: order.get(t["identifier"], -1))
+            return rt["identifier"], c[-1]["identifier"]
+    return "-", "-"
+ip = pick(lambda n: n.startswith("iPhone") and n.endswith("Pro Max"))
+pad = pick(lambda n: n.startswith("iPad Pro") and "13-inch" in n)
+print(ip[0], ip[1], pad[0], pad[1])
 ')
-echo "Runtime=$RUNTIME iPhone=$IPHONE_TYPE iPad=$IPAD_TYPE"
-[ -n "$IPHONE_TYPE" ] && [ -n "$IPAD_TYPE" ] || { echo "::error::No 6.9\" iPhone or 13\" iPad Simulator type available" >&2; exit 1; }
+echo "iPhone=$IPHONE_TYPE on $IPHONE_RUNTIME; iPad=$IPAD_TYPE on $IPAD_RUNTIME"
+if [ "$IPHONE_TYPE" = "-" ] || [ "$IPAD_TYPE" = "-" ]; then
+  echo "::error::No 6.9\" iPhone or 13\" iPad Simulator type available" >&2
+  xcrun simctl list devicetypes >&2
+  exit 1
+fi
 
-IPHONE_UDID="$(xcrun simctl create "appstore-iphone" "$IPHONE_TYPE" "$RUNTIME")"
-IPAD_UDID="$(xcrun simctl create "appstore-ipad" "$IPAD_TYPE" "$RUNTIME")"
+IPHONE_UDID="$(xcrun simctl create "appstore-iphone" "$IPHONE_TYPE" "$IPHONE_RUNTIME")"
+IPAD_UDID="$(xcrun simctl create "appstore-ipad" "$IPAD_TYPE" "$IPAD_RUNTIME")"
 cleanup() {
   for udid in "$IPHONE_UDID" "$IPAD_UDID"; do
     xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
