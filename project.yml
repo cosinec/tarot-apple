@@ -43,6 +43,7 @@ targets:
       - path: Apps/Shared
       - path: Apps/iOS/Sources
       - path: Apps/iOS/Assets.xcassets
+      - path: Apps/iOS/Resources
     dependencies:
       - package: TarotKit
       - package: TarotCore

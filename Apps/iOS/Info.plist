@@ -18,6 +18,12 @@
     <string>$(TAROT_AUTH_API_BASE_URL)</string>
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>zh-Hans</string>
+        <string>zh-Hant</string>
+        <string>en</string>
+    </array>
     <key>CFBundleDisplayName</key>
     <string>星璃塔罗</string>
     <key>CFBundleExecutable</key>
