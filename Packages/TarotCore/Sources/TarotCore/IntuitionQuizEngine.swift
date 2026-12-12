@@ -42,13 +42,13 @@ public enum IntuitionQuizEngine {
     public static func academyRankTitle(for insightXP: Int) -> LocalizedText {
         switch insightXP {
         case ..<80:
-            return LocalizedText(zhCN: "星尘学徒", zhTW: "星塵學徒", en: "Stardust Apprentice")
+            return LocalizedText(zhCN: "新手", zhTW: "新手", en: "Beginner")
         case 80..<240:
-            return LocalizedText(zhCN: "银月占卜师", zhTW: "銀月占卜師", en: "Silver Moon Reader")
+            return LocalizedText(zhCN: "熟手", zhTW: "熟手", en: "Getting There")
         case 240..<520:
-            return LocalizedText(zhCN: "星穹秘仪师", zhTW: "星穹秘儀師", en: "Celestial Adept")
+            return LocalizedText(zhCN: "高手", zhTW: "高手", en: "Skilled")
         default:
-            return LocalizedText(zhCN: "以太高阶导师", zhTW: "以太高階導師", en: "Aether Grand Mystic")
+            return LocalizedText(zhCN: "牌义达人", zhTW: "牌義達人", en: "Expert")
         }
     }
 
@@ -70,21 +70,21 @@ public enum IntuitionQuizEngine {
 
         switch kind {
         case .archetypeKeywords:
-            let kwCN = target.uprightKeywords.zhCN.joined(separator: " · ")
-            let kwTW = target.uprightKeywords.zhTW.joined(separator: " · ")
-            let kwEN = target.uprightKeywords.en.joined(separator: " · ")
+            let kwCN = target.uprightKeywords.zhCN.joined(separator: "、")
+            let kwTW = target.uprightKeywords.zhTW.joined(separator: "、")
+            let kwEN = target.uprightKeywords.en.joined(separator: "、")
             prompt = LocalizedText(
-                zhCN: "凭直觉与牌义感应：以下哪张塔罗牌最契合这组正位核心频率？",
-                zhTW: "憑直覺與牌義感應：以下哪張塔羅牌最契合這組正位核心頻率？",
-                en: "Which Tarot card resonates with these upright archetype keywords?"
+                zhCN: "这组关键词说的是哪张牌？",
+                zhTW: "這組關鍵詞說的是哪張牌？",
+                en: "Which card do these keywords describe?"
             )
             clue = LocalizedText(zhCN: "「\(kwCN)」", zhTW: "「\(kwTW)」", en: "“\(kwEN)”")
 
         case .guidanceMatch:
             prompt = LocalizedText(
-                zhCN: "当牌面传递出以下行动箴言时，它对应的是哪一张牌？",
-                zhTW: "當牌面傳遞出以下行動箴言時，它對應的是哪一張牌？",
-                en: "Which card delivers this guiding counsel and affirmation?"
+                zhCN: "这条建议来自哪张牌？",
+                zhTW: "這條建議來自哪張牌？",
+                en: "Which card gives this advice?"
             )
             clue = LocalizedText(
                 zhCN: "“\(target.uprightMeaning.advice.zhCN)”",
@@ -94,9 +94,9 @@ public enum IntuitionQuizEngine {
 
         case .elementalCorrespondence:
             prompt = LocalizedText(
-                zhCN: "结合元素星象与牌义摘要，辨识出正在呼唤你的那张牌：",
-                zhTW: "結合元素星象與牌義摘要，辨識出正在呼喚你的那張牌：",
-                en: "Identify the card from its astrological element and core essence:"
+                zhCN: "根据元素、星象和牌义，猜猜是哪张牌：",
+                zhTW: "根據元素、星象和牌義，猜猜是哪張牌：",
+                en: "Guess the card from its element, astrology and meaning:"
             )
             clue = LocalizedText(
                 zhCN: "【\(target.element.localizedName.zhCN) · \(target.astrology.zhCN)】\(target.uprightMeaning.summary.zhCN)",
@@ -106,9 +106,9 @@ public enum IntuitionQuizEngine {
         }
 
         let explanation = LocalizedText(
-            zhCN: "「\(target.name.zhCN)」象征\(target.uprightKeywords.zhCN.joined(separator: "、"))。心念肯定语：\(target.affirmation.zhCN)",
-            zhTW: "「\(target.name.zhTW)」象徵\(target.uprightKeywords.zhTW.joined(separator: "、"))。心念肯定語：\(target.affirmation.zhTW)",
-            en: "\(target.name.en) embodies \(target.uprightKeywords.en.joined(separator: ", ")). Affirmation: \(target.affirmation.en)"
+            zhCN: "「\(target.name.zhCN)」代表\(target.uprightKeywords.zhCN.joined(separator: "、"))。\(target.affirmation.zhCN)",
+            zhTW: "「\(target.name.zhTW)」代表\(target.uprightKeywords.zhTW.joined(separator: "、"))。\(target.affirmation.zhTW)",
+            en: "\(target.name.en) stands for \(target.uprightKeywords.en.joined(separator: ", ")). \(target.affirmation.en)"
         )
 
         return TarotQuizQuestion(

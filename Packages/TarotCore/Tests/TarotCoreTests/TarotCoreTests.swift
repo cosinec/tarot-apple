@@ -39,10 +39,10 @@ struct TarotCoreTests {
         }
     }
 
-    @Test("All 7 spreads define matching position counts and normalized spatial coordinates")
-    func sevenSpreadsIntegrity() {
+    @Test("All 8 spreads define matching position counts and normalized spatial coordinates")
+    func eightSpreadsIntegrity() {
         let spreads = TarotSpreadsRegistry.allSpreads
-        #expect(spreads.count == 7)
+        #expect(spreads.count == 8)
 
         for spread in spreads {
             #expect(spread.positions.count == spread.cardCount)
@@ -540,5 +540,106 @@ struct TarotCoreTests {
             preferredDepth: .quickOne
         )
         #expect(emptyGeneralOne.spread.id == .yesNo)
+    }
+
+    @Test("A non-binary 5-card question never routes to the two-path spread and its answer invents no options")
+    func nonBinaryFiveCardQuestionAvoidsInventedOptions() throws {
+        let fiveCards = [
+            DrawnCard(positionIndex: 0, cardId: "major-06", orientation: .upright, isRevealed: true),
+            DrawnCard(positionIndex: 1, cardId: "major-19", orientation: .upright, isRevealed: true),
+            DrawnCard(positionIndex: 2, cardId: "major-21", orientation: .upright, isRevealed: true),
+            DrawnCard(positionIndex: 3, cardId: "swords-08", orientation: .reversed, isRevealed: true),
+            DrawnCard(positionIndex: 4, cardId: "major-16", orientation: .upright, isRevealed: true),
+        ]
+        let questions: [(String, ReadingTopic)] = [
+            ("我心里挂念的这件事，接下来会顺利解决吗？", .general),
+            ("我心里挂念的这件事，接下来会顺利解决吗？", .career),
+            ("这笔钱的事最后能顺利吗？", .wealth),
+            ("我还是很焦虑，该怎么办？", .general),
+        ]
+        // Options that the old fallback invented for non-choice questions
+        let forbidden = [
+            "暂缓稳守", "暫緩穩守", "Pause & Observe", "Pause and Observe",
+            "果断出手推进", "果斷出手推進", "Act Decisively Now",
+            "更建议选择", "倾向选", "傾向選", "Leans toward",
+            "方案 A", "方案 B", "Option A", "Option B",
+        ]
+
+        for (question, topic) in questions {
+            let plan = QuestionDivinationAdvisor.recommendReadingPlan(
+                question: question,
+                topic: topic,
+                preferredDepth: .deepFive
+            )
+            #expect(plan.spread.id != .twoPaths)
+            #expect(plan.spread.id == .fiveGeneral)
+            #expect(plan.isTwoChoiceQuestion == false)
+
+            let synthesis = SpreadSynthesisEngine.synthesize(
+                spread: plan.spread,
+                topic: topic,
+                drawnCards: fiveCards,
+                question: question
+            )
+            let answer = try #require(synthesis.questionAnswer)
+            #expect(answer.twoPathComparison == nil)
+            #expect(answer.slotInsights.count == 5)
+
+            var texts: [LocalizedText] = [
+                answer.conclusionBadge,
+                answer.directAnswer,
+                answer.plainBreakdown,
+                answer.watchOut,
+                answer.timingHint,
+            ]
+            texts += answer.actionSteps
+            for text in texts {
+                for locale in TarotLocale.allCases {
+                    let value = text.resolve(locale)
+                    #expect(!value.isEmpty)
+                    for token in forbidden {
+                        #expect(!value.contains(token))
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("A real binary 5-card question keeps the two-path comparison and uses the user's own options")
+    func realBinaryFiveCardQuestionKeepsUserOptions() throws {
+        let question = "我该跳槽还是留下？"
+        let fiveCards = [
+            DrawnCard(positionIndex: 0, cardId: "major-06", orientation: .upright, isRevealed: true),
+            DrawnCard(positionIndex: 1, cardId: "major-19", orientation: .upright, isRevealed: true),
+            DrawnCard(positionIndex: 2, cardId: "major-21", orientation: .upright, isRevealed: true),
+            DrawnCard(positionIndex: 3, cardId: "swords-08", orientation: .reversed, isRevealed: true),
+            DrawnCard(positionIndex: 4, cardId: "major-16", orientation: .upright, isRevealed: true),
+        ]
+        let plan = QuestionDivinationAdvisor.recommendReadingPlan(
+            question: question,
+            topic: .career,
+            preferredDepth: .deepFive
+        )
+        #expect(plan.spread.id == .twoPaths)
+        #expect(plan.isTwoChoiceQuestion == true)
+
+        let promptPlan = QuestionDivinationAdvisor.buildQuestionPromptPlan(
+            question: question,
+            topic: .career,
+            spread: plan.spread
+        )
+        #expect(promptPlan.choiceALabel?.zhCN.contains("跳槽") == true)
+        #expect(promptPlan.choiceBLabel?.zhCN.contains("留下") == true)
+
+        let synthesis = SpreadSynthesisEngine.synthesize(
+            spread: plan.spread,
+            topic: .career,
+            drawnCards: fiveCards,
+            question: question
+        )
+        let answer = try #require(synthesis.questionAnswer)
+        let comparison = try #require(answer.twoPathComparison)
+        #expect(comparison.pathATitle.zhCN.contains("跳槽"))
+        #expect(comparison.pathBTitle.zhCN.contains("留下"))
     }
 }

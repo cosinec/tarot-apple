@@ -4,12 +4,13 @@ import TarotDesignSystem
 import TarotDesignTokens
 import TarotKit
 
-/// Atmospheric, low-text, large-typography Tarot Sanctuary Home screen (`问卜解惑`):
-/// 1. Sacred Astrolabe Halo + Fanned 4-Deck Tarot Card Showcase floating in the starlit sky
-/// 2. Poetic Serif Hero Prompt + 1-line Topic Whisper + Spacious Floating Topic Pills
-/// 3. Question Glass Vessel (Large 16.5pt Input + 4 Concise Spoken Inspiration Pills — purely for question selection)
-/// 4. Standalone Card-Count Glass Selector (`1张 · 速答` / `3张 · 脉络` / `5张 · 深剖` — completely independent from question presets) + Gold CTA
-/// Daily One-Card Oracle (`今日星谕`) lives in `塔罗探索` (`AcademyPlaygroundView`) so the Sanctuary stays pure and uncrowded.
+/// Tarot home screen (`抽牌`):
+/// 1. Deck style switcher (4 fanned card backs)
+/// 2. Hero heading
+/// 3. Topic pills
+/// 4. Question field + preset question chips (chips only fill the question text)
+/// 5. Card-count selector (`1 张` / `3 张` / `5 张`), independent from the question presets
+/// Daily one-card draw lives in `探索` (`AcademyPlaygroundView`).
 public struct SanctuaryHomeView: View {
     @Bindable var store: TarotAppStore
     @FocusState private var isQuestionFieldFocused: Bool
@@ -130,45 +131,20 @@ public struct SanctuaryHomeView: View {
         .accessibilityIdentifier("tarot.home.deckSwitcher")
     }
 
-    // MARK: - 2. Poetic Serif Hero Heading & Concise Topic Whisper
+    // MARK: - 2. Hero Heading
 
     private var sanctuaryHeroHeading: some View {
-        let topic = store.homeSelectedTopic
-        let whisperText = topic.sanctuaryWhisper.resolve(store.locale)
-
-        return VStack(spacing: 6) {
-            Text(TarotStrings.questionConsoleTitle.resolve(store.locale))
-                .font(
-                    .system(
-                        size: 24.0 * fontScale.scaleFactor,
-                        weight: .bold,
-                        design: .serif
-                    )
+        Text(TarotStrings.questionConsoleTitle.resolve(store.locale))
+            .font(
+                .system(
+                    size: 24.0 * fontScale.scaleFactor,
+                    weight: .bold,
+                    design: .serif
                 )
-                .foregroundStyle(Color(rgba: palette.textPrimary))
-                .multilineTextAlignment(.center)
-
-            HStack(spacing: 6) {
-                Image(systemName: topic.systemImage)
-                    .font(.system(size: 13.5 * fontScale.scaleFactor, weight: .semibold))
-                    .foregroundStyle(Color(rgba: palette.accentGold))
-                Text(whisperText)
-                    .font(
-                        .system(
-                            size: 15.0 * fontScale.scaleFactor,
-                            weight: .medium,
-                            design: .rounded
-                        )
-                    )
-                    .foregroundStyle(Color(rgba: palette.textSecondary))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(whisperText)
-            .accessibilityIdentifier("tarot.home.topicSubtitle")
-        }
-        .frame(maxWidth: .infinity)
+            )
+            .foregroundStyle(Color(rgba: palette.textPrimary))
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
     }
 
     // MARK: - 3. Spacious Floating Topic Pills
@@ -473,7 +449,7 @@ public struct SanctuaryHomeView: View {
                 store.selectHomeDepth(depth)
             }
         } label: {
-            Text(depth.compactSanctuaryLabel.resolve(store.locale))
+            Text(TarotStrings.drawCountChip(for: depth).resolve(store.locale))
                 .font(
                     .system(
                         size: 15.0 * fontScale.chromeScaleFactor,
@@ -697,7 +673,7 @@ struct SpreadGlassCard: View {
                         tone: .accent,
                         showDot: false
                     )
-                    Text("~\(spread.estimatedMinutes) min")
+                    Text(TarotStrings.estimatedMinutesLabel(spread.estimatedMinutes).resolve(locale))
                         .tarotFont(.micro, weight: .medium, monospacedDigits: true)
                         .foregroundStyle(Color(rgba: palette.textMuted))
                     Spacer()

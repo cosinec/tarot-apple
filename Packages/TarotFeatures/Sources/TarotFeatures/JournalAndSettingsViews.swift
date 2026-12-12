@@ -8,6 +8,7 @@ import TarotKit
 public struct ReadingJournalView: View {
     @Bindable var store: TarotAppStore
     @State private var editingRecord: ReadingRecord?
+    @State private var detailRecord: ReadingRecord?
     @Environment(\.tarotPalette) private var palette
 
     public init(store: TarotAppStore) {
@@ -56,11 +57,15 @@ public struct ReadingJournalView: View {
                 JournalNoteEditorSheet(store: store, record: record)
             }
         }
+        .sheet(item: $detailRecord) { record in
+            TarotThemeContainer(preferences: store.preferences, isSheetPresentation: true) {
+                JournalRecordDetailView(record: record, locale: store.locale)
+            }
+        }
     }
 
     private var journalSummaryStrip: some View {
-        let moon = store.currentMoonPhase
-        return VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+        VStack(alignment: .leading, spacing: TarotSpacing.sm) {
             HStack(spacing: TarotSpacing.sm) {
                 HStack(spacing: 8) {
                     Image(systemName: "flame.fill")
@@ -96,16 +101,6 @@ public struct ReadingJournalView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-
-            HStack(spacing: 6) {
-                Image(systemName: "moon.stars.fill")
-                    .tarotFont(.micro, weight: .semibold)
-                    .foregroundStyle(Color(rgba: palette.accentGold))
-                Text(moon.ritualGuidance.resolve(store.locale))
-                    .tarotFont(.support)
-                    .foregroundStyle(Color(rgba: palette.textSecondary))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
         .padding(TarotSpacing.md)
         .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
@@ -115,46 +110,60 @@ public struct ReadingJournalView: View {
 
     private func journalCard(record: ReadingRecord) -> some View {
         let answer = SpreadSynthesisEngine.resolveQuestionAnswer(for: record)
-        let verdictTone: TarotPillTone = {
-            switch answer.tone {
-            case .favorable: return .positive
-            case .cautious: return .caution
-            case .conditional, .balancedPaths: return .gold
-            case .optionA, .optionB: return .accent
-            }
-        }()
+        let verdictTone = journalVerdictTone(for: answer.tone)
 
         return VStack(alignment: .leading, spacing: TarotSpacing.sm) {
-            HStack(spacing: 8) {
-                TarotGlassBadge(
-                    text: record.topic.localizedName.resolve(store.locale),
-                    systemImage: record.topic.systemImage
-                )
-                if let mood = record.mood {
-                    Text("\(mood.emoji) \(mood.localizedName.resolve(store.locale))")
-                        .tarotFont(.support, weight: .medium)
+            // Tapping the summary opens the full reading. The card strip and buttons below remain separate controls.
+            Button {
+                detailRecord = record
+            } label: {
+                VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+                    HStack(spacing: 8) {
+                        TarotGlassBadge(
+                            text: record.topic.localizedName.resolve(store.locale),
+                            systemImage: record.topic.systemImage
+                        )
+                        if let mood = record.mood {
+                            Text("\(mood.emoji) \(mood.localizedName.resolve(store.locale))")
+                                .tarotFont(.support, weight: .medium)
+                                .foregroundStyle(Color(rgba: palette.textSecondary))
+                        }
+                        Spacer()
+                        Text(record.createdAt, style: .date)
+                            .tarotFont(.micro, weight: .regular, monospacedDigits: true)
+                            .foregroundStyle(Color(rgba: palette.textMuted))
+                    }
+
+                    TarotStatusPill(
+                        answer.conclusionBadge.resolve(store.locale),
+                        tone: verdictTone,
+                        showDot: true
+                    )
+
+                    Text("“\(answer.displayQuestion.resolve(store.locale))”")
+                        .tarotFont(.cardTitle)
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+
+                    Text(answer.directAnswer.resolve(store.locale))
+                        .tarotFont(.body)
                         .foregroundStyle(Color(rgba: palette.textSecondary))
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    HStack(spacing: 4) {
+                        Spacer()
+                        Text(TarotStrings.journalOpenDetailButton.resolve(store.locale))
+                            .tarotFont(.support, weight: .semibold)
+                        Image(systemName: "chevron.right")
+                            .tarotFont(.micro, weight: .bold)
+                    }
+                    .foregroundStyle(Color(rgba: palette.accentGold))
                 }
-                Spacer()
-                Text(record.createdAt, style: .date)
-                    .tarotFont(.micro, weight: .regular, monospacedDigits: true)
-                    .foregroundStyle(Color(rgba: palette.textMuted))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-
-            TarotStatusPill(
-                answer.conclusionBadge.resolve(store.locale),
-                tone: verdictTone,
-                showDot: true
-            )
-
-            Text("“\(answer.displayQuestion.resolve(store.locale))”")
-                .tarotFont(.cardTitle)
-                .foregroundStyle(Color(rgba: palette.textPrimary))
-
-            Text(answer.directAnswer.resolve(store.locale))
-                .tarotFont(.body)
-                .foregroundStyle(Color(rgba: palette.textSecondary))
-                .fixedSize(horizontal: false, vertical: true)
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("tarot.journal.record.\(record.id)")
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
@@ -233,6 +242,222 @@ public struct ReadingJournalView: View {
         .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tarot.journal.card.\(record.id)")
+    }
+}
+
+private func journalVerdictTone(for tone: QuestionAnswerTone) -> TarotPillTone {
+    switch tone {
+    case .favorable: return .positive
+    case .cautious: return .caution
+    case .conditional, .balancedPaths: return .gold
+    case .optionA, .optionB: return .accent
+    }
+}
+
+/// Read-only full view of one saved reading: the answer, every card with its position and meaning,
+/// next steps, and the user's note. Editing the note stays in the journal card (`JournalNoteEditorSheet`).
+private struct JournalRecordDetailView: View {
+    let record: ReadingRecord
+    let locale: TarotLocale
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.tarotPalette) private var palette
+
+    var body: some View {
+        let answer = SpreadSynthesisEngine.resolveQuestionAnswer(for: record)
+        let spread = TarotSpreadsRegistry.spread(for: record.spreadId)
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: TarotSpacing.lg) {
+                HStack {
+                    Text(TarotStrings.journalDetailTitle.resolve(locale))
+                        .tarotFont(.sectionTitle)
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+                    Spacer()
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .tarotFont(.heroTitle)
+                            .foregroundStyle(Color(rgba: palette.textSecondary))
+                            .frame(width: 36, height: 36)
+                    }
+                    .buttonStyle(LiquidGlassInteractiveButtonStyle())
+                    .accessibilityIdentifier("tarot.journal.detail.close")
+                }
+
+                // Question, verdict, and the full answer
+                VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+                    HStack(spacing: 8) {
+                        TarotGlassBadge(
+                            text: record.topic.localizedName.resolve(locale),
+                            systemImage: record.topic.systemImage
+                        )
+                        Spacer()
+                        Text(record.createdAt, style: .date)
+                            .tarotFont(.micro, weight: .regular, monospacedDigits: true)
+                            .foregroundStyle(Color(rgba: palette.textMuted))
+                    }
+
+                    TarotStatusPill(
+                        answer.conclusionBadge.resolve(locale),
+                        tone: journalVerdictTone(for: answer.tone),
+                        showDot: true
+                    )
+
+                    Text(answer.displayQuestion.resolve(locale))
+                        .tarotFont(.sectionTitle)
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(answer.directAnswer.resolve(locale))
+                        .tarotFont(.body, weight: .medium)
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(answer.plainBreakdown.resolve(locale))
+                        .tarotFont(.body)
+                        .foregroundStyle(Color(rgba: palette.textSecondary))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(TarotSpacing.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+
+                if let comparison = answer.twoPathComparison {
+                    detailSection(TarotStrings.twoPathHeader.resolve(locale)) {
+                        twoPathRow(title: comparison.pathATitle, score: comparison.pathAScore, summary: comparison.pathASummary)
+                        twoPathRow(title: comparison.pathBTitle, score: comparison.pathBScore, summary: comparison.pathBSummary)
+                        Text(comparison.recommendation.resolve(locale))
+                            .tarotFont(.support, weight: .semibold)
+                            .foregroundStyle(Color(rgba: palette.accentGold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                if !answer.actionSteps.isEmpty {
+                    detailSection(TarotStrings.practicalStepsHeader.resolve(locale)) {
+                        ForEach(Array(answer.actionSteps.enumerated()), id: \.offset) { index, step in
+                            HStack(alignment: .top, spacing: 10) {
+                                Text("\(index + 1)")
+                                    .tarotFont(.support, weight: .bold, monospacedDigits: true)
+                                    .foregroundStyle(Color(rgba: palette.accentGold))
+                                    .frame(width: 18, alignment: .leading)
+                                Text(step.resolve(locale))
+                                    .tarotFont(.body)
+                                    .foregroundStyle(Color(rgba: palette.textSecondary))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                }
+
+                detailSection(TarotStrings.watchOutHeader.resolve(locale)) {
+                    Text(answer.watchOut.resolve(locale))
+                        .tarotFont(.body)
+                        .foregroundStyle(Color(rgba: palette.textSecondary))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(answer.timingHint.resolve(locale))
+                        .tarotFont(.support)
+                        .foregroundStyle(Color(rgba: palette.textMuted))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                detailSection(TarotStrings.supportingCardsHeader.resolve(locale)) {
+                    ForEach(record.drawnCards) { drawn in
+                        cardRow(drawn: drawn, answer: answer, spread: spread)
+                    }
+                }
+
+                if !record.journalNote.isEmpty {
+                    detailSection(TarotStrings.journalDetailNoteHeader.resolve(locale)) {
+                        Text(record.journalNote)
+                            .tarotFont(.body)
+                            .foregroundStyle(Color(rgba: palette.accentGold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(TarotSpacing.lg)
+            .frame(maxWidth: 620)
+            .frame(maxWidth: .infinity)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tarot.journal.detail")
+    }
+
+    private func detailSection<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: TarotSpacing.sm) {
+            Text(title)
+                .tarotFont(.cardTitle)
+                .foregroundStyle(Color(rgba: palette.textPrimary))
+            content()
+        }
+        .padding(TarotSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+    }
+
+    private func twoPathRow(title: LocalizedText, score: Int, summary: LocalizedText) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title.resolve(locale))
+                    .tarotFont(.support, weight: .bold)
+                    .foregroundStyle(Color(rgba: palette.textPrimary))
+                Spacer()
+                Text("\(score)%")
+                    .tarotFont(.support, weight: .bold, monospacedDigits: true)
+                    .foregroundStyle(Color(rgba: palette.accentGold))
+            }
+            Text(summary.resolve(locale))
+                .tarotFont(.support)
+                .foregroundStyle(Color(rgba: palette.textSecondary))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder
+    private func cardRow(drawn: DrawnCard, answer: QuestionReadingAnswer, spread: TarotSpread) -> some View {
+        if let card = TarotDeckCatalog.card(id: drawn.cardId) {
+            let insight = answer.slotInsights.first { $0.positionIndex == drawn.positionIndex }
+            let positionTitle = insight?.plainRoleTitle.resolve(locale)
+                ?? spread.positions.first { $0.index == drawn.positionIndex }?.title.resolve(locale)
+                ?? ""
+            let meaning = insight?.directMeaning.resolve(locale)
+                ?? (drawn.orientation == .reversed ? card.reversedMeaning.summary : card.uprightMeaning.summary).resolve(locale)
+
+            HStack(alignment: .top, spacing: 12) {
+                ProceduralTarotCardFaceView(
+                    card: card,
+                    orientation: drawn.orientation,
+                    locale: locale,
+                    compact: true
+                )
+                .frame(width: 60, height: 98)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    if !positionTitle.isEmpty {
+                        Text(positionTitle)
+                            .tarotFont(.micro, weight: .bold)
+                            .foregroundStyle(Color(rgba: palette.accentGold))
+                    }
+                    Text(card.name.resolve(locale))
+                        .tarotFont(.support, weight: .semibold, design: .serif)
+                        .foregroundStyle(Color(rgba: palette.textPrimary))
+                    Text(drawn.orientation.localizedName.resolve(locale))
+                        .tarotFont(.micro, weight: .medium)
+                        .foregroundStyle(
+                            drawn.orientation == .reversed
+                                ? Color(rgba: palette.accentSecondary)
+                                : Color(rgba: palette.accentGold)
+                        )
+                    Text(meaning)
+                        .tarotFont(.support)
+                        .foregroundStyle(Color(rgba: palette.textSecondary))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
     }
 }
 
@@ -591,11 +816,45 @@ public struct TarotSettingsView: View {
                 }
                 .padding(TarotSpacing.md)
                 .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
+
+                // Legal & support links (plain external links)
+                VStack(spacing: TarotSpacing.md) {
+                    if let privacyURL = TarotLegalLinks.privacyPolicyURL {
+                        Link(destination: privacyURL) {
+                            settingsLinkLabel(TarotStrings.settingsPrivacyPolicyLink.resolve(store.locale))
+                        }
+                        .accessibilityIdentifier("tarot.settings.privacyLink")
+                    }
+
+                    Divider().overlay(Color.white.opacity(0.1))
+
+                    if let supportURL = TarotLegalLinks.supportURL {
+                        Link(destination: supportURL) {
+                            settingsLinkLabel(TarotStrings.settingsSupportLink.resolve(store.locale))
+                        }
+                        .accessibilityIdentifier("tarot.settings.supportLink")
+                    }
+                }
+                .padding(TarotSpacing.md)
+                .tarotGlassSurface(.card, cornerRadius: TarotRadius.md)
             }
             .padding(TarotSpacing.lg)
             .frame(maxWidth: 620)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    private func settingsLinkLabel(_ title: String) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .tarotFont(.control, weight: .medium)
+                .foregroundStyle(Color(rgba: palette.textPrimary))
+            Spacer()
+            Image(systemName: "arrow.up.right")
+                .tarotFont(.support, weight: .semibold)
+                .foregroundStyle(Color(rgba: palette.textMuted))
+        }
+        .contentShape(Rectangle())
     }
 
     private var deckEditionGallerySection: some View {
@@ -612,11 +871,6 @@ public struct TarotSettingsView: View {
                     showDot: false
                 )
             }
-
-            Text(TarotStrings.deckEditionSectionSubtitle.resolve(store.locale))
-                .tarotFont(.support)
-                .foregroundStyle(Color(rgba: palette.textSecondary))
-                .fixedSize(horizontal: false, vertical: true)
 
             LazyVGrid(
                 columns: [

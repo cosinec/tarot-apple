@@ -51,11 +51,11 @@ public enum PhoneCountryDialCode: String, Codable, Sendable, CaseIterable, Ident
         case .cnMainland:
             return LocalizedText(zhCN: "中国大陆 +86", zhTW: "中國大陸 +86", en: "China Mainland +86")
         case .hongKong:
-            return LocalizedText(zhCN: "中国香港 +852", zhTW: "中國香港 +852", en: "Hong Kong +852")
+            return LocalizedText(zhCN: "中国香港 +852", zhTW: "香港 +852", en: "Hong Kong +852")
         case .macau:
-            return LocalizedText(zhCN: "中国澳门 +853", zhTW: "中國澳門 +853", en: "Macau +853")
+            return LocalizedText(zhCN: "中国澳门 +853", zhTW: "澳門 +853", en: "Macau +853")
         case .taiwan:
-            return LocalizedText(zhCN: "中国台湾 +886", zhTW: "中國台灣 +886", en: "Taiwan +886")
+            return LocalizedText(zhCN: "中国台湾 +886", zhTW: "台灣 +886", en: "Taiwan +886")
         case .usCanada:
             return LocalizedText(zhCN: "美国/加拿大 +1", zhTW: "美國/加拿大 +1", en: "US / Canada +1")
         case .singapore:

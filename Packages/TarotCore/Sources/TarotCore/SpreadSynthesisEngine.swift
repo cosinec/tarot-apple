@@ -179,9 +179,9 @@ public enum SpreadSynthesisEngine {
                 answer: .yes,
                 confidence: 89,
                 rationale: LocalizedText(
-                    zhCN: "抽到「\(nameCN)」正位，结论很明确：能成，条件站在你这边，可以果断推进。",
-                    zhTW: "抽到「\(nameTW)」正位，結論很明確：能成，條件站在你這邊，可以果斷推進。",
-                    en: "\(nameEN) Upright gives a clear Yes—conditions favor you, so move ahead decisively."
+                    zhCN: "抽到\(nameCN)正位，答案是能成。条件对你有利，可以放心推进。",
+                    zhTW: "抽到\(nameTW)正位，答案是能成。條件對你有利，可以放心推進。",
+                    en: "\(nameEN) upright says yes. The conditions favor you, so you can move ahead."
                 )
             )
         case (.yes, false):
@@ -189,9 +189,9 @@ public enum SpreadSynthesisEngine {
                 answer: .neutral,
                 confidence: 66,
                 rationale: LocalizedText(
-                    zhCN: "抽到「\(nameCN)」逆位，方向本身走得通，但准备或时机还差一口气，补齐细节再动更稳。",
-                    zhTW: "抽到「\(nameTW)」逆位，方向本身走得通，但準備或時機還差一口氣，補齊細節再動更穩。",
-                    en: "\(nameEN) Reversed leans viable, but timing or prep needs one quick fix before you commit."
+                    zhCN: "抽到\(nameCN)逆位，方向是对的，但准备或时机还差一点。补齐细节再动更稳。",
+                    zhTW: "抽到\(nameTW)逆位，方向是對的，但準備或時機還差一點。補齊細節再動更穩。",
+                    en: "\(nameEN) reversed: the direction works, but preparation or timing needs one fix before you commit."
                 )
             )
         case (.no, true):
@@ -199,9 +199,9 @@ public enum SpreadSynthesisEngine {
                 answer: .no,
                 confidence: 82,
                 rationale: LocalizedText(
-                    zhCN: "抽到「\(nameCN)」正位，眼下硬推阻力很大，及时踩刹车或换个做法反而能少踩坑。",
-                    zhTW: "抽到「\(nameTW)」正位，眼下硬推阻力很大，及時踩剎車或換個做法反而能少踩坑。",
-                    en: "\(nameEN) Upright says hold off—pushing now invites friction; pausing protects your footing."
+                    zhCN: "抽到\(nameCN)正位，眼下硬推阻力大。先停一停，或换个做法，能少踩坑。",
+                    zhTW: "抽到\(nameTW)正位，眼下硬推阻力大。先停一停，或換個做法，能少踩坑。",
+                    en: "\(nameEN) upright says hold off. Pushing now meets strong resistance, so pausing protects you."
                 )
             )
         case (.no, false):
@@ -209,9 +209,9 @@ public enum SpreadSynthesisEngine {
                 answer: .neutral,
                 confidence: 64,
                 rationale: LocalizedText(
-                    zhCN: "抽到「\(nameCN)」逆位，之前的死结正在松动，只要别重蹈旧坑就能迎来转机。",
-                    zhTW: "抽到「\(nameTW)」逆位，之前的死結正在鬆動，只要別重蹈舊坑就能迎來轉機。",
-                    en: "\(nameEN) Reversed shows old blocks loosening—avoid repeating past missteps and a path opens."
+                    zhCN: "抽到\(nameCN)逆位，之前的死结在松动。别重蹈覆辙，就有转机。",
+                    zhTW: "抽到\(nameTW)逆位，之前的死結在鬆動。別重蹈覆轍，就有轉機。",
+                    en: "\(nameEN) reversed: old blocks are loosening. Avoid repeating past mistakes and a way forward opens."
                 )
             )
         case (.neutral, true):
@@ -219,9 +219,9 @@ public enum SpreadSynthesisEngine {
                 answer: .neutral,
                 confidence: 72,
                 rationale: LocalizedText(
-                    zhCN: "抽到「\(nameCN)」正位，成败取决于你接下来的具体拿捏，把原则定清就能往好处走。",
-                    zhTW: "抽到「\(nameTW)」正位，成敗取決於你接下來的具體拿捏，把原則定清就能往好處走。",
-                    en: "\(nameEN) Upright puts the outcome in your hands—clear priorities tip this in your favor."
+                    zhCN: "抽到\(nameCN)正位，结果看你怎么拿捏。把原则定清楚，会往好的方向走。",
+                    zhTW: "抽到\(nameTW)正位，結果看你怎麼拿捏。把原則定清楚，會往好的方向走。",
+                    en: "\(nameEN) upright puts the outcome in your hands. Clear priorities tip it your way."
                 )
             )
         case (.neutral, false):
@@ -229,9 +229,9 @@ public enum SpreadSynthesisEngine {
                 answer: .no,
                 confidence: 70,
                 rationale: LocalizedText(
-                    zhCN: "抽到「\(nameCN)」逆位，目前信息还没看清或心里还在摇摆，先别急着拍板。",
-                    zhTW: "抽到「\(nameTW)」逆位，目前資訊還沒看清或心裡還在搖擺，先別急著拍板。",
-                    en: "\(nameEN) Reversed flags missing facts or mixed feelings—wait for clarity before deciding."
+                    zhCN: "抽到\(nameCN)逆位，信息还没看清，或者心里还在摇摆。先别急着拍板。",
+                    zhTW: "抽到\(nameTW)逆位，資訊還沒看清，或者心裡還在搖擺。先別急著拍板。",
+                    en: "\(nameEN) reversed: the facts are still unclear or you're torn. Wait for clarity before deciding."
                 )
             )
         }
@@ -247,9 +247,9 @@ public enum SpreadSynthesisEngine {
         let relEN = dignity.localizedName.en
 
         return LocalizedText(
-            zhCN: "\(elemCN)主导 · \(relCN)",
-            zhTW: "\(elemTW)主導 · \(relTW)",
-            en: "\(elemEN) Dominant · \(relEN)"
+            zhCN: "\(elemCN)牌最多，\(relCN)",
+            zhTW: "\(elemTW)牌最多，\(relTW)",
+            en: "Mostly \(elemEN) cards, \(relEN)"
         )
     }
 
@@ -264,33 +264,33 @@ public enum SpreadSynthesisEngine {
         switch dominant {
         case .fire:
             elementInsight = LocalizedText(
-                zhCN: "这组牌火元素最重，重点就是别光想不做，主动出击才有突破。",
-                zhTW: "這組牌火元素最重，重點就是別光想不做，主動出擊才有突破。",
-                en: "Fire dominates this spread—taking bold, direct initiative matters more than waiting."
+                zhCN: "火元素最多，光想不做没用，主动去推才会有进展。",
+                zhTW: "火元素最多，光想不做沒用，主動去推才會有進展。",
+                en: "Fire leads here, so acting directly moves things more than waiting."
             )
         case .water:
             elementInsight = LocalizedText(
-                zhCN: "这组牌水元素最重，关键在人的真实感受、信任度与情绪沟通。",
-                zhTW: "這組牌水元素最重，關鍵在人的真實感受、信任度與情緒溝通。",
-                en: "Water dominates—real feelings, mutual trust, and honest emotional rapport drive the outcome."
+                zhCN: "水元素最多，关键在彼此的真实感受、信任和沟通。",
+                zhTW: "水元素最多，關鍵在彼此的真實感受、信任和溝通。",
+                en: "Water leads here, so real feelings, trust, and honest talk drive the outcome."
             )
         case .air:
             elementInsight = LocalizedText(
-                zhCN: "这组牌风元素最重，把事实摆清、把话挑明就能解开大半困惑。",
-                zhTW: "這組牌風元素最重，把事實擺清、把話挑明就能解開大半困惑。",
-                en: "Air dominates—clear logic, candid conversation, and sorting facts cut straight through the fog."
+                zhCN: "风元素最多，把事实理清、把话说明白，就能解开大半困惑。",
+                zhTW: "風元素最多，把事實理清、把話說明白，就能解開大半困惑。",
+                en: "Air leads here, so clear facts and open conversation cut through most of the confusion."
             )
         case .earth:
             elementInsight = LocalizedText(
-                zhCN: "这组牌土元素最重，拼的是现实条件、执行落地和稳扎稳打的耐心。",
-                zhTW: "這組牌土元素最重，拼的是現實條件、執行落地和穩紮穩打的耐心。",
-                en: "Earth dominates—practical resources, steady execution, and patience deliver real results."
+                zhCN: "土元素最多，靠现实条件、踏实执行和耐心来拿结果。",
+                zhTW: "土元素最多，靠現實條件、踏實執行和耐心來拿結果。",
+                en: "Earth leads here, so practical resources, steady execution, and patience decide the result."
             )
         case .spirit:
             elementInsight = LocalizedText(
-                zhCN: "这组牌直指阶段性的大方向选择，值得你认真对待核心诉求。",
-                zhTW: "這組牌直指階段性的大方向選擇，值得你認真對待核心訴求。",
-                en: "Archetypal turning-point cards lead here, pointing to a meaningful life-direction choice."
+                zhCN: "这组牌主要指向一个人生方向上的选择，核心诉求值得认真看。",
+                zhTW: "這組牌主要指向一個人生方向上的選擇，核心訴求值得認真看。",
+                en: "These cards point to a choice about direction, so take your core need seriously."
             )
         }
 
@@ -298,36 +298,36 @@ public enum SpreadSynthesisEngine {
         let majorNote: LocalizedText
         if majorRatio >= 0.5 {
             majorNote = LocalizedText(
-                zhCN: "大阿卡纳占比高（\(majorCount)/\(total)），说明这件事分量不轻，处在关键转折点上。",
-                zhTW: "大阿爾克那佔比高（\(majorCount)/\(total)），說明這件事分量不輕，處在關鍵轉折點上。",
-                en: "Major Arcana cards make up \(majorCount) of \(total) draws, marking an important turning point."
+                zhCN: "大阿卡纳有 \(majorCount) 张（共 \(total) 张），这件事分量不轻，可能是个转折点。",
+                zhTW: "大阿爾克那有 \(majorCount) 張（共 \(total) 張），這件事分量不輕，可能是個轉折點。",
+                en: "\(majorCount) of \(total) cards are Major Arcana, so this is likely a turning point."
             )
         } else {
             majorNote = LocalizedText(
-                zhCN: "牌面以日常行动牌为主（大阿卡纳 \(majorCount)/\(total)），结果完全可以通过你接下来的做法去改变。",
-                zhTW: "牌面以日常行動牌為主（大阿爾克那 \(majorCount)/\(total)），結果完全可以透過你接下來的做法去改變。",
-                en: "Everyday action cards dominate (\(majorCount)/\(total) Major Arcana), keeping control firmly in your hands."
+                zhCN: "大阿卡纳只有 \(majorCount) 张（共 \(total) 张），多是日常层面的牌，结果主要看你接下来怎么做。",
+                zhTW: "大阿爾克那只有 \(majorCount) 張（共 \(total) 張），多是日常層面的牌，結果主要看你接下來怎麼做。",
+                en: "Only \(majorCount) of \(total) cards are Major Arcana, so this is mostly everyday territory. What you do next matters most."
             )
         }
 
         let revNote: LocalizedText
         if reversedCount == 0 {
             revNote = LocalizedText(
-                zhCN: "全部正位，局势明朗，顺着节奏推进即可。",
-                zhTW: "全部正位，局勢明朗，順著節奏推進即可。",
-                en: "All cards are Upright—momentum is straightforward and ready to move."
+                zhCN: "全部正位，局势比较明朗，顺着节奏推进就行。",
+                zhTW: "全部正位，局勢比較明朗，順著節奏推進就行。",
+                en: "All cards are upright, so things are fairly clear. Keep a steady pace."
             )
         } else if Double(reversedCount) / Double(total) > 0.5 {
             revNote = LocalizedText(
-                zhCN: "逆位有 \(reversedCount) 张，提醒你先停下来理清卡点，别带着拧巴硬冲。",
-                zhTW: "逆位有 \(reversedCount) 張，提醒你先停下來理清卡點，別帶著擰巴硬衝。",
-                en: "With \(reversedCount) Reversed cards, clear internal friction first instead of forcing speed."
+                zhCN: "逆位有 \(reversedCount) 张，先停下来理清卡点，别带着拧巴硬冲。",
+                zhTW: "逆位有 \(reversedCount) 張，先停下來理清卡點，別帶著擰巴硬衝。",
+                en: "\(reversedCount) reversed cards: untangle the sticking points before pushing."
             )
         } else {
             revNote = LocalizedText(
-                zhCN: "正逆位兼有（逆位 \(reversedCount) 张），一边推进一边修正细节最稳妥。",
-                zhTW: "正逆位兼有（逆位 \(reversedCount) 張），一邊推進一邊修正細節最穩妥。",
-                en: "A mix of Upright and \(reversedCount) Reversed cards favors advancing while fine-tuning details."
+                zhCN: "正逆位都有（逆位 \(reversedCount) 张），一边推进一边修正细节最稳。",
+                zhTW: "正逆位都有（逆位 \(reversedCount) 張），一邊推進一邊修正細節最穩。",
+                en: "A mix of upright and reversed cards (\(reversedCount) reversed). Move forward while fixing details."
             )
         }
 
@@ -349,21 +349,21 @@ public enum SpreadSynthesisEngine {
             return LocalizedText(
                 zhCN: "先抓最核心的一件事，踏实迈出第一步。",
                 zhTW: "先抓最核心的一件事，踏實邁出第一步。",
-                en: "Pick the single most important step and act on it cleanly."
+                en: "Pick the one most important thing and take a first step."
             )
         }
         let anchorAdvice = lastCard.meaning(for: lastDrawn.orientation).advice
         if Double(reversedCount) / Double(total) > 0.5 {
             return LocalizedText(
-                zhCN: "先做减法、理顺卡点：\(anchorAdvice.zhCN)",
-                zhTW: "先做減法、理順卡點：\(anchorAdvice.zhTW)",
-                en: "Simplify and clear the knot first: \(anchorAdvice.en)"
+                zhCN: "先把卡点理顺，再往前走：\(anchorAdvice.zhCN)",
+                zhTW: "先把卡點理順，再往前走：\(anchorAdvice.zhTW)",
+                en: "Sort out the sticking point first: \(anchorAdvice.en)"
             )
         } else {
             return LocalizedText(
-                zhCN: "直接落地的做法：\(anchorAdvice.zhCN)",
-                zhTW: "直接落地的做法：\(anchorAdvice.zhTW)",
-                en: "Direct next move: \(anchorAdvice.en)"
+                zhCN: "可以直接这样做：\(anchorAdvice.zhCN)",
+                zhTW: "可以直接這樣做：\(anchorAdvice.zhTW)",
+                en: "A direct next move: \(anchorAdvice.en)"
             )
         }
     }

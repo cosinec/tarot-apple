@@ -728,6 +728,15 @@ public struct TarotAuthOverlayView: View {
                     .tarotFont(.body)
                     .foregroundStyle(Color(rgba: palette.textSecondary))
 
+                if let privacyURL = TarotLegalLinks.privacyPolicyURL {
+                    Link(destination: privacyURL) {
+                        Label(TarotStrings.settingsPrivacyPolicyLink.resolve(store.locale), systemImage: "arrow.up.right")
+                            .tarotFont(.support, weight: .semibold)
+                            .foregroundStyle(Color(rgba: palette.accentGold))
+                    }
+                    .accessibilityIdentifier("tarot.auth.legalPrivacyLink")
+                }
+
                 Button {
                     if !store.authHasAcceptedAgreement {
                         store.toggleAuthAgreement()

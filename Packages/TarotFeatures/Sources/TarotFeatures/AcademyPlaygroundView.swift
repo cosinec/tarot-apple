@@ -300,10 +300,6 @@ public struct AcademyPlaygroundView: View {
                         systemImage: store.homeSelectedTopic.systemImage
                     )
                 }
-
-                Text(TarotStrings.classicSpreadsSectionSubtitle.resolve(store.locale))
-                    .tarotFont(.support)
-                    .foregroundStyle(Color(rgba: palette.textSecondary))
             }
 
             LazyVGrid(

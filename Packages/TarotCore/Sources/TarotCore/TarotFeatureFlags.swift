@@ -205,26 +205,26 @@ public enum TarotDeckEdition: String, Codable, Sendable, CaseIterable, Identifia
     public var localizedName: LocalizedText {
         switch self {
         case .classicWaite:
-            return LocalizedText(zhCN: "经典韦特 · 星耀鎏金", zhTW: "經典韋特 · 星耀鎏金", en: "Rider-Waite · Astral Gold")
+            return LocalizedText(zhCN: "经典韦特", zhTW: "經典韋特", en: "Rider-Waite")
         case .marseilleCathedral:
-            return LocalizedText(zhCN: "古典马赛 · 圣堂彩窗", zhTW: "古典馬賽 · 聖堂彩窗", en: "Marseille · Stained Glass")
+            return LocalizedText(zhCN: "古典马赛", zhTW: "古典馬賽", en: "Marseille")
         case .thothAlchemy:
-            return LocalizedText(zhCN: "托特秘仪 · 棱镜炼金", zhTW: "托特秘儀 · 稜鏡煉金", en: "Thoth · Esoteric Prism")
+            return LocalizedText(zhCN: "托特", zhTW: "托特", en: "Thoth")
         case .lunarMinimal:
-            return LocalizedText(zhCN: "月影流光 · 极简银辉", zhTW: "月影流光 · 極簡銀輝", en: "Lunar Silk · Minimal Silver")
+            return LocalizedText(zhCN: "极简", zhTW: "極簡", en: "Minimal")
         }
     }
 
     public var traditionBadge: LocalizedText {
         switch self {
         case .classicWaite:
-            return LocalizedText(zhCN: "最通用好懂", zhTW: "最通用好懂", en: "Most Intuitive")
+            return LocalizedText(zhCN: "最常见", zhTW: "最常見", en: "Most common")
         case .marseilleCathedral:
-            return LocalizedText(zhCN: "欧洲古典纹章", zhTW: "歐洲古典紋章", en: "Classic Heraldic")
+            return LocalizedText(zhCN: "古典风格", zhTW: "古典風格", en: "Classic")
         case .thothAlchemy:
-            return LocalizedText(zhCN: "深层心理剖析", zhTW: "深層心理剖析", en: "Deep Psychological")
+            return LocalizedText(zhCN: "色彩鲜明", zhTW: "色彩鮮明", en: "Bold colors")
         case .lunarMinimal:
-            return LocalizedText(zhCN: "现代清爽极简", zhTW: "現代清爽極簡", en: "Clean Minimalist")
+            return LocalizedText(zhCN: "简洁", zhTW: "簡潔", en: "Simple")
         }
     }
 
@@ -232,27 +232,27 @@ public enum TarotDeckEdition: String, Codable, Sendable, CaseIterable, Identifia
         switch self {
         case .classicWaite:
             return LocalizedText(
-                zhCN: "全球最通用的入门牌组，暖金星盘配故事感符号，新手看一眼就能懂。",
-                zhTW: "全球最通用的入門牌組，暖金星盤配故事感符號，新手看一眼就能懂。",
-                en: "The world's most approachable deck tradition—warm astral gold with clear visual storytelling."
+                zhCN: "最常见的塔罗牌风格，图案好认，适合新手。",
+                zhTW: "最常見的塔羅牌風格，圖案好認，適合新手。",
+                en: "The most common tarot style. Easy to recognize, good for beginners."
             )
         case .marseilleCathedral:
             return LocalizedText(
-                zhCN: "源自欧洲古典彩绘花窗与纹章线条，庄重对称，适合做干脆直接的判断。",
-                zhTW: "源自歐洲古典彩繪花窗與紋章線條，莊重對稱，適合做乾脆直接的判斷。",
-                en: "Inspired by European stained-glass arches and heraldry—bold, symmetrical, and decisive."
+                zhCN: "欧洲老式塔罗的风格，线条对称，比较庄重。",
+                zhTW: "歐洲老式塔羅的風格，線條對稱，比較莊重。",
+                en: "An old European style with symmetrical lines."
             )
         case .thothAlchemy:
             return LocalizedText(
-                zhCN: "融合占星与几何棱镜符号，锋利透彻，适合拆解复杂关系和内心纠结。",
-                zhTW: "融合占星與幾何稜鏡符號，鋒利透徹，適合拆解複雜關係和內心糾結。",
-                en: "Blends sacred hexagrams and prism geometry—sharp and revealing for complex dilemmas."
+                zhCN: "几何图形和占星符号多，颜色鲜明。",
+                zhTW: "幾何圖形和占星符號多，顏色鮮明。",
+                en: "Lots of geometry and astrology symbols, with bold colors."
             )
         case .lunarMinimal:
             return LocalizedText(
-                zhCN: "去掉繁复装饰的现代极简银线卡面，清爽安静，适合日常轻占卜与静心。",
-                zhTW: "去掉繁複裝飾的現代極簡銀線卡面，清爽安靜，適合日常輕占卜與靜心。",
-                en: "Strips away heavy ornament into serene silver-silk moon phases for calm daily readings."
+                zhCN: "现代简洁风格，装饰少，看起来清爽。",
+                zhTW: "現代簡潔風格，裝飾少，看起來清爽。",
+                en: "A modern, simple style with little decoration."
             )
         }
     }

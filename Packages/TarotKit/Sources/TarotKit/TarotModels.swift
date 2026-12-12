@@ -60,7 +60,7 @@ public enum TarotElement: String, Codable, Sendable, CaseIterable, Identifiable 
         case .earth:
             return LocalizedText(zhCN: "土元素", zhTW: "土元素", en: "Earth")
         case .spirit:
-            return LocalizedText(zhCN: "以太灵性", zhTW: "以太靈性", en: "Spirit")
+            return LocalizedText(zhCN: "灵性", zhTW: "靈性", en: "Spirit")
         }
     }
 
@@ -102,15 +102,15 @@ public enum ReadingTopic: String, Codable, Sendable, CaseIterable, Identifiable 
     public var localizedName: LocalizedText {
         switch self {
         case .general:
-            return LocalizedText(zhCN: "综合指引", zhTW: "綜合指引", en: "General")
+            return LocalizedText(zhCN: "综合", zhTW: "綜合", en: "General")
         case .love:
             return LocalizedText(zhCN: "感情关系", zhTW: "感情關係", en: "Love")
         case .career:
             return LocalizedText(zhCN: "事业学业", zhTW: "事業學業", en: "Career")
         case .wealth:
-            return LocalizedText(zhCN: "财富机遇", zhTW: "財富機遇", en: "Wealth")
+            return LocalizedText(zhCN: "财运", zhTW: "財運", en: "Wealth")
         case .decision:
-            return LocalizedText(zhCN: "二选一抉择", zhTW: "二選一抉擇", en: "Crossroads")
+            return LocalizedText(zhCN: "二选一", zhTW: "二選一", en: "Crossroads")
         case .growth:
             return LocalizedText(zhCN: "内在成长", zhTW: "內在成長", en: "Growth")
         }
@@ -120,39 +120,39 @@ public enum ReadingTopic: String, Codable, Sendable, CaseIterable, Identifiable 
         switch self {
         case .general:
             return LocalizedText(
-                zhCN: "近期运势走向 · 心中拿不准的事 · 获取清晰方向",
-                zhTW: "近期運勢走向 · 心中拿不準的事 · 獲取清晰方向",
-                en: "Near-term direction · Anything on your mind · Clear next steps"
+                zhCN: "最近的运势，或心里拿不准的事",
+                zhTW: "最近的運勢，或心裡拿不準的事",
+                en: "How things look lately, or anything on your mind"
             )
         case .love:
             return LocalizedText(
-                zhCN: "暗恋暧昧 · 对方真实心意 · 感情发展与复合契机",
-                zhTW: "暗戀曖昧 · 對方真實心意 · 感情發展與復合契機",
-                en: "Mutual feelings · Relationship trajectory · Crush or reconnection"
+                zhCN: "暗恋、暧昧、对方的想法、能不能复合",
+                zhTW: "暗戀、曖昧、對方的想法、能不能復合",
+                en: "Crushes, their feelings, where it's going, getting back together"
             )
         case .career:
             return LocalizedText(
-                zhCN: "工作瓶颈突破 · 面试考试结果 · 跳槽晋升与项目推进",
-                zhTW: "工作瓶頸突破 · 面試考試結果 · 跳槽晉升與項目推進",
-                en: "Career growth · Interviews & exams · Job moves & project breakthroughs"
+                zhCN: "工作卡住、面试考试、跳槽升职",
+                zhTW: "工作卡住、面試考試、換工作升職",
+                en: "Being stuck at work, interviews and exams, job changes"
             )
         case .wealth:
             return LocalizedText(
-                zhCN: "正财副业机遇 · 投资消费取舍 · 改善财务卡点",
-                zhTW: "正財副業機遇 · 投資消費取捨 · 改善財務卡點",
-                en: "Income opportunities · Spending & investing · Removing money blocks"
+                zhCN: "收入、副业、该不该花这笔钱",
+                zhTW: "收入、副業、該不該花這筆錢",
+                en: "Income, side jobs, whether to spend or invest"
             )
         case .decision:
             return LocalizedText(
-                zhCN: "去或留 · 选 A 还是选 B · 看清两条路的真实得失",
-                zhTW: "去或留 · 選 A 還是選 B · 看清兩條路的真實得失",
-                en: "Stay or go · Option A vs Option B · Compare outcomes before choosing"
+                zhCN: "去还是留，两个选项比一比",
+                zhTW: "去還是留，兩個選項比一比",
+                en: "Stay or go: compare two options"
             )
         case .growth:
             return LocalizedText(
-                zhCN: "缓解焦虑内耗 · 厘清情绪卡点 · 找回内心平静与力量",
-                zhTW: "緩解焦慮內耗 · 釐清情緒卡點 · 找回內心平靜與力量",
-                en: "Ease overthinking · Untangle emotional blocks · Restore inner calm"
+                zhCN: "最近的情绪、焦虑和想不通的事",
+                zhTW: "最近的情緒、焦慮和想不通的事",
+                en: "Recent moods, worries, things you can't figure out"
             )
         }
     }
@@ -161,38 +161,38 @@ public enum ReadingTopic: String, Codable, Sendable, CaseIterable, Identifiable 
         switch self {
         case .general:
             return LocalizedText(
-                zhCN: "写下你此刻最想问的一件事（如：我担心的这件事能顺利解决吗？）",
-                zhTW: "寫下你此刻最想問的一件事（如：我擔心的這件事能順利解決嗎？）",
+                zhCN: "写下想问的事，比如：我担心的事能顺利解决吗？",
+                zhTW: "寫下想問的事，例如：我擔心的事能順利解決嗎？",
                 en: "Type what you want answered (e.g., Will the issue on my mind work out smoothly?)"
             )
         case .love:
             return LocalizedText(
-                zhCN: "写下你的感情问题（如：TA心里是怎么看我的？我们接下来会如何发展？）",
-                zhTW: "寫下你的感情問題（如：TA心裡是怎麼看我的？我們接下來會如何發展？）",
+                zhCN: "比如：TA 是怎么看我的？我们接下来会怎样？",
+                zhTW: "例如：對方是怎麼看我的？我們接下來會怎樣？",
                 en: "Ask your relationship question (e.g., How do they truly feel about me right now?)"
             )
         case .career:
             return LocalizedText(
-                zhCN: "写下职场或学业问题（如：这次面试能过吗？现在该跳槽还是留下来？）",
-                zhTW: "寫下職場或學業問題（如：這次面試能過嗎？現在該跳槽還是留下來？）",
+                zhCN: "比如：这次面试能过吗？该跳槽还是留下？",
+                zhTW: "例如：這次面試能過嗎？該換工作還是留下？",
                 en: "Ask about work or study (e.g., Will this interview succeed, or should I take the new offer?)"
             )
         case .wealth:
             return LocalizedText(
-                zhCN: "写下财务或合作问题（如：这笔钱值得投吗？近期如何提升收入？）",
-                zhTW: "寫下財務或合作問題（如：這筆錢值得投嗎？近期如何提升收入？）",
+                zhCN: "比如：这笔钱值得投吗？怎么多赚一点？",
+                zhTW: "例如：這筆錢值得投嗎？怎麼多賺一點？",
                 en: "Ask a financial question (e.g., Is this commitment worth it, or how can I grow my income?)"
             )
         case .decision:
             return LocalizedText(
-                zhCN: "写下你纠结的两个选择（如：选方案 A 还是方案 B 更适合我？）",
-                zhTW: "寫下你糾結的兩個選擇（如：選方案 A 還是方案 B 更適合我？）",
+                zhCN: "写下两个选项，比如：去新公司还是留下？",
+                zhTW: "寫下兩個選項，例如：去新公司還是留下？",
                 en: "Describe the two choices you are weighing (e.g., Path A or Path B—which suits me better?)"
             )
         case .growth:
             return LocalizedText(
-                zhCN: "写下你的情绪或困惑（如：我最近为什么这么焦虑，该如何调整出来？）",
-                zhTW: "寫下你的情緒或困惑（如：我最近為什麼這麼焦慮，該如何調整出來？）",
+                zhCN: "比如：我最近为什么这么焦虑？",
+                zhTW: "例如：我最近為什麼這麼焦慮？",
                 en: "Share what feels heavy inside (e.g., Why do I feel stuck, and how can I regain peace?)"
             )
         }
@@ -213,15 +213,15 @@ public enum ReadingTopic: String, Codable, Sendable, CaseIterable, Identifiable 
     public var sanctuaryPillName: LocalizedText {
         switch self {
         case .general:
-            return LocalizedText(zhCN: "综合指引", zhTW: "綜合指引", en: "General")
+            return LocalizedText(zhCN: "综合", zhTW: "綜合", en: "General")
         case .love:
             return LocalizedText(zhCN: "感情关系", zhTW: "感情關係", en: "Love")
         case .career:
             return LocalizedText(zhCN: "事业学业", zhTW: "事業學業", en: "Career")
         case .wealth:
-            return LocalizedText(zhCN: "财富机遇", zhTW: "財富機遇", en: "Wealth")
+            return LocalizedText(zhCN: "财运", zhTW: "財運", en: "Wealth")
         case .decision:
-            return LocalizedText(zhCN: "双向抉择", zhTW: "雙向抉擇", en: "Choices")
+            return LocalizedText(zhCN: "二选一", zhTW: "二選一", en: "Choices")
         case .growth:
             return LocalizedText(zhCN: "内在成长", zhTW: "內在成長", en: "Growth")
         }
@@ -231,17 +231,17 @@ public enum ReadingTopic: String, Codable, Sendable, CaseIterable, Identifiable 
     public var sanctuaryWhisper: LocalizedText {
         switch self {
         case .general:
-            return LocalizedText(zhCN: "近期走向与破局方向", zhTW: "近期走向與破局方向", en: "Near-term direction & clarity")
+            return LocalizedText(zhCN: "最近怎么样", zhTW: "最近怎麼樣", en: "Near-term direction & clarity")
         case .love:
-            return LocalizedText(zhCN: "对方心意与关系走向", zhTW: "對方心意與關係走向", en: "True feelings & where love heads")
+            return LocalizedText(zhCN: "对方的想法和关系走向", zhTW: "對方的想法和關係走向", en: "True feelings & where love heads")
         case .career:
-            return LocalizedText(zhCN: "晋升跳槽与面试破局", zhTW: "晉升跳槽與面試破局", en: "Career moves, interviews & growth")
+            return LocalizedText(zhCN: "工作、面试和跳槽", zhTW: "工作、面試和換工作", en: "Career moves, interviews & growth")
         case .wealth:
-            return LocalizedText(zhCN: "正财机遇与投资取舍", zhTW: "正財機遇與投資取捨", en: "Opportunities & smart money choices")
+            return LocalizedText(zhCN: "收入和花钱", zhTW: "收入和花錢", en: "Opportunities & smart money choices")
         case .decision:
-            return LocalizedText(zhCN: "两条路径的真实得失", zhTW: "兩條路徑的真實得失", en: "Compare two paths before choosing")
+            return LocalizedText(zhCN: "两个选项比一比", zhTW: "兩個選項比一比", en: "Compare two paths before choosing")
         case .growth:
-            return LocalizedText(zhCN: "厘清内耗与找回力量", zhTW: "釐清內耗與找回力量", en: "Calm overthinking & restore clarity")
+            return LocalizedText(zhCN: "情绪和心事", zhTW: "情緒和心事", en: "Calm overthinking & restore clarity")
         }
     }
 
@@ -249,17 +249,17 @@ public enum ReadingTopic: String, Codable, Sendable, CaseIterable, Identifiable 
     public var sanctuaryPlaceholder: LocalizedText {
         switch self {
         case .general:
-            return LocalizedText(zhCN: "写下此刻最想问的一件事…", zhTW: "寫下此刻最想問的一件事…", en: "Write the question on your mind…")
+            return LocalizedText(zhCN: "写下想问的事", zhTW: "寫下想問的事", en: "Write the question on your mind…")
         case .love:
-            return LocalizedText(zhCN: "写下你想看清的感情困惑…", zhTW: "寫下你想看清的感情困惑…", en: "Ask about love or their feelings…")
+            return LocalizedText(zhCN: "写下感情上想问的事", zhTW: "寫下感情上想問的事", en: "Ask about love or their feelings…")
         case .career:
-            return LocalizedText(zhCN: "写下职场、面试或学业问题…", zhTW: "寫下職場、面試或學業問題…", en: "Ask about career, offers, or exams…")
+            return LocalizedText(zhCN: "写下工作或学业上的问题", zhTW: "寫下工作或學業上的問題", en: "Ask about career, offers, or exams…")
         case .wealth:
-            return LocalizedText(zhCN: "写下财务、合作或副业问题…", zhTW: "寫下財務、合作或副業問題…", en: "Ask about money or opportunities…")
+            return LocalizedText(zhCN: "写下钱方面的问题", zhTW: "寫下錢方面的問題", en: "Ask about money or opportunities…")
         case .decision:
-            return LocalizedText(zhCN: "写下你正在纠结的两个选择…", zhTW: "寫下你正在糾結的兩個選擇…", en: "Write the two paths you're weighing…")
+            return LocalizedText(zhCN: "写下你在纠结的两个选项", zhTW: "寫下你在糾結的兩個選項", en: "Write the two paths you're weighing…")
         case .growth:
-            return LocalizedText(zhCN: "写下让你困惑或内耗的心事…", zhTW: "寫下讓你困惑或內耗的心事…", en: "Share what feels heavy inside…")
+            return LocalizedText(zhCN: "写下最近想不通的事", zhTW: "寫下最近想不通的事", en: "Share what feels heavy inside…")
         }
     }
 }
@@ -272,11 +272,11 @@ public enum YesNoPolarity: String, Codable, Sendable {
     public var localizedName: LocalizedText {
         switch self {
         case .yes:
-            return LocalizedText(zhCN: "偏向肯定 · Yes", zhTW: "偏向肯定 · Yes", en: "Affirmative · Yes")
+            return LocalizedText(zhCN: "偏向能成", zhTW: "偏向能成", en: "Affirmative · Yes")
         case .no:
-            return LocalizedText(zhCN: "偏向暂缓 · No", zhTW: "偏向暫緩 · No", en: "Hold Back · No")
+            return LocalizedText(zhCN: "偏向先缓缓", zhTW: "偏向先緩緩", en: "Hold Back · No")
         case .neutral:
-            return LocalizedText(zhCN: "视行动而定 · Maybe", zhTW: "視行動而定 · Maybe", en: "Conditional · Maybe")
+            return LocalizedText(zhCN: "要看你怎么做", zhTW: "要看你怎麼做", en: "Conditional · Maybe")
         }
     }
 }
@@ -410,6 +410,7 @@ public enum SpreadId: String, Codable, Sendable, CaseIterable, Identifiable {
     case twoPaths = "two-paths"
     case loveVenus = "love-venus"
     case celticCross = "celtic-cross"
+    case fiveGeneral = "five-general"
 
     public var id: String { rawValue }
 }
@@ -422,11 +423,11 @@ public enum SpreadDifficulty: String, Codable, Sendable {
     public var localizedName: LocalizedText {
         switch self {
         case .beginner:
-            return LocalizedText(zhCN: "入门轻松", zhTW: "入門輕鬆", en: "Beginner")
+            return LocalizedText(zhCN: "入门", zhTW: "入門", en: "Beginner")
         case .intermediate:
-            return LocalizedText(zhCN: "进阶洞察", zhTW: "進階洞察", en: "Intermediate")
+            return LocalizedText(zhCN: "进阶", zhTW: "進階", en: "Intermediate")
         case .master:
-            return LocalizedText(zhCN: "高阶秘仪", zhTW: "高階秘儀", en: "Master")
+            return LocalizedText(zhCN: "高阶", zhTW: "高階", en: "Master")
         }
     }
 
@@ -542,13 +543,13 @@ public enum DignityRelation: String, Codable, Sendable {
     public var localizedName: LocalizedText {
         switch self {
         case .amplified:
-            return LocalizedText(zhCN: "元素共振 · 能量放大", zhTW: "元素共振 · 能量放大", en: "Amplified Resonance")
+            return LocalizedText(zhCN: "同一种元素占多数，影响更集中", zhTW: "同一種元素佔多數，影響更集中", en: "Amplified Resonance")
         case .harmonious:
-            return LocalizedText(zhCN: "顺流调和 · 稳步推进", zhTW: "順流調和 · 穩步推進", en: "Harmonious Flow")
+            return LocalizedText(zhCN: "元素互相配合，比较顺", zhTW: "元素互相配合，比較順", en: "Harmonious Flow")
         case .tense:
-            return LocalizedText(zhCN: "元素碰撞 · 破局转化", zhTW: "元素碰撞 · 破局轉化", en: "Creative Tension")
+            return LocalizedText(zhCN: "元素互相冲突，会有拉扯", zhTW: "元素互相衝突，會有拉扯", en: "Creative Tension")
         case .balanced:
-            return LocalizedText(zhCN: "多维平衡 · 从容觉察", zhTW: "多維平衡 · 從容覺察", en: "Balanced Equilibrium")
+            return LocalizedText(zhCN: "各种元素都有，比较平衡", zhTW: "各種元素都有，比較平衡", en: "Balanced Equilibrium")
         }
     }
 }
@@ -576,11 +577,11 @@ public enum ReadingDepthMode: String, Codable, Sendable, CaseIterable, Identifia
     public var cardCountLabel: LocalizedText {
         switch self {
         case .quickOne:
-            return LocalizedText(zhCN: "1张 · 直觉速答", zhTW: "1張 · 直覺速答", en: "1 Card · Direct")
+            return LocalizedText(zhCN: "1 张", zhTW: "1 張", en: "1 Card · Direct")
         case .storyThree:
-            return LocalizedText(zhCN: "3张 · 来龙去脉", zhTW: "3張 · 來龍去脈", en: "3 Cards · Full Story")
+            return LocalizedText(zhCN: "3 张", zhTW: "3 張", en: "3 Cards · Full Story")
         case .deepFive:
-            return LocalizedText(zhCN: "5张 · 深度剖析", zhTW: "5張 · 深度剖析", en: "5 Cards · Deep Dive")
+            return LocalizedText(zhCN: "5 张", zhTW: "5 張", en: "5 Cards · Deep Dive")
         }
     }
 
@@ -588,11 +589,11 @@ public enum ReadingDepthMode: String, Codable, Sendable, CaseIterable, Identifia
     public var compactSanctuaryLabel: LocalizedText {
         switch self {
         case .quickOne:
-            return LocalizedText(zhCN: "1张 · 速答", zhTW: "1張 · 速答", en: "1 Card")
+            return LocalizedText(zhCN: "1 张", zhTW: "1 張", en: "1 Card")
         case .storyThree:
-            return LocalizedText(zhCN: "3张 · 脉络", zhTW: "3張 · 脈絡", en: "3 Cards")
+            return LocalizedText(zhCN: "3 张", zhTW: "3 張", en: "3 Cards")
         case .deepFive:
-            return LocalizedText(zhCN: "5张 · 深剖", zhTW: "5張 · 深剖", en: "5 Cards")
+            return LocalizedText(zhCN: "5 张", zhTW: "5 張", en: "5 Cards")
         }
     }
 

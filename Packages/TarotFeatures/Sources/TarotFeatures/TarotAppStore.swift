@@ -552,9 +552,9 @@ public final class TarotAppStore {
 
         let daily = TarotSpreadsRegistry.dailySpread
         let dailyQuestion = LocalizedText(
-            zhCN: "今天我最需要留意的核心提醒与好运方向是什么？",
-            zhTW: "今天我最需要留意的核心提醒與好運方向是什麼？",
-            en: "What is today's most important reminder and favorable focus for me?"
+            zhCN: "今天需要留意什么？",
+            zhTW: "今天需要留意什麼？",
+            en: "What should I watch for today?"
         ).resolve(locale)
 
         var seeded = SeededSplitMix64RandomSource(seed: TarotShuffleEngine.dailySeed(for: Date()) ^ rng.nextUInt64())

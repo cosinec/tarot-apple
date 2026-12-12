@@ -92,72 +92,72 @@ public enum TarotAstrologyEngine {
             symbol = "moonphase.new.moon"
             name = LocalizedText(zhCN: "朔月 · 新月", zhTW: "朔月 · 新月", en: "New Moon")
             tip = LocalizedText(
-                zhCN: "适合播种新意图，开启「每日星谕」或设定新阶段目标。",
-                zhTW: "適合播種新意圖，開啟「每日星諭」或設定新階段目標。",
-                en: "Ideal for planting fresh intentions and opening new paths."
+                zhCN: "适合开始新计划，定一个小目标。",
+                zhTW: "適合開始新計畫，定一個小目標。",
+                en: "Good for starting something new. Set one small goal."
             )
         case 0.0625..<0.1875:
             phase = .waxingCrescent
             symbol = "moonphase.waxing.crescent"
             name = LocalizedText(zhCN: "蛾眉新月", zhTW: "蛾眉新月", en: "Waxing Crescent")
             tip = LocalizedText(
-                zhCN: "能量初升，适合探索「二选一抉择」并凝聚第一份行动力。",
-                zhTW: "能量初升，適合探索「二選一抉擇」並凝聚第一份行動力。",
-                en: "Rising energy favors clarifying choices and taking first steps."
+                zhCN: "适合做个小决定，先迈出第一步。",
+                zhTW: "適合做個小決定，先邁出第一步。",
+                en: "Good for a small decision and a first step."
             )
         case 0.1875..<0.3125:
             phase = .firstQuarter
             symbol = "moonphase.first.quarter"
             name = LocalizedText(zhCN: "上弦月", zhTW: "上弦月", en: "First Quarter")
             tip = LocalizedText(
-                zhCN: "跨越阻力的时刻，适合用「圣三角」审视当下行动与突破口。",
-                zhTW: "跨越阻力的時刻，適合用「聖三角」審視當下行動與突破口。",
-                en: "Time to overcome friction; use a Three-Card spread for action clarity."
+                zhCN: "事情可能会卡一下，适合抽 3 张牌看看卡在哪。",
+                zhTW: "事情可能會卡一下，適合抽 3 張牌看看卡在哪。",
+                en: "Things may stall a bit. A three-card reading can show where."
             )
         case 0.3125..<0.4375:
             phase = .waxingGibbous
             symbol = "moonphase.waxing.gibbous"
             name = LocalizedText(zhCN: "盈凸月", zhTW: "盈凸月", en: "Waxing Gibbous")
             tip = LocalizedText(
-                zhCN: "能量蓄满前夕，适合微调计划并倾听直觉。",
-                zhTW: "能量蓄滿前夕，適合微調計畫並傾聽直覺。",
-                en: "Refine details and listen closely to intuitive signals before culmination."
+                zhCN: "适合调整计划的细节。",
+                zhTW: "適合調整計畫的細節。",
+                en: "Good for adjusting the details of a plan."
             )
         case 0.4375..<0.5625:
             phase = .fullMoon
             symbol = "moonphase.full.moon"
             name = LocalizedText(zhCN: "望月 · 满月", zhTW: "望月 · 滿月", en: "Full Moon")
             tip = LocalizedText(
-                zhCN: "潜意识最为澄明，适合「凯尔特十字」或「维纳斯感情阵」深度照见真相。",
-                zhTW: "潛意識最為澄明，適合「凱爾特十字」或「維納斯感情陣」深度照見真相。",
-                en: "Peak clarity and emotion; ideal for Celtic Cross or relationship insight."
+                zhCN: "适合问重要的事，可以抽 5 张牌仔细看。",
+                zhTW: "適合問重要的事，可以抽 5 張牌仔細看。",
+                en: "Good for asking about something important. Try five cards."
             )
         case 0.5625..<0.6875:
             phase = .waningGibbous
             symbol = "moonphase.waning.gibbous"
             name = LocalizedText(zhCN: "亏凸月", zhTW: "虧凸月", en: "Waning Gibbous")
             tip = LocalizedText(
-                zhCN: "适合复盘与沉淀感恩，在命运手札记录近期的领悟。",
-                zhTW: "適合復盤與沉澱感恩，在命運手札記錄近期的領悟。",
-                en: "Reflect with gratitude and journal recent revelations."
+                zhCN: "适合回顾最近的事，翻翻以前的记录。",
+                zhTW: "適合回顧最近的事，翻翻以前的紀錄。",
+                en: "Good for looking back and reading old entries."
             )
         case 0.6875..<0.8125:
             phase = .lastQuarter
             symbol = "moonphase.last.quarter"
             name = LocalizedText(zhCN: "下弦月", zhTW: "下弦月", en: "Last Quarter")
             tip = LocalizedText(
-                zhCN: "断舍离与释怀之夜，适合觉察逆位牌带来的内在课题。",
-                zhTW: "斷捨離與釋懷之夜，適合覺察逆位牌帶來的內在課題。",
-                en: "Release stagnant patterns and embrace lessons from reversed cards."
+                zhCN: "适合放下一些事，整理一下心情。",
+                zhTW: "適合放下一些事，整理一下心情。",
+                en: "Good for letting something go and sorting out how you feel."
             )
         default:
             phase = .waningCrescent
             symbol = "moonphase.waning.crescent"
             name = LocalizedText(zhCN: "残月 · 晦月", zhTW: "殘月 · 晦月", en: "Waning Crescent")
             tip = LocalizedText(
-                zhCN: "静谧疗愈期，适合「身心灵牌阵」恢复内在秩序。",
-                zhTW: "靜謐療癒期，適合「身心靈牌陣」恢復內在秩序。",
-                en: "Restorative stillness; align inner balance with Mind-Body-Spirit."
+                zhCN: "适合休息，别给自己太多压力。",
+                zhTW: "適合休息，別給自己太多壓力。",
+                en: "Rest. Don't put too much on yourself."
             )
         }
 

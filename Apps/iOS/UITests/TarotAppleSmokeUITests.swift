@@ -90,7 +90,6 @@ final class TarotAppleSmokeUITests: XCTestCase {
         // 2. Verify Home Topic Chips produce immediate visible UI updates across all 6 life topics
         let generalPreset = app.buttons["tarot.home.preset.general_0"]
         XCTAssertTrue(generalPreset.waitForExistence(timeout: 8), "Default General preset question must appear on launch")
-        let initialSubtitle = app.descendants(matching: .any)["tarot.home.topicSubtitle"].firstMatch.label
 
         let topicChecks: [(topicId: String, expectedPresetId: String)] = [
             ("love", "tarot.home.preset.love_0"),
@@ -104,6 +103,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
             let topicBtn = app.buttons["tarot.home.topic.\(check.topicId)"]
             XCTAssertTrue(topicBtn.waitForExistence(timeout: 5), "Missing topic button \(check.topicId)")
             topicBtn.tap()
+            XCTAssertTrue(topicBtn.isSelected, "Tapped topic \(check.topicId) must show as selected")
 
             let expectedPreset = app.buttons[check.expectedPresetId]
             XCTAssertTrue(
@@ -113,8 +113,6 @@ final class TarotAppleSmokeUITests: XCTestCase {
         }
 
         XCTAssertFalse(generalPreset.exists, "General preset must disappear after switching to Crossroads topic")
-        let updatedSubtitle = app.descendants(matching: .any)["tarot.home.topicSubtitle"].firstMatch.label
-        XCTAssertNotEqual(initialSubtitle, updatedSubtitle, "Topic subtitle banner must visibly update when topic changes")
 
         attachScreenshot(named: "02-Home-TopicSwitched-Crossroads")
 
@@ -127,8 +125,8 @@ final class TarotAppleSmokeUITests: XCTestCase {
         homeMarseilleDeckBtn.tap()
 
         // Test that Preset Question Selection & Reading Depth (1 / 3 / 5 cards) operate as two independent options:
-        // 1) picking `1张 · 速答` and tapping a 5-card preset (`decision_0`) keeps `1张 · 速答` selected;
-        // 2) picking `5张 · 深剖` FIRST and then switching across a 1-card preset (`decision_3`), Clear, and `decision_1`
+        // 1) picking `1 张` and tapping a 5-card preset (`decision_0`) keeps `1 张` selected;
+        // 2) picking `5 张` FIRST and then switching across a 1-card preset (`decision_3`), Clear, and `decision_1`
         //    WITHOUT touching the depth selector again still launches the full 5-card Crossroads draw!
         let quickOneChip = app.buttons["tarot.home.depth.quick-one"]
         let storyThreeChip = app.buttons["tarot.home.depth.story-three"]
@@ -145,7 +143,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
         XCTAssertTrue(quickOneChip.isSelected, "Selecting preset decision_0 must NOT auto-change user's 1-card selection")
         XCTAssertFalse(deepFiveChip.isSelected, "Selecting preset decision_0 must NOT auto-jump card count to 5 cards")
 
-        // Now pick `5张 · 深剖` BEFORE tapping `decision_3` (a 1-card polar preset), Clear, and `decision_1`
+        // Now pick `5 张` BEFORE tapping `decision_3` (a 1-card polar preset), Clear, and `decision_1`
         scrollToElementIfNeeded(deepFiveChip, in: app, maxSwipes: 2)
         deepFiveChip.tap()
         XCTAssertTrue(deepFiveChip.isSelected, "Explicitly tapping 5-card option must select 5 cards")
@@ -277,6 +275,22 @@ final class TarotAppleSmokeUITests: XCTestCase {
             "Journal must display the newly completed question-answer reading instead of empty state"
         )
         attachScreenshot(named: "05-QuestionFirst-Journal")
+
+        // 7. Tapping a saved record opens its full reading (read-only detail sheet)
+        let recordRow = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'tarot.journal.record.'"))
+            .firstMatch
+        XCTAssertTrue(recordRow.waitForExistence(timeout: 8), "Saved journal record must expose a tappable row")
+        recordRow.tap()
+
+        let detailSheet = app.descendants(matching: .any)["tarot.journal.detail"].firstMatch
+        XCTAssertTrue(detailSheet.waitForExistence(timeout: 8), "Tapping a journal record must open its full reading detail")
+        attachScreenshot(named: "06-Journal-RecordDetail")
+
+        let detailClose = app.buttons["tarot.journal.detail.close"].firstMatch
+        XCTAssertTrue(detailClose.waitForExistence(timeout: 5), "Journal detail sheet must have a close control")
+        detailClose.tap()
+        XCTAssertTrue(detailSheet.waitForNonExistence(timeout: 5), "Closing the journal detail must dismiss the sheet")
     }
 
     @MainActor

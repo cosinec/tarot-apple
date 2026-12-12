@@ -239,13 +239,13 @@ public struct RitualExperienceView: View {
         let steps: [(id: Int, label: String, active: Bool, done: Bool)] = [
             (
                 0,
-                "1 · \(TarotStrings.guidedDrawStepBadge.resolve(store.locale))",
+                "1/2 \(TarotStrings.guidedDrawStepBadge.resolve(store.locale))",
                 !isReveal,
                 isReveal
             ),
             (
                 1,
-                "2 · \(TarotStrings.answerRevealStepBadge.resolve(store.locale))",
+                "2/2 \(TarotStrings.answerRevealStepBadge.resolve(store.locale))",
                 isReveal,
                 false
             ),
@@ -1626,11 +1626,7 @@ public struct RitualExperienceView: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("tarot.draw.justFlippedBanner")
         } else {
-            Text(TarotStrings.altarWhisperHint.resolve(store.locale))
-                .tarotFont(.micro)
-                .foregroundStyle(Color(rgba: palette.textMuted).opacity(0.72))
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .center)
+            EmptyView()
         }
     }
 
@@ -1762,10 +1758,6 @@ public struct RitualExperienceView: View {
                 questionContextBanner(session: session)
 
                 HStack {
-                    Text(TarotStrings.tapCardToFlipHint.resolve(store.locale))
-                        .tarotFont(.body, weight: .medium)
-                        .foregroundStyle(Color(rgba: palette.textSecondary))
-
                     Spacer()
 
                     Button {
@@ -2466,7 +2458,7 @@ public struct RitualExperienceView: View {
             }
 
             TextField(
-                TarotStrings.journalNotePlaceholder.resolve(store.locale),
+                TarotStrings.journalNoteFieldPrompt.resolve(store.locale),
                 text: $journalDraftNote,
                 axis: .vertical
             )

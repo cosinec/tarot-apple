@@ -27,7 +27,7 @@ struct TarotFeaturesTests {
         #expect(defaultStore.shouldShowAIConsultationEntry == false)
         #expect(defaultStore.shouldShowMembershipUI == false)
         #expect(defaultStore.deck.count == 78)
-        #expect(defaultStore.spreads.count == 7)
+        #expect(defaultStore.spreads.count == 8)
 
         // Simulate future release flipping flags on with mock active AI service
         struct MockActiveAIService: TarotAIConsultationService {
