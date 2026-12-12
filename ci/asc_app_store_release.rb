@@ -255,7 +255,7 @@ module AppStoreRelease
   # <dir>/<SCREENSHOT_DISPLAY_TYPE>/NN-name.png, uploaded in file-name order to every metadata locale.
   def upload_screenshots(dir)
     version = ios_version || raise(ApiError, 'run prepare first')
-    groups = Dir.children(dir).select { |d| File.directory?(File.join(dir, d)) }.sort
+    groups = Dir.children(dir).select { |d| d.start_with?('APP_') && File.directory?(File.join(dir, d)) }.sort
     raise ApiError, "no screenshot folders in #{dir}" if groups.empty?
 
     get_all("/v1/appStoreVersions/#{version['id']}/appStoreVersionLocalizations").each do |loc|
