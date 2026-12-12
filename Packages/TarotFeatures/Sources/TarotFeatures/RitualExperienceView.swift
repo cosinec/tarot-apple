@@ -1895,10 +1895,15 @@ public struct RitualExperienceView: View {
                         .tarotFont(.micro, weight: .bold)
                         .foregroundStyle(Color(rgba: palette.accentGold))
                         .padding(.top, 2)
-                    Text("\(focusedInsight.plainRoleTitle.resolve(store.locale))：\(focusedInsight.directMeaning.resolve(store.locale))")
-                        .tarotFont(.support)
-                        .foregroundStyle(Color(rgba: palette.textSecondary))
-                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(focusedInsight.plainRoleTitle.resolve(store.locale))
+                            .tarotFont(.support, weight: .semibold)
+                            .foregroundStyle(Color(rgba: palette.textPrimary))
+                        Text(focusedInsight.directMeaning.resolve(store.locale))
+                            .tarotFont(.support)
+                            .foregroundStyle(Color(rgba: palette.textSecondary))
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)

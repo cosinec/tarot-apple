@@ -82,6 +82,11 @@ xcodebuild build-for-testing "${COMMON[@]}" \
 for pair in "iphone:$IPHONE_UDID" "ipad:$IPAD_UDID"; do
   label="${pair%%:*}"
   udid="${pair#*:}"
+  # System language/region Traditional Chinese (Taiwan), so the iPad status bar and window title match.
+  prefs="$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/Library/Preferences/.GlobalPreferences.plist"
+  mkdir -p "$(dirname "$prefs")"
+  defaults write "$prefs" AppleLanguages -array zh-Hant-TW
+  defaults write "$prefs" AppleLocale -string zh_TW
   xcrun simctl boot "$udid" || true
   xcrun simctl bootstatus "$udid" -b
   xcrun simctl ui "$udid" appearance dark || true

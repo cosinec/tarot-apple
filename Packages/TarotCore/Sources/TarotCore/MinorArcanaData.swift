@@ -637,7 +637,7 @@ enum MinorArcanaData {
             revAdvice: ("别急，把旧包袱一件件放下。", "別急，把舊包袱一件件放下。", "Take your time and set down old burdens one by one.")
         ),
         MinorSeed(
-            suit: .swords, number: 7, polarity: .neutral,
+            suit: .swords, number: 7, polarity: .no,
             upKW: (["灵活应对", "独立策略", "留意隐情"], ["靈活應對", "獨立策略", "留意隱情"], ["Clever Tactics", "Discretion", "Hidden Move"]),
             revKW: (["坦诚面对", "心虚不安", "回归光明"], ["坦誠面對", "心虛不安", "回歸光明"], ["Coming Clean", "Imposter Syndrome", "Rethinking Tactics"]),
             upCore: ("你可能会靠巧思绕过难题，但要留意身边是否有人在暗中打算盘。", "你可能會靠巧思繞過難題，但要留意身邊是否有人在暗中打算盤。", "You may find a clever way around a problem. Watch for hidden motives around you."),

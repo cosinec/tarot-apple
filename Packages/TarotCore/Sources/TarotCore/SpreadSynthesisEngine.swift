@@ -298,14 +298,14 @@ public enum SpreadSynthesisEngine {
         let majorNote: LocalizedText
         if majorRatio >= 0.5 {
             majorNote = LocalizedText(
-                zhCN: "大阿卡纳有 \(majorCount) 张（共 \(total) 张），这件事分量不轻，可能是个转折点。",
-                zhTW: "大阿爾克那有 \(majorCount) 張（共 \(total) 張），這件事分量不輕，可能是個轉折點。",
+                zhCN: "大阿卡纳有 \(majorCount)张（共 \(total)张），这件事分量不轻，可能是个转折点。",
+                zhTW: "大阿爾克那有 \(majorCount)張（共 \(total)張），這件事分量不輕，可能是個轉折點。",
                 en: "\(majorCount) of \(total) cards are Major Arcana, so this is likely a turning point."
             )
         } else {
             majorNote = LocalizedText(
-                zhCN: "大阿卡纳只有 \(majorCount) 张（共 \(total) 张），多是日常层面的牌，结果主要看你接下来怎么做。",
-                zhTW: "大阿爾克那只有 \(majorCount) 張（共 \(total) 張），多是日常層面的牌，結果主要看你接下來怎麼做。",
+                zhCN: "大阿卡纳只有 \(majorCount)张（共 \(total)张），多是日常层面的牌，结果主要看你接下来怎么做。",
+                zhTW: "大阿爾克那只有 \(majorCount)張（共 \(total)張），多是日常層面的牌，結果主要看你接下來怎麼做。",
                 en: "Only \(majorCount) of \(total) cards are Major Arcana, so this is mostly everyday territory. What you do next matters most."
             )
         }
@@ -319,21 +319,21 @@ public enum SpreadSynthesisEngine {
             )
         } else if Double(reversedCount) / Double(total) > 0.5 {
             revNote = LocalizedText(
-                zhCN: "逆位有 \(reversedCount) 张，先停下来理清卡点，别带着拧巴硬冲。",
-                zhTW: "逆位有 \(reversedCount) 張，先停下來理清卡點，別帶著擰巴硬衝。",
+                zhCN: "逆位有 \(reversedCount)张，先停下来理清卡点，别带着拧巴硬冲。",
+                zhTW: "逆位有 \(reversedCount)張，先停下來理清卡點，別帶著擰巴硬衝。",
                 en: "\(reversedCount) reversed cards: untangle the sticking points before pushing."
             )
         } else {
             revNote = LocalizedText(
-                zhCN: "正逆位都有（逆位 \(reversedCount) 张），一边推进一边修正细节最稳。",
-                zhTW: "正逆位都有（逆位 \(reversedCount) 張），一邊推進一邊修正細節最穩。",
+                zhCN: "正逆位都有（逆位 \(reversedCount)张），一边推进一边修正细节最稳。",
+                zhTW: "正逆位都有（逆位 \(reversedCount)張），一邊推進一邊修正細節最穩。",
                 en: "A mix of upright and reversed cards (\(reversedCount) reversed). Move forward while fixing details."
             )
         }
 
         return LocalizedText(
-            zhCN: "\(elementInsight.zhCN) \(majorNote.zhCN) \(revNote.zhCN)",
-            zhTW: "\(elementInsight.zhTW) \(majorNote.zhTW) \(revNote.zhTW)",
+            zhCN: "\(elementInsight.zhCN)\(majorNote.zhCN)\(revNote.zhCN)",
+            zhTW: "\(elementInsight.zhTW)\(majorNote.zhTW)\(revNote.zhTW)",
             en: "\(elementInsight.en) \(majorNote.en) \(revNote.en)"
         )
     }

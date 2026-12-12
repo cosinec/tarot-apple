@@ -964,8 +964,8 @@ public enum QuestionDivinationAdvisor {
 
         if let verdict = yesNoVerdict, pairs.count == 1 {
             return LocalizedText(
-                zhCN: "\(verdict.rationale.zhCN) 原因是：\(terminated(focus.zhCN, english: false)) 现在最好做的是：\(terminated(outcomeMeaning.advice.zhCN, english: false))",
-                zhTW: "\(verdict.rationale.zhTW) 原因是：\(terminated(focus.zhTW, english: false)) 現在最好做的是：\(terminated(outcomeMeaning.advice.zhTW, english: false))",
+                zhCN: "\(verdict.rationale.zhCN)原因是：\(terminated(focus.zhCN, english: false))现在最好做的是：\(terminated(outcomeMeaning.advice.zhCN, english: false))",
+                zhTW: "\(verdict.rationale.zhTW)原因是：\(terminated(focus.zhTW, english: false))現在最好做的是：\(terminated(outcomeMeaning.advice.zhTW, english: false))",
                 en: "\(verdict.rationale.en) Why: \(terminated(focus.en, english: true)) Best move now: \(terminated(outcomeMeaning.advice.en, english: true))"
             )
         }
@@ -973,8 +973,8 @@ public enum QuestionDivinationAdvisor {
         let lead = leadSentence(for: tone)
         let tag = cardTag(outcomePair)
         return LocalizedText(
-            zhCN: "\(lead.zhCN) 结果牌是\(tag.zhCN)，\(terminated(focus.zhCN, english: false))",
-            zhTW: "\(lead.zhTW) 結果牌是\(tag.zhTW)，\(terminated(focus.zhTW, english: false))",
+            zhCN: "\(lead.zhCN)结果牌是\(tag.zhCN)，\(terminated(focus.zhCN, english: false))",
+            zhTW: "\(lead.zhTW)結果牌是\(tag.zhTW)，\(terminated(focus.zhTW, english: false))",
             en: "\(lead.en) The outcome card is \(tag.en): \(terminated(focus.en, english: true))"
         )
     }
@@ -1148,8 +1148,8 @@ public enum QuestionDivinationAdvisor {
         let pathPair = pairs[4]
         let lead = leadSentence(for: tone)
         let directAnswer = LocalizedText(
-            zhCN: "\(lead.zhCN) 从走向牌看，\(cardTag(pathPair).zhCN)：\(terminated(focusText(of: pathPair, topic: topic).zhCN, english: false))",
-            zhTW: "\(lead.zhTW) 從走向牌看，\(cardTag(pathPair).zhTW)：\(terminated(focusText(of: pathPair, topic: topic).zhTW, english: false))",
+            zhCN: "\(lead.zhCN)从走向牌看，\(cardTag(pathPair).zhCN)：\(terminated(focusText(of: pathPair, topic: topic).zhCN, english: false))",
+            zhTW: "\(lead.zhTW)從走向牌看，\(cardTag(pathPair).zhTW)：\(terminated(focusText(of: pathPair, topic: topic).zhTW, english: false))",
             en: "\(lead.en) Looking at the direction card, \(cardTag(pathPair).en): \(terminated(focusText(of: pathPair, topic: topic).en, english: true))"
         )
 
@@ -1328,8 +1328,8 @@ public enum QuestionDivinationAdvisor {
 
         let stanceMeaning = stance.1.meaning(for: stance.0.orientation)
         let stanceNote = LocalizedText(
-            zhCN: "你最不能委屈的是\(cardTag(stance).zhCN)。\(terminated(stanceMeaning.summary.zhCN, english: false)) 不管选哪边，都先守住：\(terminated(stanceMeaning.advice.zhCN, english: false))",
-            zhTW: "你最不能委屈的是\(cardTag(stance).zhTW)。\(terminated(stanceMeaning.summary.zhTW, english: false)) 不管選哪邊，都先守住：\(terminated(stanceMeaning.advice.zhTW, english: false))",
+            zhCN: "你最不能委屈的是\(cardTag(stance).zhCN)。\(terminated(stanceMeaning.summary.zhCN, english: false))不管选哪边，都先守住：\(terminated(stanceMeaning.advice.zhCN, english: false))",
+            zhTW: "你最不能委屈的是\(cardTag(stance).zhTW)。\(terminated(stanceMeaning.summary.zhTW, english: false))不管選哪邊，都先守住：\(terminated(stanceMeaning.advice.zhTW, english: false))",
             en: "Your core need is \(cardTag(stance).en). \(terminated(stanceMeaning.summary.en, english: true)) Whichever you choose, hold onto this: \(terminated(stanceMeaning.advice.en, english: true))"
         )
 
