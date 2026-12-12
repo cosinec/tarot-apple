@@ -89,6 +89,18 @@ struct TarotCoreTests {
         #expect(!triadSynthesis.actionGuidance.resolve(.en).isEmpty)
     }
 
+    @Test("Phone sign-in stays hidden unless explicitly launched with it, and old flag payloads still decode")
+    func phoneLoginFlagDefaultsOff() throws {
+        #expect(TarotFeatureFlags.default.enablePhoneLogin == false)
+        #expect(TarotFeatureFlags.fromBundle(.main, arguments: []).enablePhoneLogin == false)
+        #expect(TarotFeatureFlags.fromBundle(.main, arguments: ["--ui-testing", "--enable-phone-login"]).enablePhoneLogin == true)
+
+        let legacy = Data(#"{"enableAIChat":false,"enableMembership":false,"enableICloudSync":true}"#.utf8)
+        let decoded = try JSONDecoder().decode(TarotFeatureFlags.self, from: legacy)
+        #expect(decoded.enableICloudSync == true)
+        #expect(decoded.enablePhoneLogin == false)
+    }
+
     @Test("Default TarotFeatureFlags hide AI Chat and Membership, and PersistenceStore round-trips safely")
     func featureFlagsAndPersistenceRoundTrip() {
         let flags = TarotFeatureFlags.default

@@ -305,54 +305,57 @@ public struct TarotAuthOverlayView: View {
             // 1. Primary Apple HIG Sign in with Apple CTA
             appleSignInButton
 
-            // 2. Divider ("或使用手机号验证码登录")
-            HStack(spacing: 10) {
-                Rectangle()
-                    .fill(Color(rgba: palette.cardDivider))
-                    .frame(height: 1)
-                Text(TarotStrings.authOrPhoneDivider.resolve(store.locale))
-                    .tarotFont(.support, weight: .medium)
-                    .foregroundStyle(Color(rgba: palette.textMuted))
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-                Rectangle()
-                    .fill(Color(rgba: palette.cardDivider))
-                    .frame(height: 1)
-            }
-            .padding(.vertical, 2)
-
-            // 3. Phone Region + Mobile Number Input Row
-            phoneInputRow
-
-            // 4. 6-Digit SMS OTP Input + Send/Countdown Row
-            otpInputRow
-
-            // 5. Sent hint & Serverless Beta instant OTP preview banner
-            if let challenge = store.authActiveChallenge {
-                otpChallengeFeedbackSection(challenge: challenge)
-            }
-
-            // 6. Phone Verify & Sign In CTA
-            Button {
-                dismissKeyboardIfNeeded()
-                Task {
-                    await store.verifyPhoneAndSignIn()
+            // 2–6. Phone OTP sign-in, shown only when `enablePhoneLogin` is on (needs a real SMS gateway first)
+            if store.featureFlags.enablePhoneLogin {
+                // 2. Divider ("或使用手机号验证码登录")
+                HStack(spacing: 10) {
+                    Rectangle()
+                        .fill(Color(rgba: palette.cardDivider))
+                        .frame(height: 1)
+                    Text(TarotStrings.authOrPhoneDivider.resolve(store.locale))
+                        .tarotFont(.support, weight: .medium)
+                        .foregroundStyle(Color(rgba: palette.textMuted))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                    Rectangle()
+                        .fill(Color(rgba: palette.cardDivider))
+                        .frame(height: 1)
                 }
-            } label: {
-                HStack(spacing: 8) {
-                    if store.authIsBusy {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Image(systemName: "checkmark.shield.fill")
+                .padding(.vertical, 2)
+
+                // 3. Phone Region + Mobile Number Input Row
+                phoneInputRow
+
+                // 4. 6-Digit SMS OTP Input + Send/Countdown Row
+                otpInputRow
+
+                // 5. Sent hint & Serverless Beta instant OTP preview banner
+                if let challenge = store.authActiveChallenge {
+                    otpChallengeFeedbackSection(challenge: challenge)
+                }
+
+                // 6. Phone Verify & Sign In CTA
+                Button {
+                    dismissKeyboardIfNeeded()
+                    Task {
+                        await store.verifyPhoneAndSignIn()
                     }
-                    Text(TarotStrings.verifyPhoneSignInButton.resolve(store.locale))
+                } label: {
+                    HStack(spacing: 8) {
+                        if store.authIsBusy {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Image(systemName: "checkmark.shield.fill")
+                        }
+                        Text(TarotStrings.verifyPhoneSignInButton.resolve(store.locale))
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
+                .buttonStyle(LiquidGlassPrimaryButtonStyle(isProminent: true))
+                .disabled(store.authIsBusy)
+                .accessibilityIdentifier("tarot.auth.verifyPhoneSignIn")
             }
-            .buttonStyle(LiquidGlassPrimaryButtonStyle(isProminent: true))
-            .disabled(store.authIsBusy)
-            .accessibilityIdentifier("tarot.auth.verifyPhoneSignIn")
 
             // 7. Terms of Service & Privacy Notice Consent Row
             agreementRow

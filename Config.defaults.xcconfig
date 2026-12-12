@@ -2,7 +2,7 @@
 TAROT_BUNDLE_ID = io.cosine.tarot.ios
 TAROT_MAC_BUNDLE_ID = io.cosine.tarot.macos
 TAROT_APP_GROUP = group.io.cosine.tarot
-MARKETING_VERSION = 0.1.0
+MARKETING_VERSION = 1.0.0
 CURRENT_PROJECT_VERSION = 1
 #include? "Config.xcconfig"
 

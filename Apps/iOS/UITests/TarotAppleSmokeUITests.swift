@@ -387,7 +387,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
     @MainActor
     func testAppleAndPhoneAuthenticationGuestMergeAndAccountDeletionEndToEnd() throws {
         let app = XCUIApplication()
-        app.launchArguments.append(contentsOf: ["--ui-testing", "--ui-testing-mock-apple-auth"])
+        app.launchArguments.append(contentsOf: ["--ui-testing", "--ui-testing-mock-apple-auth", "--enable-phone-login"])
         app.launch()
 
         // 1. Verify first-launch Welcome Auth Gate presents Sign in with Apple + Phone OTP + Guest escape

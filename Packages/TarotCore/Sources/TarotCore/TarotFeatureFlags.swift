@@ -9,24 +9,48 @@ public struct TarotFeatureFlags: Codable, Sendable, Equatable {
     public var enableAIChat: Bool
     public var enableMembership: Bool
     public var enableICloudSync: Bool
+    /// Phone-number OTP sign-in. Off until a real SMS gateway is wired up: the serverless Beta mode shows the
+    /// code on screen, which App Review rejects. Sign in with Apple and guest mode stay available.
+    public var enablePhoneLogin: Bool
+
+    /// Launch argument that turns phone sign-in on (UI tests exercise the Beta OTP flow with it).
+    public static let enablePhoneLoginLaunchArgument = "--enable-phone-login"
 
     public init(
         enableAIChat: Bool = false,
         enableMembership: Bool = false,
-        enableICloudSync: Bool = false
+        enableICloudSync: Bool = false,
+        enablePhoneLogin: Bool = false
     ) {
         self.enableAIChat = enableAIChat
         self.enableMembership = enableMembership
         self.enableICloudSync = enableICloudSync
+        self.enablePhoneLogin = enablePhoneLogin
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case enableAIChat, enableMembership, enableICloudSync, enablePhoneLogin
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.enableAIChat = try container.decodeIfPresent(Bool.self, forKey: .enableAIChat) ?? false
+        self.enableMembership = try container.decodeIfPresent(Bool.self, forKey: .enableMembership) ?? false
+        self.enableICloudSync = try container.decodeIfPresent(Bool.self, forKey: .enableICloudSync) ?? false
+        self.enablePhoneLogin = try container.decodeIfPresent(Bool.self, forKey: .enablePhoneLogin) ?? false
     }
 
     public static let `default` = TarotFeatureFlags(
         enableAIChat: false,
         enableMembership: false,
-        enableICloudSync: false
+        enableICloudSync: false,
+        enablePhoneLogin: false
     )
 
-    public static func fromBundle(_ bundle: Bundle = .main) -> TarotFeatureFlags {
+    public static func fromBundle(
+        _ bundle: Bundle = .main,
+        arguments: [String] = ProcessInfo.processInfo.arguments
+    ) -> TarotFeatureFlags {
         let info = bundle.infoDictionary ?? [:]
         let aiEnabled = parsePlistBool(info["TarotAIChatEnabled"]) ?? false
         let membershipEnabled = parsePlistBool(info["TarotMembershipEnabled"]) ?? false
@@ -34,7 +58,8 @@ public struct TarotFeatureFlags: Codable, Sendable, Equatable {
         return TarotFeatureFlags(
             enableAIChat: aiEnabled,
             enableMembership: membershipEnabled,
-            enableICloudSync: icloudEnabled
+            enableICloudSync: icloudEnabled,
+            enablePhoneLogin: arguments.contains(enablePhoneLoginLaunchArgument)
         )
     }
 
