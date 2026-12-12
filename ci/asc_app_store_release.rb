@@ -230,8 +230,10 @@ module AppStoreRelease
       return
     end
 
-    included = wanted.each_with_index.map do |t, i|
-      { type: 'territoryAvailabilities', id: "${ta#{i}}", attributes: { available: true },
+    # Every territory must be listed explicitly; only the wanted ones are available.
+    all_territories = get_all('/v1/territories?limit=200').map { |t| t['id'] }
+    included = all_territories.each_with_index.map do |t, i|
+      { type: 'territoryAvailabilities', id: "${ta#{i}}", attributes: { available: wanted.include?(t) },
         relationships: { territory: { data: { type: 'territories', id: t } } } }
     end
     api(:post, '/v2/appAvailabilities', {
