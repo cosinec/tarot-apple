@@ -15,6 +15,13 @@ extension XCUIApplication {
         let predicate = NSPredicate(format: "label IN %@ OR identifier == %@", titles, "tarot.tab.\(key)")
         let inTabBar = tabBars.buttons.matching(predicate).firstMatch
         if inTabBar.exists { return inTabBar }
+        // iOS 26 shrinks the tab bar to the selected tab while scrolling down; tap it to expand.
+        let minimized = tabBars.buttons.firstMatch
+        if minimized.exists && minimized.isHittable {
+            minimized.tap()
+            _ = inTabBar.waitForExistence(timeout: 2)
+            if inTabBar.exists { return inTabBar }
+        }
         return buttons.matching(predicate).firstMatch
     }
 

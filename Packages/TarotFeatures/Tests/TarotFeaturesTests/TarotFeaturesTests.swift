@@ -548,7 +548,7 @@ struct TarotFeaturesTests {
         exportDir: URL?
     ) throws -> CGImage {
         try renderViewSnapshot(
-            TarotRootView(store: store),
+            TarotRootView(store: store, usesNativeTabView: false),
             preferences: store.preferences,
             width: width,
             height: height,

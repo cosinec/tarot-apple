@@ -12,8 +12,18 @@ public struct TarotRootView: View {
     @Bindable var store: TarotAppStore
     @Environment(\.tarotPalette) private var palette
 
+    /// Unit-test snapshots render the selected tab directly: ImageRenderer can't draw the
+    /// platform-backed TabView (it traps on macOS 27).
+    private let usesNativeTabView: Bool
+
     public init(store: TarotAppStore) {
         self.store = store
+        self.usesNativeTabView = true
+    }
+
+    init(store: TarotAppStore, usesNativeTabView: Bool) {
+        self.store = store
+        self.usesNativeTabView = usesNativeTabView
     }
 
     public var body: some View {
@@ -24,20 +34,7 @@ public struct TarotRootView: View {
         ZStack(alignment: .bottom) {
             // Native TabView, like HappyClaw: on iOS 26 the system draws the Liquid Glass tab bar itself,
             // samples the content behind it, scrubs with a finger and shrinks while scrolling down.
-            TabView(selection: $store.selectedTab) {
-                ForEach(TarotRootTab.allCases) { tab in
-                    Tab(tab.title.resolve(store.locale), systemImage: tab.systemImage, value: tab) {
-                        tabPage(tab, hidesTabBar: isModalOverlayPresented)
-                    }
-                }
-            }
-            .tarotTabBarMinimizesOnScrollDown()
-            .tint(Color(rgba: palette.accentGold))
-            .onChange(of: store.selectedTab) { _, _ in
-                store.tabSelectionChanged()
-            }
-            .allowsHitTesting(!isModalOverlayPresented)
-            .accessibilityHidden(isModalOverlayPresented)
+            tabs(isModalOverlayPresented: isModalOverlayPresented)
 
             if store.activeRitual != nil {
                 RitualExperienceView(store: store)
@@ -70,6 +67,26 @@ public struct TarotRootView: View {
         }
     }
 
+    @ViewBuilder
+    private func tabs(isModalOverlayPresented: Bool) -> some View {
+        if usesNativeTabView {
+            TabView(selection: $store.selectedTab) {
+                ForEach(TarotRootTab.allCases) { tab in
+                    Tab(tab.title.resolve(store.locale), systemImage: tab.systemImage, value: tab) {
+                        tabPage(tab, hidesTabBar: isModalOverlayPresented)
+                    }
+                }
+            }
+            .tarotTabBarMinimizesOnScrollDown()
+            .tint(Color(rgba: palette.accentGold))
+            .onChange(of: store.selectedTab) { _, _ in
+                store.tabSelectionChanged()
+            }
+        } else {
+            tabPage(store.selectedTab, hidesTabBar: isModalOverlayPresented)
+        }
+    }
+
     /// One tab: the shared top bar above that tab's content, on the starfield so the glass tab bar has
     /// real content to sample. The tab bar hides while the ritual or account overlays cover the screen.
     private func tabPage(_ tab: TarotRootTab, hidesTabBar: Bool) -> some View {
@@ -97,6 +114,8 @@ public struct TarotRootView: View {
             NebulaStarfieldBackground(palette: palette)
                 .ignoresSafeArea()
         }
+        .allowsHitTesting(!hidesTabBar)
+        .accessibilityHidden(hidesTabBar)
         .tarotTabBarHidden(hidesTabBar)
     }
 
