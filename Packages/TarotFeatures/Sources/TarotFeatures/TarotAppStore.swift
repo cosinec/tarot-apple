@@ -212,6 +212,7 @@ public final class TarotAppStore {
     private var deferredRevealWatchdogTask: Task<Void, Never>?
     #if os(iOS)
     @ObservationIgnored private lazy var softHapticGenerator = UIImpactFeedbackGenerator(style: .soft)
+    @ObservationIgnored private lazy var tabHapticGenerator = UIImpactFeedbackGenerator(style: .light)
     @ObservationIgnored private lazy var mediumHapticGenerator = UIImpactFeedbackGenerator(style: .medium)
     @ObservationIgnored private lazy var rigidHapticGenerator = UIImpactFeedbackGenerator(style: .rigid)
     @ObservationIgnored private lazy var notificationHapticGenerator = UINotificationFeedbackGenerator()
@@ -219,7 +220,12 @@ public final class TarotAppStore {
 
     /// Light tap when switching tabs (respects the vibration setting).
     public func tabSelectionChanged() {
-        triggerSoftHaptic()
+        guard preferences.enableHaptics else { return }
+        #if os(iOS)
+        // Crisp light tap, as HappyClaw uses for tab switches (a default-intensity soft tap is barely felt).
+        tabHapticGenerator.impactOccurred()
+        tabHapticGenerator.prepare()
+        #endif
     }
 
     public func openClassicSpreadsInPlayground() {

@@ -2006,10 +2006,9 @@ public struct RitualExperienceView: View {
 
     private func questionAnswerHeroCard(answer: QuestionReadingAnswer) -> some View {
         let tone = pillTone(for: answer.tone)
-        let bars = answer.confidencePercent >= 82 ? 3 : (answer.confidencePercent >= 66 ? 2 : 1)
 
         return VStack(alignment: .leading, spacing: TarotSpacing.md) {
-            // 1. Lead straight with the Verdict badge + confidence meter (zero filler headers)
+            // 1. Lead with the verdict badge. No percentage: a made-up score just confuses people.
             HStack(spacing: 10) {
                 TarotStatusPill(
                     answer.conclusionBadge.resolve(store.locale),
@@ -2018,20 +2017,6 @@ public struct RitualExperienceView: View {
                 )
 
                 Spacer(minLength: 6)
-
-                HStack(spacing: 6) {
-                    TarotSignalMeter(
-                        filledBars: bars,
-                        totalBars: 3,
-                        tint: answer.tone == .favorable ? palette.statusPositive : palette.accentGold
-                    )
-
-                    Text("\(answer.confidencePercent)%")
-                        .tarotFont(.support, weight: .bold, monospacedDigits: true)
-                        .foregroundStyle(Color(rgba: palette.accentGold))
-                        .lineLimit(1)
-                }
-                .fixedSize(horizontal: true, vertical: false)
             }
 
             // 2. Focal question text (zero meta-header clutter)

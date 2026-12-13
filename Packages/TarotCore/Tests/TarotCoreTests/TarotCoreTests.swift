@@ -89,6 +89,29 @@ struct TarotCoreTests {
         #expect(!triadSynthesis.actionGuidance.resolve(.en).isEmpty)
     }
 
+    @Test("Answers follow the question: how-to gets advice, feelings gets their card, yes/no keeps the verdict")
+    func answersFollowQuestionIntent() throws {
+        #expect(QuestionDivinationAdvisor.detectIntent("现在在吵架，你觉得我要怎么办") == .howTo)
+        #expect(QuestionDivinationAdvisor.detectIntent("為什麼我最近工作總是不順") == .why)
+        #expect(QuestionDivinationAdvisor.detectIntent("TA心里是怎么看我的") == .feelings)
+        #expect(QuestionDivinationAdvisor.detectIntent("下周面试能过吗") == .yesNo)
+
+        let five = [("major-13", CardOrientation.upright), ("cups-10", .reversed), ("wands-09", .reversed), ("swords-02", .upright), ("pentacles-13", .upright)]
+            .enumerated().map { DrawnCard(positionIndex: $0.offset, cardId: $0.element.0, orientation: $0.element.1, isRevealed: true) }
+        let howTo = try #require(SpreadSynthesisEngine.synthesize(
+            spread: TarotSpreadsRegistry.loveVenusSpread, topic: .love, drawnCards: five,
+            question: "现在在吵架，你觉得我要怎么办，她在哭但是我没有管"
+        ).questionAnswer)
+        #expect(howTo.conclusionBadge.zhCN == "先去安抚对方")
+        #expect(howTo.directAnswer.zhCN.contains("先顾对方的情绪"))
+        #expect(!howTo.directAnswer.zhCN.contains("整体偏顺"))
+
+        let feelings = try #require(SpreadSynthesisEngine.synthesize(
+            spread: TarotSpreadsRegistry.loveVenusSpread, topic: .love, drawnCards: five, question: "TA心里是怎么看我的"
+        ).questionAnswer)
+        #expect(feelings.directAnswer.zhCN.hasPrefix("代表对方的是圣杯十"))
+    }
+
     @Test("Phone sign-in stays hidden unless explicitly launched with it, and old flag payloads still decode")
     func phoneLoginFlagDefaultsOff() throws {
         #expect(TarotFeatureFlags.default.enablePhoneLogin == false)

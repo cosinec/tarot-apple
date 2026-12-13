@@ -702,8 +702,9 @@ public enum QuestionDivinationAdvisor {
         }
 
         // General five-card overview: position-by-position reading, no options
+        let intent = detectIntent(trimmed)
         if spread.id == .fiveGeneral && pairs.count >= 5 {
-            return buildFiveGeneralQuestionAnswer(
+            let base = buildFiveGeneralQuestionAnswer(
                 displayQuestion: displayQuestion,
                 spread: spread,
                 topic: topic,
@@ -714,6 +715,7 @@ public enum QuestionDivinationAdvisor {
                 watchOut: watchOut,
                 timingHint: timingHint
             )
+            return applyIntent(intent, to: base, question: trimmed, spread: spread, topic: topic, pairs: pairs)
         }
 
         let (tone, badge, confidence) = evaluateOverallConclusion(
@@ -735,7 +737,7 @@ public enum QuestionDivinationAdvisor {
             pairs: pairs
         )
 
-        return QuestionReadingAnswer(
+        let base = QuestionReadingAnswer(
             displayQuestion: displayQuestion,
             conclusionBadge: badge,
             tone: tone,
@@ -747,6 +749,169 @@ public enum QuestionDivinationAdvisor {
             timingHint: timingHint,
             twoPathComparison: nil,
             slotInsights: slotInsights
+        )
+        return applyIntent(intent, to: base, question: trimmed, spread: spread, topic: topic, pairs: pairs)
+    }
+
+    // MARK: - Question intent
+
+    /// What the question is actually asking, so the answer leads with the right thing:
+    /// "怎么办" gets something to do, "为什么" gets the cause, "TA 怎么想" gets the other person's card,
+    /// and only real yes/no questions get a "顺不顺" verdict.
+    enum QuestionIntent: Equatable {
+        case howTo
+        case why
+        case feelings
+        case yesNo
+        case open
+    }
+
+    static func detectIntent(_ question: String) -> QuestionIntent {
+        let q = question.lowercased()
+        func has(_ tokens: [String]) -> Bool { tokens.contains { q.contains($0) } }
+        if has(["怎么办", "怎麼辦", "怎么做", "怎麼做", "该怎么", "該怎麼", "要怎么", "要怎麼", "如何", "怎样才", "怎樣才",
+                "怎么处理", "怎麼處理", "怎么面对", "怎麼面對", "怎么挽回", "怎麼挽回", "该做什么", "該做什麼", "怎么哄", "怎麼哄",
+                "what should i do", "how do i", "how can i", "how should i"]) {
+            return .howTo
+        }
+        if has(["为什么", "為什麼", "为何", "為何", "why "]) || q.hasPrefix("why") {
+            return .why
+        }
+        if has(["怎么看我", "怎麼看我", "怎么想", "怎麼想", "在想什么", "在想什麼", "喜欢我", "喜歡我", "爱我", "愛我",
+                "真心", "对我有", "對我有", "how do they feel", "feel about me", "like me"]) {
+            return .feelings
+        }
+        if has(["会不会", "會不會", "能不能", "可不可以", "是否", "会顺利", "會順利", "吗", "嗎", "will ", "can i", "should i"]) {
+            return .yesNo
+        }
+        return .open
+    }
+
+    /// Position of the card that best answers each intent in each spread.
+    private static func actionIndex(spread: TarotSpread, count: Int) -> Int {
+        switch spread.id {
+        case .fiveGeneral, .loveVenus: return min(3, count - 1)
+        case .threeTime, .threeMindBodySpirit: return min(1, count - 1)
+        default: return count == 1 ? 0 : count / 2
+        }
+    }
+
+    private static func causeIndex(spread: TarotSpread, count: Int) -> Int {
+        switch spread.id {
+        case .fiveGeneral: return min(1, count - 1)
+        case .loveVenus: return min(3, count - 1)
+        default: return 0
+        }
+    }
+
+    private static func isConflictSituation(_ question: String) -> Bool {
+        ["吵架", "吵了", "冷战", "冷戰", "生气", "生氣", "闹别扭", "鬧彆扭", "在哭", "哭了", "fight", "argu", "crying"]
+            .contains { question.lowercased().contains($0) }
+    }
+
+    private static func applyIntent(
+        _ intent: QuestionIntent,
+        to base: QuestionReadingAnswer,
+        question: String,
+        spread: TarotSpread,
+        topic: ReadingTopic,
+        pairs: [(DrawnCard, TarotCard)]
+    ) -> QuestionReadingAnswer {
+        guard !pairs.isEmpty else { return base }
+        let badge: LocalizedText
+        let direct: LocalizedText
+
+        switch intent {
+        case .yesNo, .open:
+            return base
+
+        case .howTo:
+            let action = pairs[actionIndex(spread: spread, count: pairs.count)]
+            let advice = action.1.meaning(for: action.0.orientation).advice
+            let conflict = isConflictSituation(question)
+            let hint = conflict
+                ? LocalizedText(
+                    zhCN: "眼下先顾对方的情绪：先过去陪着，听对方把话说完，讲道理可以晚一点。",
+                    zhTW: "眼下先顧對方的情緒：先過去陪著，聽對方把話說完，講道理可以晚一點。",
+                    en: "First tend to their feelings: go to them, listen until they're done, and save the reasoning for later. "
+                )
+                : LocalizedText(zhCN: "", zhTW: "", en: "")
+            // A second card adds context: the other person's card in a love spread, otherwise what's in the way.
+            let contextLine: LocalizedText
+            if spread.id == .loveVenus, pairs.count > 1 {
+                let partner = pairs[1]
+                contextLine = LocalizedText(
+                    zhCN: "对方那边是\(cardTag(partner).zhCN)：\(terminated(partner.1.meaning(for: partner.0.orientation).love.zhCN, english: false))",
+                    zhTW: "對方那邊是\(cardTag(partner).zhTW)：\(terminated(partner.1.meaning(for: partner.0.orientation).love.zhTW, english: false))",
+                    en: "Their side is \(cardTag(partner).en): \(terminated(partner.1.meaning(for: partner.0.orientation).love.en, english: true))"
+                )
+            } else {
+                let cause = pairs[causeIndex(spread: spread, count: pairs.count)]
+                contextLine = cause.0.positionIndex == action.0.positionIndex
+                    ? LocalizedText(zhCN: "", zhTW: "", en: "")
+                    : LocalizedText(
+                        zhCN: "要先处理的是\(cardTag(cause).zhCN)：\(terminated(focusText(of: cause, topic: topic).zhCN, english: false))",
+                        zhTW: "要先處理的是\(cardTag(cause).zhTW)：\(terminated(focusText(of: cause, topic: topic).zhTW, english: false))",
+                        en: "What needs handling first is \(cardTag(cause).en): \(terminated(focusText(of: cause, topic: topic).en, english: true))"
+                    )
+            }
+            direct = LocalizedText(
+                zhCN: "\(hint.zhCN)牌给的建议是\(cardTag(action).zhCN)：\(terminated(advice.zhCN, english: false))\(contextLine.zhCN)",
+                zhTW: "\(hint.zhTW)牌給的建議是\(cardTag(action).zhTW)：\(terminated(advice.zhTW, english: false))\(contextLine.zhTW)",
+                en: "\(hint.en)The advice card is \(cardTag(action).en): \(terminated(advice.en, english: true)) \(contextLine.en)"
+            )
+            if conflict {
+                badge = LocalizedText(zhCN: "先去安抚对方", zhTW: "先去安撫對方", en: "Comfort them first")
+            } else if isRiskCard(action) {
+                badge = LocalizedText(zhCN: "先缓一缓，别硬来", zhTW: "先緩一緩，別硬來", en: "Slow down first")
+            } else if base.tone == .favorable {
+                badge = LocalizedText(zhCN: "可以主动去做", zhTW: "可以主動去做", en: "Go ahead and act")
+            } else {
+                badge = LocalizedText(zhCN: "先沟通，再行动", zhTW: "先溝通，再行動", en: "Talk first, then act")
+            }
+
+        case .why:
+            let cause = pairs[causeIndex(spread: spread, count: pairs.count)]
+            let meaning = cause.1.meaning(for: cause.0.orientation)
+            direct = LocalizedText(
+                zhCN: "主要原因在\(cardTag(cause).zhCN)：\(terminated(focusText(of: cause, topic: topic).zhCN, english: false))可以这样改：\(terminated(meaning.advice.zhCN, english: false))",
+                zhTW: "主要原因在\(cardTag(cause).zhTW)：\(terminated(focusText(of: cause, topic: topic).zhTW, english: false))可以這樣改：\(terminated(meaning.advice.zhTW, english: false))",
+                en: "The main reason is \(cardTag(cause).en): \(terminated(focusText(of: cause, topic: topic).en, english: true)) What helps: \(terminated(meaning.advice.en, english: true))"
+            )
+            badge = isRiskCard(cause)
+                ? LocalizedText(zhCN: "找到卡点了，能改", zhTW: "找到卡點了，能改", en: "Found the snag")
+                : LocalizedText(zhCN: "问题不大，能改", zhTW: "問題不大，能改", en: "Not a big problem")
+
+        case .feelings:
+            guard topic == .love || spread.id == .loveVenus else { return base }
+            let target = spread.id == .loveVenus && pairs.count > 1 ? pairs[1] : pairs[0]
+            let score = cardFavorableScore(drawn: target.0, card: target.1)
+            direct = LocalizedText(
+                zhCN: "代表对方的是\(cardTag(target).zhCN)：\(terminated(target.1.meaning(for: target.0.orientation).love.zhCN, english: false))",
+                zhTW: "代表對方的是\(cardTag(target).zhTW)：\(terminated(target.1.meaning(for: target.0.orientation).love.zhTW, english: false))",
+                en: "The card for them is \(cardTag(target).en): \(terminated(target.1.meaning(for: target.0.orientation).love.en, english: true))"
+            )
+            if isRiskCard(target) {
+                badge = LocalizedText(zhCN: "对方现在有顾虑", zhTW: "對方現在有顧慮", en: "They have doubts now")
+            } else if score >= 78 {
+                badge = LocalizedText(zhCN: "对方对你有好感", zhTW: "對方對你有好感", en: "They like you")
+            } else {
+                badge = LocalizedText(zhCN: "对方心情比较复杂", zhTW: "對方心情比較複雜", en: "Mixed feelings")
+            }
+        }
+
+        return QuestionReadingAnswer(
+            displayQuestion: base.displayQuestion,
+            conclusionBadge: badge,
+            tone: base.tone,
+            confidencePercent: base.confidencePercent,
+            directAnswer: direct,
+            plainBreakdown: base.plainBreakdown,
+            actionSteps: base.actionSteps,
+            watchOut: base.watchOut,
+            timingHint: base.timingHint,
+            twoPathComparison: base.twoPathComparison,
+            slotInsights: base.slotInsights
         )
     }
 
