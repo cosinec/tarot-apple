@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           grep -q "glassEffect" Packages/TarotDesignSystem/Sources/TarotDesignSystem/LiquidGlassModifiers.swift
-          grep -q "FloatingGlassTabBar" Packages/TarotFeatures/Sources/TarotFeatures/TarotRootView.swift
+          grep -q "TabView(selection: \$store.selectedTab)" Packages/TarotFeatures/Sources/TarotFeatures/TarotRootView.swift
           grep -q "compendiumSearchQuery" Packages/TarotFeatures/Sources/TarotFeatures/CompendiumView.swift
           grep -q "shouldShowAIConsultationEntry" Packages/TarotFeatures/Sources/TarotFeatures/TarotAppStore.swift
           grep -q "shouldShowMembershipUI" Packages/TarotFeatures/Sources/TarotFeatures/TarotAppStore.swift
