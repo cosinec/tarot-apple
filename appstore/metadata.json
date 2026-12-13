@@ -2,12 +2,16 @@
   "version": "1.0.0",
   "releaseType": "MANUAL",
   "primaryLocale": "zh-Hant",
-  "removeLocales": ["zh-Hans"],
+  "removeLocales": [
+    "zh-Hans"
+  ],
   "contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
   "primaryCategory": "ENTERTAINMENT",
   "secondaryCategory": "LIFESTYLE",
   "copyright": "© 2026 Aether Tarot",
-  "territories": ["TWN"],
+  "territories": [
+    "TWN"
+  ],
   "price": "FREE",
   "locales": {
     "zh-Hant": {
@@ -23,7 +27,7 @@
   },
   "review": {
     "demoAccountRequired": false,
-    "notes": "No account is needed: every feature works in guest mode. Sign in with Apple is optional and only stores the name on device. There is no server; all readings are generated on device from the built-in 78-card meaning set and saved locally.\n\nHow to try it: on the first tab, type a question (or tap a suggested one), choose 1, 3 or 5 cards, tap Start, then tap cards to flip them. The answer screen explains each card for that question. Past readings are in the last tab; tap one to open it.\n\nThe app is for entertainment and self-reflection. It offers question-specific card positions, four deck styles, a full upright/reversed card reference and a reading journal.\n\n不需要帳號，訪客模式即可使用全部功能。所有資料只存在裝置上。"
+    "notes": "1. Screen recording: attached in our App Store Connect reply (recorded on a physical iPhone running the latest iOS, starting from app launch: guest flow, a full 3-card reading, journal, card reference, Sign in with Apple, and account deletion in the account page).\n\n2. Purpose and audience: 星璃塔羅 (Aether Tarot) is a tarot reading app for adults in Taiwan who use tarot for entertainment and self-reflection. The user types a question (or picks a suggested one), draws 1, 3 or 5 cards, and gets a plain-language reading: what each card means for that specific question and a few concrete things to consider. Readings are saved to a private on-device journal. It also includes a full 78-card reference (upright and reversed meanings) and a small card-meaning quiz. All readings are presented as entertainment and self-reflection, not as professional advice.\n\n3. How to use it: no account or login is required. On first launch tap 「先不登入，以訪客身分繼續」 (Continue as guest). On the 抽牌 tab, type a question or tap a suggestion, choose 1/3/5 cards, tap 開始抽牌, then tap cards on the table to flip them. The answer screen opens automatically. Past readings are under the 紀錄 tab (tap one to open it). Sign in with Apple is optional (account button at the top right, next to settings); it only stores the name on the device. Account deletion: account button > 刪除帳號.\n\n4. External services: Sign in with Apple (Apple AuthenticationServices) only. There is no backend server, no analytics, no ads, no AI service and no third-party SDK. Card meanings and readings are generated on device from a built-in data set.\n\n5. Regional differences: none. The app is offered in Taiwan only and works the same everywhere; the interface follows the device language (Traditional Chinese, Simplified Chinese or English).\n\n6. Regulated industry / third-party material: not applicable. The tarot card artwork is drawn procedurally in the app and the card meaning text is our own writing; no licensed or protected third-party material is used.\n\n7. In-App Purchase: none. The app is free with no purchases or subscriptions."
   },
   "ageRating": {
     "alcoholTobaccoOrDrugUseOrReferences": "NONE",
