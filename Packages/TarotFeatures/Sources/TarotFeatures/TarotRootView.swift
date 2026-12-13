@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 import TarotCore
 import TarotDesignSystem
 import TarotDesignTokens
@@ -19,38 +22,22 @@ public struct TarotRootView: View {
             || store.isShowingAccountCenterOverlay
 
         ZStack(alignment: .bottom) {
-            VStack(spacing: 0) {
-                topNavigationHeader
-                    .padding(.horizontal, TarotSpacing.md)
-                    .padding(.top, TarotSpacing.xs)
-                    .padding(.bottom, TarotSpacing.xs)
-
-                ZStack {
-                    switch store.selectedTab {
-                    case .sanctuary:
-                        SanctuaryHomeView(store: store)
-                    case .compendium:
-                        CompendiumView(store: store)
-                    case .playground:
-                        AcademyPlaygroundView(store: store)
-                    case .journal:
-                        ReadingJournalView(store: store)
+            // Native TabView, like HappyClaw: on iOS 26 the system draws the Liquid Glass tab bar itself,
+            // samples the content behind it, scrubs with a finger and shrinks while scrolling down.
+            TabView(selection: $store.selectedTab) {
+                ForEach(TarotRootTab.allCases) { tab in
+                    Tab(tab.title.resolve(store.locale), systemImage: tab.systemImage, value: tab) {
+                        tabPage(tab, hidesTabBar: isModalOverlayPresented)
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .tarotTabBarMinimizesOnScrollDown()
+            .tint(Color(rgba: palette.accentGold))
+            .onChange(of: store.selectedTab) { _, _ in
+                store.tabSelectionChanged()
             }
             .allowsHitTesting(!isModalOverlayPresented)
             .accessibilityHidden(isModalOverlayPresented)
-
-            if !isModalOverlayPresented {
-                FloatingGlassTabBar(
-                    selectedTab: $store.selectedTab,
-                    locale: store.locale,
-                    isCompact: store.isTabBarCompact
-                )
-                .padding(.horizontal, TarotSpacing.lg)
-                .padding(.bottom, TarotSpacing.sm)
-            }
 
             if store.activeRitual != nil {
                 RitualExperienceView(store: store)
@@ -81,6 +68,36 @@ public struct TarotRootView: View {
                 TarotSettingsView(store: store)
             }
         }
+    }
+
+    /// One tab: the shared top bar above that tab's content, on the starfield so the glass tab bar has
+    /// real content to sample. The tab bar hides while the ritual or account overlays cover the screen.
+    private func tabPage(_ tab: TarotRootTab, hidesTabBar: Bool) -> some View {
+        VStack(spacing: 0) {
+            topNavigationHeader
+                .padding(.horizontal, TarotSpacing.md)
+                .padding(.top, TarotSpacing.xs)
+                .padding(.bottom, TarotSpacing.xs)
+
+            Group {
+                switch tab {
+                case .sanctuary:
+                    SanctuaryHomeView(store: store)
+                case .compendium:
+                    CompendiumView(store: store)
+                case .playground:
+                    AcademyPlaygroundView(store: store)
+                case .journal:
+                    ReadingJournalView(store: store)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background {
+            NebulaStarfieldBackground(palette: palette)
+                .ignoresSafeArea()
+        }
+        .tarotTabBarHidden(hidesTabBar)
     }
 
     private var topNavigationHeader: some View {
@@ -188,5 +205,30 @@ public struct TarotRootView: View {
             .buttonStyle(LiquidGlassInteractiveButtonStyle())
             .accessibilityIdentifier("tarot.settings.button")
         }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func tarotTabBarHidden(_ hidden: Bool) -> some View {
+        #if os(iOS)
+        self.toolbar(hidden ? .hidden : .visible, for: .tabBar)
+        #else
+        self
+        #endif
+    }
+
+    /// iPhone on iOS 26: the tab bar shrinks while scrolling down. Older systems, iPad and macOS keep it.
+    @ViewBuilder
+    func tarotTabBarMinimizesOnScrollDown() -> some View {
+        #if os(iOS) && compiler(>=6.2)
+        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .phone {
+            self.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 }

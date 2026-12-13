@@ -135,7 +135,6 @@ public struct CompendiumView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
-        .tarotTabBarScrollTracking(store)
     }
 
     private func suitPill(suit: TarotSuit?, label: String) -> some View {

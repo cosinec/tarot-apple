@@ -27,7 +27,7 @@ final class AppStoreScreenshotTests: XCTestCase {
             swipeUntilHittable(guestBtn, in: app)
             guestBtn.tap()
         }
-        XCTAssertTrue(app.descendants(matching: .any)["tarot.floating.tabbar"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.tarotRootChrome.waitForExistence(timeout: 15))
 
         // 1. Home with a real question picked from the career suggestions (no keyboard on screen).
         let careerTopic = app.buttons["tarot.home.topic.career"]
@@ -70,7 +70,7 @@ final class AppStoreScreenshotTests: XCTestCase {
         let askAnother = app.buttons["tarot.ritual.askAnother"]
         swipeUntilHittable(askAnother, in: app, maxSwipes: 16)
         if askAnother.exists && askAnother.isHittable { askAnother.tap() }
-        let compendiumTab = app.buttons["tarot.tab.compendium"]
+        let compendiumTab = app.tarotTab("compendium")
         XCTAssertTrue(compendiumTab.waitForExistence(timeout: 8))
         compendiumTab.tap()
         sleep(1)
@@ -86,7 +86,7 @@ final class AppStoreScreenshotTests: XCTestCase {
         }
 
         // 5. Journal with the saved reading.
-        let journalTab = app.buttons["tarot.tab.journal"]
+        let journalTab = app.tarotTab("journal")
         XCTAssertTrue(journalTab.waitForExistence(timeout: 8))
         journalTab.tap()
         sleep(1)

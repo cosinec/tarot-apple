@@ -45,7 +45,6 @@ public struct SanctuaryHomeView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
-        .tarotTabBarScrollTracking(store)
     }
 
     // MARK: - 1. Sacred Astrolabe Halo & Fanned 4-Deck Tarot Card Showcase

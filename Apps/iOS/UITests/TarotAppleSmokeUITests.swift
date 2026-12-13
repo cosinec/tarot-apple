@@ -78,7 +78,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
 
         dismissWelcomeAuthGateAsGuestIfPresent(in: app)
 
-        let rootTabBar = app.descendants(matching: .any)["tarot.floating.tabbar"].firstMatch
+        let rootTabBar = app.tarotRootChrome
         XCTAssertTrue(rootTabBar.waitForExistence(timeout: 15), "Floating Liquid Glass tab bar must appear after dismissing Welcome Auth Gate")
 
         // 1. Dormant AI & Membership entries must remain strictly invisible
@@ -266,7 +266,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
         askAnotherBtn.tap()
 
         // 6. Verify reading was persisted into the Question-First Reading Journal
-        let journalTab = app.buttons["tarot.tab.journal"]
+        let journalTab = app.tarotTab("journal")
         XCTAssertTrue(journalTab.waitForExistence(timeout: 8))
         journalTab.tap()
 
@@ -301,11 +301,11 @@ final class TarotAppleSmokeUITests: XCTestCase {
 
         dismissWelcomeAuthGateAsGuestIfPresent(in: app)
 
-        let rootTabBar = app.descendants(matching: .any)["tarot.floating.tabbar"].firstMatch
+        let rootTabBar = app.tarotRootChrome
         XCTAssertTrue(rootTabBar.waitForExistence(timeout: 15))
 
         // 1. Compendium progress header, suit filters & card detail modal
-        app.buttons["tarot.tab.compendium"].tap()
+        app.tarotTab("compendium").tap()
         let compendiumProgress = app.descendants(matching: .any)["tarot.compendium.progressHeader"].firstMatch
         XCTAssertTrue(compendiumProgress.waitForExistence(timeout: 6), "Relocated 78-card illumination progress header must appear in Compendium")
 
@@ -322,7 +322,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
         closeCardDetail.tap()
 
         // 2. Playground segmented sections: Intuition Quiz + relocated Classic Spreads + Birth Arcana
-        app.buttons["tarot.tab.playground"].tap()
+        app.tarotTab("playground").tap()
         let quizOption0 = app.buttons["tarot.quiz.option.0"]
         scrollToElementIfNeeded(quizOption0, in: app, maxSwipes: 3)
         XCTAssertTrue(quizOption0.waitForExistence(timeout: 6))
@@ -381,7 +381,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
         XCTAssertTrue(closeSettingsBtn.waitForExistence(timeout: 6))
         closeSettingsBtn.tap()
 
-        app.buttons["tarot.tab.sanctuary"].tap()
+        app.tarotTab("sanctuary").tap()
         XCTAssertTrue(app.buttons["tarot.home.startQuestionDraw"].waitForExistence(timeout: 6))
         attachScreenshot(named: "10-Home-FontScale-Large")
 
@@ -448,7 +448,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
         scrollToElementIfNeeded(verifyPhoneBtn, in: app, maxSwipes: 2)
         verifyPhoneBtn.tap()
 
-        let rootTabBar = app.descendants(matching: .any)["tarot.floating.tabbar"].firstMatch
+        let rootTabBar = app.tarotRootChrome
         XCTAssertTrue(rootTabBar.waitForExistence(timeout: 10), "Home tab bar must appear after Phone OTP sign-in")
 
         // 4. Open Personal Account Center & Sign Out back to Guest mode
@@ -466,7 +466,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
         signOutBtn.tap()
 
         // 5. Perform a Daily Quick Draw in Explore (塔罗探索) as Guest, then Sign in with Apple and verify Guest reading merges automatically
-        let exploreTabForDaily = app.buttons["tarot.tab.playground"]
+        let exploreTabForDaily = app.tarotTab("playground")
         XCTAssertTrue(exploreTabForDaily.waitForExistence(timeout: 6), "Explore tab must be accessible after sign-out")
         exploreTabForDaily.tap()
 
@@ -492,7 +492,7 @@ final class TarotAppleSmokeUITests: XCTestCase {
         XCTAssertTrue(appleSignInBtn.waitForExistence(timeout: 5))
         appleSignInBtn.tap()
 
-        let journalTab = app.buttons["tarot.tab.journal"]
+        let journalTab = app.tarotTab("journal")
         XCTAssertTrue(journalTab.waitForExistence(timeout: 8), "Sign in with Apple must return cleanly to main tabs")
         journalTab.tap()
         XCTAssertFalse(
